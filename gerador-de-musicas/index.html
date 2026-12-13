@@ -131,7 +131,7 @@ footer a{word-break:break-all}
     <div class="grid2">
       <div>
         <label for="titulo">Título da música</label>
-        <input type="text" id="titulo" placeholder="Ex.: O Tempo Voa" value="Minha nova música">
+        <input type="text" id="titulo" placeholder="Ex.: Feliz Aniversário, Maria" value="Minha nova música">
         <label for="ocasiao">Para quem / ocasião</label>
         <input type="text" id="ocasiao" placeholder="Ex.: aniversário da minha filha">
         <label>Estilo — toque para escolher</label>
@@ -169,7 +169,6 @@ footer a{word-break:break-all}
           <button type="button" class="btn btn-ghost" data-insert="[Verso]&#10;">+ Verso</button>
           <button type="button" class="btn btn-ghost" data-insert="[Refrão]&#10;">+ Refrão</button>
           <button type="button" class="btn btn-ghost" data-insert="[Ponte]&#10;">+ Ponte</button>
-          <button type="button" class="btn btn-ghost" id="btnExemplo">Carregar “O Tempo Voa”</button>
         </div>
         <textarea id="letra" placeholder="[Verso]&#10;Escreva aqui...">[Verso]
 Conta a sua história, do jeito que aconteceu
@@ -221,7 +220,7 @@ E no refrão, repete o que o coração sente</textarea>
         <span class="badge">Você já tem conta</span>
         <h3>Kaggle — seu notebook</h3><div class="price">~30 h GPU/semana</div>
         <p>Quota gratuita publicada, 2× T4 de 16 GB, sessão até 12 h. Bom para gerar lotes e testar o ACE-Step. Não serve para deixar um app público no ar — é ambiente de notebook.</p>
-        <a class="btn btn-primary" href="https://www.kaggle.com/code/marcon2026/notebook9551824225/edit" target="_blank" rel="noopener">Seu notebook no Kaggle ↗</a>
+        <a class="btn btn-primary" href="https://www.kaggle.com/" target="_blank" rel="noopener">Abrir o Kaggle ↗</a>
       </article>
       <article class="route">
         <span class="badge warn">Demonstração · R$ 0</span>
@@ -283,24 +282,11 @@ E no refrão, repete o que o coração sente</textarea>
     <div class="row">
       <label for="mp3file" class="btn btn-green" style="cursor:pointer">Enviar um MP3 do aparelho</label>
       <input type="file" id="mp3file" accept="audio/*" style="position:absolute;left:-9999px" >
-      <span class="small">Lista só desta sessão — ao fechar a página ela limpa. Baixe os MP3 dos serviços onde gerou para guardar de vez.</span>
+      <span class="small">As músicas guardadas (título, estilo e letra) ficam salvas neste aparelho. MP3 enviados valem só até fechar a página — baixe os MP3 dos serviços onde gerou para guardar de vez.</span>
     </div>
     <div id="songList" class="grid2 mt">
-      <article class="song">
-        <span class="badge">Exemplo seu</span>
-        <h3>O Tempo Voa — HeartMuLa</h3>
-        <p class="small">Moda de viola antiga · 3:28 · voz masculina · letra corrigida com “vigésimo sexto aniversário”</p>
-        <div class="row mt"><a class="btn btn-ghost" href="https://heartmula.com/s/ymtLlrQ7XC93" target="_blank" rel="noopener">Ouvir no HeartMuLa ↗</a>
-        <button type="button" class="btn btn-ghost" id="btnLoadTempo">Carregar a letra no editor</button></div>
-      </article>
-      <article class="song">
-        <span class="badge">Exemplo seu</span>
-        <h3>Aninha do Papai — Mureka</h3>
-        <p class="small">Sertanejo modão · 2:59 · gerada no Mureka (MP3 extraído do Lyric Video gratuito)</p>
-        <div class="row mt"><a class="btn btn-ghost" href="https://www.mureka.ai/song-detail/176574506926081" target="_blank" rel="noopener">Abrir no Mureka ↗</a></div>
-      </article>
     </div>
-    <div id="emptyNote" class="small mt">Suas próximas músicas guardadas aqui vão aparecer ao lado destes exemplos.</div>
+    <div id="emptyNote" class="small mt">Suas músicas guardadas vão aparecer aqui.</div>
   </section>
 
   <section class="card" id="voz">
@@ -384,7 +370,10 @@ E no refrão, repete o que o coração sente</textarea>
   function buildPrompt(){
     var titulo=$('titulo').value.trim()||'Sem título';
     var ocas=$('ocasiao').value.trim();
-    var tags=[getEstilo(), getVoz(), getInst(), 'romantic, emotional, '+$('bpm').value+' BPM, portuguese lyrics'].filter(Boolean).join(', ');
+    var est=getEstilo();
+    var humor=/romântico|modão|moda de viola/i.test(est)? 'romantic, emotional':'';
+    var tags=[est, getVoz(), getInst(), humor, $('bpm').value+' BPM', 'portuguese lyrics'].filter(Boolean).join(', ');
+    saveDraft();
     var out='TÍTULO: '+titulo+'\n'+(ocas? 'OCASIÃO: '+ocas+'\n':'')+'TAGS / ESTILO: '+tags+'\n\nLETRA:\n'+($('letra').value.trim());
     $('promptOut').value=out; return out;
   }
@@ -393,7 +382,7 @@ E no refrão, repete o que o coração sente</textarea>
   document.querySelectorAll('[data-insert]').forEach(function(btn){
     btn.addEventListener('click',function(){
       var ta=$('letra'), txt=btn.getAttribute('data-insert');
-      var s=ta.selectionStart||ta.value.length;
+      var s=(typeof ta.selectionStart==='number')? ta.selectionStart : ta.value.length;
       ta.value=ta.value.slice(0,s)+ (s&&ta.value[s-1]!=='\n'?'\n':'') + txt + ta.value.slice(s);
       ta.focus(); updateStats(); buildPrompt();
     });
@@ -408,10 +397,6 @@ E no refrão, repete o que o coração sente</textarea>
     btn.addEventListener('click',function(){ $('letra').value=templates[btn.getAttribute('data-template')]; updateStats(); buildPrompt(); showToast('Modelo carregado — troque pelos seus nomes e história'); });
   });
 
-  var letraTempo='[Verso 1]\nMuito tempo atrás, numa copiadora\nAtendi uma cliente com a filhinha na hora\nPôs a menina em cima do balcão\nTão carinhosa com a mãe, tocou meu coração\nE eu pensei comigo, num desejo tão profundo\nQueria que meu primeiro filho fosse uma menina nesse mundo\n\n[Verso 2]\nO tempo foi passando, e um dia no ônibus\nConheci uma moça que me chamou a atenção\nNão sei se foi amor à primeira vista\nMas foi algo tão bom que mudou meu coração\nO tempo foi passando, e a vida nos presenteou\nCom nossa primeira filha, um amor que Deus mandou\n\n[Refrão]\nAninha, o papai te ama, e te ama muito\nFeliz aniversário, que Deus te abençoe em tudo\nJá é o seu vigésimo sexto aniversário, o tempo voa sem parar\nAninha, o papai te ama, e sempre vai te amar';
-  function loadTempo(){ $('titulo').value='O Tempo Voa'; $('ocasiao').value='Aniversário de 26 anos da Ana Flávia'; $('letra').value=letraTempo; updateStats(); buildPrompt(); document.getElementById('criar').scrollIntoView({behavior:'smooth'}); showToast('Letra de “O Tempo Voa” carregada no editor'); }
-  $('btnExemplo').addEventListener('click', loadTempo);
-  var lt=$('btnLoadTempo'); if(lt) lt.addEventListener('click', loadTempo);
 
   $('btnMontar').addEventListener('click',function(){ buildPrompt(); showToast('Prompt montado — agora copie e cole no gerador gratuito'); $('promptOut').focus(); $('promptOut').select(); });
   $('btnCopiar').addEventListener('click',function(){
@@ -423,26 +408,68 @@ E no refrão, repete o que o coração sente</textarea>
   $('btnBaixar').addEventListener('click',function(){
     var blob=new Blob([buildPrompt()],{type:'text/plain;charset=utf-8'});
     var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-    a.download=($('titulo').value.trim()||'musica').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()+'.txt';
+    a.download=(($('titulo').value.trim().replace(/[\\\/:*?"<>|\x00-\x1f]+/g,'').replace(/\s+/g,'-').toLowerCase())||'musica')+'.txt';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
     showToast('Arquivo da letra baixado');
   });
 
-  // Session list
+  // Persistencia (localStorage). Sempre le o que ja existe antes de gravar; nunca apaga itens.
+  var KD='gerador_musicas_rascunho_v1', KS='gerador_musicas_guardadas_v1';
+  function lsGet(k, def){ try{ var v=localStorage.getItem(k); return v? JSON.parse(v):def; }catch(e){ return def; } }
+  function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+  var restoring=false;
+  function pressed(boxId, attr){ return Array.prototype.map.call(document.querySelectorAll('#'+boxId+' [aria-pressed="true"]'),function(c){return c.getAttribute(attr)}); }
+  function snapshot(){
+    return { titulo:$('titulo').value, ocasiao:$('ocasiao').value, letra:$('letra').value, bpm:$('bpm').value,
+             estilo:pressed('estilos','data-style'), voz:pressed('vozes','data-voz'), inst:pressed('instrumentos','data-inst') };
+  }
+  function applySnapshot(d){
+    if(!d) return;
+    restoring=true;
+    if(typeof d.titulo==='string') $('titulo').value=d.titulo;
+    if(typeof d.ocasiao==='string') $('ocasiao').value=d.ocasiao;
+    if(typeof d.letra==='string') $('letra').value=d.letra;
+    if(d.bpm){ $('bpm').value=d.bpm; $('bpmVal').textContent=d.bpm; }
+    [['estilos','data-style',d.estilo],['vozes','data-voz',d.voz],['instrumentos','data-inst',d.inst]].forEach(function(g){
+      if(!g[2]) return;
+      document.querySelectorAll('#'+g[0]+' .chip').forEach(function(c){ c.setAttribute('aria-pressed', g[2].indexOf(c.getAttribute(g[1]))>-1?'true':'false'); });
+    });
+    restoring=false;
+  }
+  function saveDraft(){ if(!restoring && !booting) lsSet(KD, snapshot()); }
+  var booting=true;
+
+  // Lista de musicas guardadas
   var count=0;
-  function addSong(title, meta, audioUrl){
+  function renderSong(rec, audioUrl){
     count++;
     var art=document.createElement('article'); art.className='song';
-    art.innerHTML='<span class="badge">Nesta sessão</span><h3></h3><p class="small"></p>';
-    art.querySelector('h3').textContent=title; art.querySelector('p').textContent=meta;
+    art.innerHTML='<span class="badge"></span><h3></h3><p class="small"></p>';
+    art.querySelector('.badge').textContent= audioUrl? 'Nesta sessão' : 'Guardada';
+    art.querySelector('h3').textContent=rec.titulo;
+    art.querySelector('p').textContent=rec.meta;
     if(audioUrl){ var au=document.createElement('audio'); au.controls=true; au.src=audioUrl; art.appendChild(au); }
+    else if(rec.snap){
+      var row=document.createElement('div'); row.className='row mt';
+      var b=document.createElement('button'); b.type='button'; b.className='btn btn-ghost'; b.textContent='Abrir no editor';
+      b.addEventListener('click',function(){ applySnapshot(rec.snap); updateStats(); buildPrompt(); document.getElementById('criar').scrollIntoView({behavior:'smooth'}); showToast('Música aberta no editor'); });
+      row.appendChild(b); art.appendChild(row);
+    }
     $('songList').prepend(art);
-    $('emptyNote').textContent='Você guardou '+count+' música(s) nesta sessão.';
+    $('emptyNote').textContent='Você guardou '+count+' música(s) neste aparelho.';
   }
+  function addSong(title, meta, audioUrl){ renderSong({titulo:title, meta:meta}, audioUrl); }
   $('btnGuardar').addEventListener('click',function(){
     buildPrompt();
-    addSong($('titulo').value.trim()||'Sem título', (getEstilo().split(',')[0]||'Sertanejo')+' · '+$('bpm').value+' BPM · prompt guardado no editor acima', null);
-    showToast('Guardada na lista desta sessão'); document.getElementById('minhas').scrollIntoView({behavior:'smooth'});
+    var s=snapshot();
+    var rec={ id:Date.now(), titulo:s.titulo.trim()||'Sem título',
+              meta:(((s.estilo[0]||'Sertanejo').split(',')[0]))+' · '+s.bpm+' BPM · letra salva', snap:s };
+    var lista=lsGet(KS, []); if(!Array.isArray(lista)) lista=[];
+    lista.push(rec);
+    var ok=lsSet(KS, lista);
+    renderSong(rec, null);
+    showToast(ok? 'Guardada neste aparelho' : 'Não consegui salvar (armazenamento bloqueado) — guardada só nesta sessão');
+    document.getElementById('minhas').scrollIntoView({behavior:'smooth'});
   });
   $('mp3file').addEventListener('change',function(){
     var f=this.files && this.files[0]; if(!f) return;
@@ -450,6 +477,10 @@ E no refrão, repete o que o coração sente</textarea>
     showToast('MP3 adicionado — toque em play para ouvir'); this.value='';
   });
 
+  // restaurar rascunho e lista guardada
+  applySnapshot(lsGet(KD, null));
+  var guardadas=lsGet(KS, []); if(Array.isArray(guardadas)) guardadas.forEach(function(r){ if(r && r.titulo) renderSong(r, null); });
+  booting=false;
   updateStats(); buildPrompt();
 })();
 </script>

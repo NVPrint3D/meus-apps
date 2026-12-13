@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>NVPrint3D Ferramentas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --lime:#b7e62e; --lime-dark:#6f9c00; --teal:#0d5a63; --teal-deep:#07363d;
+  --ink:#10181a; --muted:#52666b; --bg:#eef3f2; --card:#ffffff; --line:#d3dedb;
+  --field:#f7faf9; --warn-bg:#fff4d6; --warn-ink:#6b4e00; --err-bg:#ffe3de; --err-ink:#7c1d10;
+  --ok-bg:#e7f6cf; --ok-ink:#335c00; --shadow:0 10px 30px rgba(7,54,61,.10);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{--ink:#eef6f4;--muted:#a9bfc2;--bg:#0a1517;--card:#122125;--line:#264046;--field:#0d1b1e;
+  --warn-bg:#3d320d;--warn-ink:#ffe08a;--err-bg:#451a12;--err-ink:#ffb4a3;--ok-bg:#243d08;--ok-ink:#c8f08a;
+  --shadow:0 10px 30px rgba(0,0,0,.35)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+
+/* ---------- topo ---------- */
+.hero{background:var(--teal-deep);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-70px;top:-40px;width:280px;height:280px;border-radius:50%;
+  border:34px solid rgba(183,230,46,.16)}
+.hero-in{max-width:1120px;margin:0 auto;padding:26px 20px 22px;position:relative;z-index:1}
+.hero .tag{display:inline-block;background:var(--lime);color:#14240a;font-weight:900;font-size:.78rem;
+  letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:999px}
+.hero h1{margin:12px 0 6px;font-size:clamp(1.7rem,5vw,2.6rem);font-weight:900;line-height:1.05;max-width:640px}
+.hero p{margin:0;color:#cfe6e3;max-width:620px;line-height:1.5;font-size:1rem}
+.hero .priv{margin-top:14px;display:flex;gap:8px;align-items:center;font-size:.9rem;color:#eaffd0;font-weight:700}
+.hero .priv svg{flex:0 0 auto}
+
+/* ---------- abas ---------- */
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 16px 6px}
+.tabs-in{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tab{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;
+  padding:12px 8px;min-height:56px;font-weight:800;font-size:.95rem;line-height:1.2;
+  display:flex;flex-direction:column;align-items:center;gap:3px}
+.tab small{font-weight:600;color:var(--muted);font-size:.75rem}
+.tab[aria-selected="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.tab[aria-selected="true"] small{color:#bfe3df}
+.tab .num{font-family:"IBM Plex Mono",monospace;background:var(--lime);color:#14240a;border-radius:999px;
+  width:22px;height:22px;display:grid;place-items:center;font-size:.8rem;font-weight:700}
+
+main{max-width:1120px;margin:0 auto;padding:14px 16px 40px}
+.panel{display:none}
+.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px}
+.card h2{margin:0 0 6px;font-size:1.45rem;font-weight:900;line-height:1.15}
+.card .sub{margin:0 0 18px;color:var(--muted);line-height:1.55}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}.card{padding:18px}}
+label.lab{display:block;font-weight:800;font-size:.92rem;margin:0 0 6px}
+.hint{color:var(--muted);font-size:.85rem;line-height:1.45;margin:6px 0 0}
+textarea,input[type="number"],select{width:100%;background:var(--field);border:1.5px solid var(--line);
+  border-radius:12px;color:var(--ink);padding:12px;min-height:48px}
+textarea{min-height:132px;resize:vertical;line-height:1.5;font-size:1.02rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+@media(max-width:480px){.grid2{grid-template-columns:1fr 1fr;gap:10px}}
+.unit{position:relative}
+.unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);
+  font-family:"IBM Plex Mono",monospace;font-size:.85rem;pointer-events:none}
+.unit input{padding-right:44px}
+.check{display:flex;gap:10px;align-items:center;background:var(--field);border:1.5px solid var(--line);
+  border-radius:12px;padding:12px;min-height:48px;font-weight:700;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--teal);flex:0 0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;
+  padding:14px 20px;min-height:54px;font-weight:900;font-size:1rem;text-decoration:none}
+.btn-main{background:var(--lime);color:#14240a;width:100%;margin-top:20px}
+.btn-main:active{transform:translateY(1px)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.filebtn{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--teal);
+  border-radius:14px;padding:16px;min-height:58px;font-weight:800;color:var(--teal);cursor:pointer;text-align:center;background:var(--field)}
+@media (prefers-color-scheme:dark){.filebtn{color:#7fd4dc}}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.example{margin-top:10px;width:100%}
+.previewbox{background:var(--field);border:1.5px solid var(--line);border-radius:16px;padding:16px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;min-height:180px;justify-content:center}
+.previewbox canvas{max-width:100%;height:auto;border-radius:8px}
+.previewbox .cap{color:var(--muted);font-size:.85rem;text-align:center;line-height:1.45}
+.empty{color:var(--muted);text-align:center;line-height:1.55;padding:18px 8px}
+.msg{display:none;border-radius:12px;padding:12px 14px;line-height:1.5;font-size:.93rem;margin-top:16px;font-weight:600}
+.msg.show{display:block}
+.msg.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.msg.err{background:var(--err-bg);color:var(--err-ink)}
+.msg.ok{background:var(--ok-bg);color:var(--ok-ink)}
+.results{margin-top:18px;display:none}
+.results.show{display:block}
+.results h3{margin:0 0 10px;font-size:1.05rem;font-weight:900}
+.dl-list{display:flex;flex-direction:column;gap:8px}
+.dl-row{display:flex;align-items:center;gap:12px;background:var(--field);border:1.5px solid var(--line);
+  border-radius:12px;padding:10px 12px;flex-wrap:wrap}
+.dl-row .info{flex:1 1 160px;min-width:0}
+.dl-row .info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-row .info small{color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:.78rem}
+.dl-btn{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:11px 16px;min-height:44px;font-weight:800}
+.big-dls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media(max-width:560px){.big-dls{grid-template-columns:1fr}}
+.swatch{width:30px;height:30px;border-radius:9px;border:1.5px solid var(--line);flex:0 0 auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{border:2px solid var(--line);background:var(--field);color:var(--ink);border-radius:12px;
+  padding:12px 8px;min-height:52px;font-weight:800;line-height:1.25}
+.seg button small{display:block;color:var(--muted);font-weight:600;font-size:.78rem}
+.seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.seg button[aria-pressed="true"] small{color:#bfe3df}
+.steps{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.steps li{display:flex;gap:10px;line-height:1.5;color:var(--muted);font-size:.93rem}
+.steps b{color:var(--ink)}
+.steps .n{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--lime);color:#14240a;
+  font-family:"IBM Plex Mono",monospace;font-weight:700;display:grid;place-items:center;font-size:.82rem;margin-top:1px}
+.limits{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
+.limits h2{margin:0 0 10px;font-size:1.1rem;font-weight:900}
+.limits ul{margin:0;padding-left:20px;color:var(--muted);line-height:1.65}
+footer{max-width:1120px;margin:0 auto;padding:0 16px 34px;color:var(--muted);font-size:.88rem;line-height:1.6}
+.mono{font-family:"IBM Plex Mono",monospace}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <span class="tag">NVPrint3D · Goiânia</span>
+    <h1>Ferramentas pra banca e pro Instagram</h1>
+    <p>Chaveiro com nome em lote, logo em peças por cor sem AMS e cortador de carrossel — direto no celular ou no PC, sem cadastro.</p>
+    <div class="priv">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b7e62e" stroke-width="2.4" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <span>Nenhum dado sai do seu navegador: nomes e imagens são processados só aqui, neste aparelho.</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Ferramentas">
+  <div class="tabs-in" role="tablist">
+    <button class="tab" role="tab" id="tab-chaveiro" aria-selected="true" aria-controls="panel-chaveiro" data-panel="panel-chaveiro">
+      <span class="num">1</span>Chaveiro com nome<small>em lote · STL</small>
+    </button>
+    <button class="tab" role="tab" id="tab-logo" aria-selected="false" aria-controls="panel-logo" data-panel="panel-logo">
+      <span class="num">2</span>Logo por cores<small>sem AMS · STL</small>
+    </button>
+    <button class="tab" role="tab" id="tab-carrossel" aria-selected="false" aria-controls="panel-carrossel" data-panel="panel-carrossel">
+      <span class="num">3</span>Carrossel<small>Instagram · PNG</small>
+    </button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ================= 1. CHAVEIRO ================= -->
+<section class="panel on" id="panel-chaveiro" role="tabpanel" aria-labelledby="tab-chaveiro">
+  <div class="card">
+    <h2>Chaveiro com nome em lote</h2>
+    <p class="sub">Cole os nomes da encomenda — um por linha — e baixe um STL para cada nome ou a placa inteira já arranjada para a Bambu Lab A1 (256 × 256&nbsp;mm). Imprima a base numa cor e as letras são elevadas: se quiser letra de outra cor, pause a impressão na troca de camada e troque o filamento.</p>
+    <div class="cols">
+      <div>
+        <label class="lab" for="kc-names">Nomes (um por linha, até 50)</label>
+        <textarea id="kc-names" placeholder="Ana&#10;Bruno&#10;Clara">Ana
+Bruno
+Clara</textarea>
+        <p class="hint" id="kc-count"></p>
+
+        <div class="grid2">
+          <div>
+            <label class="lab" for="kc-letter">Altura da letra</label>
+            <div class="unit"><input type="number" id="kc-letter" value="12" min="6" max="30" step="0.5"><span>mm</span></div>
+          </div>
+          <div>
+            <label class="lab" for="kc-raise">Letra acima da base</label>
+            <div class="unit"><input type="number" id="kc-raise" value="1.2" min="0.4" max="4" step="0.2"><span>mm</span></div>
+          </div>
+          <div>
+            <label class="lab" for="kc-base">Espessura da base</label>
+            <div class="unit"><input type="number" id="kc-base" value="2.4" min="1.2" max="6" step="0.2"><span>mm</span></div>
+          </div>
+          <div>
+            <label class="lab" for="kc-hole-d">Furo da argola</label>
+            <div class="unit"><input type="number" id="kc-hole-d" value="5" min="3" max="10" step="0.5"><span>mm</span></div>
+          </div>
+          <label class="check" for="kc-hole"><input type="checkbox" id="kc-hole" checked> Com furo p/ argola</label>
+          <div>
+            <label class="lab" for="kc-res">Qualidade da curva</label>
+            <select id="kc-res">
+              <option value="0.65">Rápida (arquivo leve)</option>
+              <option value="0.45" selected>Média (recomendada)</option>
+              <option value="0.3">Fina (arquivo maior)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-main" id="kc-generate">Gerar STLs dos chaveiros</button>
+        <div class="msg" id="kc-msg" aria-live="polite"></div>
+      </div>
+
+      <div>
+        <div class="previewbox">
+          <canvas id="kc-preview" width="640" height="220" aria-label="Prévia do primeiro chaveiro"></canvas>
+          <div class="cap" id="kc-preview-cap">Prévia do primeiro nome da lista. A base acompanha o tamanho do nome, com cantos arredondados.</div>
+        </div>
+        <div class="results" id="kc-results">
+          <h3>Arquivos prontos</h3>
+          <div class="dl-list" id="kc-list"></div>
+          <div class="big-dls">
+            <button class="btn btn-teal" id="kc-plate">Baixar placa completa (STL)</button>
+            <button class="btn btn-ghost" id="kc-zip">Baixar todos separados (ZIP)</button>
+          </div>
+          <p class="hint" id="kc-plate-info"></p>
+        </div>
+        <ol class="steps">
+          <li><span class="n">1</span><span><b>Confira a prévia</b> e o tamanho em mm de cada chaveiro.</span></li>
+          <li><span class="n">2</span><span><b>Abra o STL no Bambu Studio</b>, fatie e imprima. Nome comprido = chaveiro comprido.</span></li>
+          <li><span class="n">3</span><span>Quer <b>letra de outra cor</b>? Pause na altura da base e troque o filamento.</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2. LOGO POR CORES ================= -->
+<section class="panel" id="panel-logo" role="tabpanel" aria-labelledby="tab-logo">
+  <div class="card">
+    <h2>Imagem ou logo em peças por cor</h2>
+    <p class="sub">Envie um logo ou desenho simples, de <b>cores chapadas</b> (sem foto e sem degradê). A ferramenta separa as cores e gera <b>um STL por cor</b>: você imprime cada cor separadamente na A1, sem AMS, e monta colando — as peças se encaixam lado a lado como um quebra-cabeça plano.</p>
+    <div class="cols">
+      <div>
+        <label class="filebtn" for="lg-file">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span id="lg-file-label">Escolher imagem (PNG ou JPG)</span>
+          <input type="file" id="lg-file" accept="image/png,image/jpeg,image/webp">
+        </label>
+        <button class="btn btn-ghost example" id="lg-example">Testar com logo de exemplo</button>
+
+        <div class="grid2">
+          <div>
+            <label class="lab" for="lg-colors">Quantidade de cores</label>
+            <select id="lg-colors">
+              <option value="2">2 cores</option>
+              <option value="3" selected>3 cores</option>
+              <option value="4">4 cores</option>
+              <option value="5">5 cores</option>
+              <option value="6">6 cores</option>
+            </select>
+          </div>
+          <div>
+            <label class="lab" for="lg-width">Largura final</label>
+            <div class="unit"><input type="number" id="lg-width" value="100" min="30" max="250" step="5"><span>mm</span></div>
+          </div>
+          <div>
+            <label class="lab" for="lg-thick">Espessura da peça</label>
+            <div class="unit"><input type="number" id="lg-thick" value="3" min="1.2" max="10" step="0.4"><span>mm</span></div>
+          </div>
+          <div>
+            <label class="lab" for="lg-res">Detalhe do desenho</label>
+            <select id="lg-res">
+              <option value="0.9">Grosso (peça forte)</option>
+              <option value="0.6" selected>Médio (recomendado)</option>
+              <option value="0.4">Fino (mais detalhe)</option>
+            </select>
+          </div>
+          <label class="check" for="lg-white" style="grid-column:1/-1"><input type="checkbox" id="lg-white" checked> Ignorar fundo branco (letra branca dentro do desenho fica)</label>
+        </div>
+
+        <button class="btn btn-main" id="lg-generate" disabled>Gerar peças por cor (STL)</button>
+        <div class="msg" id="lg-msg" aria-live="polite"></div>
+      </div>
+
+      <div>
+        <div class="previewbox">
+          <div class="empty" id="lg-empty">A prévia com as cores separadas aparece aqui.<br>Funciona melhor com logo simples, traço grosso e poucas cores.</div>
+          <canvas id="lg-preview" width="640" height="480" style="display:none" aria-label="Prévia das cores separadas"></canvas>
+          <div class="cap" id="lg-preview-cap" style="display:none"></div>
+        </div>
+        <div class="results" id="lg-results">
+          <h3>Peças por cor</h3>
+          <div class="dl-list" id="lg-list"></div>
+          <div class="big-dls" style="grid-template-columns:1fr">
+            <button class="btn btn-teal" id="lg-zip">Baixar todas as peças (ZIP)</button>
+          </div>
+          <p class="hint">Imprima cada arquivo com o filamento da cor indicada. Na montagem, cole as peças sobre uma base fina ou direto na parede/placa. Se alguma peça ficar apertada, lixe levemente a borda.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. CARROSSEL ================= -->
+<section class="panel" id="panel-carrossel" role="tabpanel" aria-labelledby="tab-carrossel">
+  <div class="card">
+    <h2>Cortador de carrossel do Instagram</h2>
+    <p class="sub">Envie a foto panorâmica da banca e baixe as fatias numeradas na ordem de postar. No Instagram, selecione as imagens <b>na ordem 01, 02, 03…</b> que a foto continua de uma para a outra quando a pessoa desliza.</p>
+    <div class="cols">
+      <div>
+        <label class="filebtn" for="cr-file">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span id="cr-file-label">Escolher foto panorâmica</span>
+          <input type="file" id="cr-file" accept="image/png,image/jpeg,image/webp">
+        </label>
+        <button class="btn btn-ghost example" id="cr-example">Testar com panorâmica de exemplo</button>
+
+        <div style="margin-top:16px">
+          <span class="lab">Formato de cada fatia</span>
+          <div class="seg" role="group" aria-label="Formato">
+            <button id="cr-fmt-45" aria-pressed="true">Retrato<small>4:5 · 1080 × 1350</small></button>
+            <button id="cr-fmt-11" aria-pressed="false">Quadrado<small>1:1 · 1080 × 1080</small></button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <label class="lab" for="cr-slices">Quantidade de fatias</label>
+          <select id="cr-slices">
+            <option value="auto" selected>Automática (pela largura da foto)</option>
+            <option value="2">2 fatias</option><option value="3">3 fatias</option>
+            <option value="4">4 fatias</option><option value="5">5 fatias</option>
+            <option value="6">6 fatias</option><option value="8">8 fatias</option>
+            <option value="10">10 fatias</option>
+          </select>
+          <p class="hint">Na automática, a foto inteira é aproveitada sem esticar. Se escolher fatias demais para a largura, as bordas de cima e de baixo são cortadas.</p>
+        </div>
+
+        <button class="btn btn-main" id="cr-generate" disabled>Cortar e preparar as fatias</button>
+        <div class="msg" id="cr-msg" aria-live="polite"></div>
+      </div>
+
+      <div>
+        <div class="previewbox">
+          <div class="empty" id="cr-empty">A prévia com as linhas de corte aparece aqui.</div>
+          <canvas id="cr-preview" width="720" height="360" style="display:none" aria-label="Prévia dos cortes do carrossel"></canvas>
+          <div class="cap" id="cr-preview-cap" style="display:none"></div>
+        </div>
+        <div class="results" id="cr-results">
+          <h3>Fatias prontas (na ordem de postar)</h3>
+          <div class="dl-list" id="cr-list"></div>
+          <div class="big-dls" style="grid-template-columns:1fr">
+            <button class="btn btn-teal" id="cr-zip">Baixar todas as fatias (ZIP)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="limits">
+  <h2>Limites honestos destas ferramentas</h2>
+  <ul>
+    <li><b>Chaveiro</b> é modelo plano extrudado (base + letra elevada) — não é articulado nem flexível. Nome muito longo vira chaveiro muito longo; letra pequena demais perde leitura na feira.</li>
+    <li><b>Logo por cores</b> funciona com desenho simples e cores chapadas. Foto, sombra e degradê viram manchas — para isso, o caminho é outro (litofania ou impressão com AMS).</li>
+    <li>As peças por cor encaixam no mesmo plano, mas a folga depende da sua impressora: teste uma peça pequena antes de produzir lote para vender.</li>
+    <li>Confira sempre a <b>licença do desenho</b> antes de vender peça feita a partir de logo ou imagem de outra pessoa.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  NVPrint3D Ferramentas — feito para o trabalho da NVPrint3d nas feiras de Goiânia e região.
+  Os arquivos são gerados no seu aparelho; nada é enviado para servidor nenhum.
+</footer>
+
+<script>
+"use strict";
+/* ================= utilidades ================= */
+function $(id){return document.getElementById(id);}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function num(id,def){var v=parseFloat($(id).value);return isFinite(v)?v:def;}
+function slug(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
+  .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"peca";}
+function fmt(n,d){return n.toFixed(d===undefined?0:d).replace(".",",");}
+function showMsg(id,text,kind){var el=$(id);el.textContent=text;el.className="msg show "+(kind||"ok");}
+function hideMsg(id){$(id).className="msg";}
+function downloadBlob(blob,name){
+  var url=URL.createObjectURL(blob);var a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},4000);
+}
+
+/* ---------- ZIP (sem compressão, gerado no navegador) ---------- */
+var CRC_TABLE=null;
+function crc32(buf){
+  if(!CRC_TABLE){CRC_TABLE=[];for(var n=0;n<256;n++){var c=n;
+    for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CRC_TABLE[n]=c>>>0;}}
+  var crc=0xFFFFFFFF;var bytes=new Uint8Array(buf);
+  for(var i=0;i<bytes.length;i++)crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function makeZip(entries){ /* entries: [{name, blob}] -> Promise<Blob> */
+  return Promise.all(entries.map(function(e){return e.blob.arrayBuffer();})).then(function(buffers){
+    var enc=new TextEncoder();var parts=[];var central=[];var offset=0;
+    entries.forEach(function(e,i){
+      var nameBytes=enc.encode(e.name);var data=buffers[i];var crc=crc32(data);
+      var local=new DataView(new ArrayBuffer(30));
+      local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);
+      local.setUint16(6,0x0800,true); /* UTF-8 */
+      local.setUint16(8,0,true);local.setUint16(10,0,true);local.setUint16(12,0x21,true);
+      local.setUint32(14,crc,true);local.setUint32(18,data.byteLength,true);
+      local.setUint32(22,data.byteLength,true);local.setUint16(26,nameBytes.length,true);
+      local.setUint16(28,0,true);
+      parts.push(local.buffer,nameBytes,data);
+      var cen=new DataView(new ArrayBuffer(46));
+      cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+      cen.setUint16(8,0x0800,true);cen.setUint16(10,0,true);
+      cen.setUint16(12,0,true);cen.setUint16(14,0x21,true);
+      cen.setUint32(16,crc,true);cen.setUint32(20,data.byteLength,true);
+      cen.setUint32(24,data.byteLength,true);cen.setUint16(28,nameBytes.length,true);
+      cen.setUint32(42,offset,true);
+      central.push(cen.buffer,nameBytes);
+      offset+=30+nameBytes.length+data.byteLength;
+    });
+    var centralSize=central.reduce(function(s,p){return s+p.byteLength;},0);
+    var end=new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true);
+    end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);
+    end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+    return new Blob(parts.concat(central,[end.buffer]),{type:"application/zip"});
+  });
+}
+
+/* ---------- malha a partir de grade de alturas ---------- */
+/* heights: Float32Array ny*nx (linha 0 = topo). Empurra triângulos p/ tris (array de números). */
+function meshFromHeights(heights,nx,ny,cell,ox,oy,tris){
+  function quad(ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz){
+    tris.push(ax,ay,az,bx,by,bz,cx,cy,cz, ax,ay,az,cx,cy,cz,dx,dy,dz);
+  }
+  /* topo e fundo com retângulos mesclados (greedy) */
+  var visited=new Uint8Array(nx*ny);
+  for(var r=0;r<ny;r++)for(var c=0;c<nx;c++){
+    var h=heights[r*nx+c];
+    if(h<=0||visited[r*nx+c])continue;
+    var w=1;
+    while(c+w<nx&&!visited[r*nx+c+w]&&heights[r*nx+c+w]===h)w++;
+    var hh=1,expand=true;
+    while(r+hh<ny&&expand){
+      for(var cc=c;cc<c+w;cc++)
+        if(visited[(r+hh)*nx+cc]||heights[(r+hh)*nx+cc]!==h){expand=false;break;}
+      if(expand)hh++;
+    }
+    for(var rr=r;rr<r+hh;rr++)for(var c2=c;c2<c+w;c2++)visited[rr*nx+c2]=1;
+    var x0=ox+c*cell,x1=ox+(c+w)*cell;
+    var y1=oy+(ny-r)*cell,y0=oy+(ny-(r+hh))*cell;
+    quad(x0,y0,h, x1,y0,h, x1,y1,h, x0,y1,h);          /* topo */
+    quad(x0,y1,0, x1,y1,0, x1,y0,0, x0,y0,0);          /* fundo */
+  }
+  /* paredes laterais onde a altura muda */
+  for(var r2=0;r2<ny;r2++)for(var c3=0;c3<nx;c3++){
+    var h2=heights[r2*nx+c3];if(h2<=0)continue;
+    var xa=ox+c3*cell,xb=xa+cell;
+    var yb=oy+(ny-r2)*cell,ya=yb-cell;
+    var hs=r2+1<ny?heights[(r2+1)*nx+c3]:0;   /* sul */
+    var hn=r2>0?heights[(r2-1)*nx+c3]:0;      /* norte */
+    var hw=c3>0?heights[r2*nx+c3-1]:0;        /* oeste */
+    var he=c3+1<nx?heights[r2*nx+c3+1]:0;     /* leste */
+    if(h2>hs)quad(xa,ya,hs, xb,ya,hs, xb,ya,h2, xa,ya,h2);
+    if(h2>hn)quad(xb,yb,hn, xa,yb,hn, xa,yb,h2, xb,yb,h2);
+    if(h2>hw)quad(xa,yb,hw, xa,ya,hw, xa,ya,h2, xa,yb,h2);
+    if(h2>he)quad(xb,ya,he, xb,yb,he, xb,yb,h2, xb,ya,h2);
+  }
+}
+function stlBlob(tris){
+  var n=tris.length/9;
+  var buf=new ArrayBuffer(84+n*50);
+  var dv=new DataView(buf);
+  var header="NVPrint3D Ferramentas";
+  for(var i=0;i<header.length;i++)dv.setUint8(i,header.charCodeAt(i));
+  dv.setUint32(80,n,true);
+  var off=84;
+  for(var t=0;t<n;t++){
+    var b=t*9;
+    var ax=tris[b],ay=tris[b+1],az=tris[b+2];
+    var ux=tris[b+3]-ax,uy=tris[b+4]-ay,uz=tris[b+5]-az;
+    var vx=tris[b+6]-ax,vy=tris[b+7]-ay,vz=tris[b+8]-az;
+    var nxv=uy*vz-uz*vy,nyv=uz*vx-ux*vz,nzv=ux*vy-uy*vx;
+    var len=Math.sqrt(nxv*nxv+nyv*nyv+nzv*nzv)||1;
+    dv.setFloat32(off,nxv/len,true);dv.setFloat32(off+4,nyv/len,true);dv.setFloat32(off+8,nzv/len,true);
+    for(var k=0;k<9;k++)dv.setFloat32(off+12+k*4,tris[b+k],true);
+    dv.setUint16(off+48,0,true);
+    off+=50;
+  }
+  return new Blob([buf],{type:"model/stl"});
+}
+
+/* ================= abas ================= */
+document.querySelectorAll(".tab").forEach(function(tab){
+  tab.addEventListener("click",function(){
+    document.querySelectorAll(".tab").forEach(function(t){t.setAttribute("aria-selected","false");});
+    document.querySelectorAll(".panel").forEach(function(p){p.classList.remove("on");});
+    tab.setAttribute("aria-selected","true");
+    $(tab.getAttribute("data-panel")).classList.add("on");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+/* ================= 1. CHAVEIRO ================= */
+var kcState={items:[],plate:null,plateInfo:""};
+
+function kcParams(){
+  return {
+    letter:clamp(num("kc-letter",12),6,30),
+    raise:clamp(num("kc-raise",1.2),0.4,4),
+    base:clamp(num("kc-base",2.4),1.2,6),
+    hole:$("kc-hole").checked,
+    holeD:clamp(num("kc-hole-d",5),3,10),
+    cell:parseFloat($("kc-res").value)||0.45
+  };
+}
+function kcNames(){
+  return $("kc-names").value.split("\n").map(function(s){return s.trim();})
+    .filter(function(s){return s.length>0;});
+}
+/* mede o nome e devolve geometria (mm) */
+function kcLayout(name,p){
+  var scale=8; /* px por mm na máscara */
+  var capPx=p.letter*scale;
+  var fontPx=capPx/0.72;
+  var cv=document.createElement("canvas");var ctx=cv.getContext("2d");
+  ctx.font="800 "+fontPx+"px Archivo, Arial, sans-serif";
+  var textW=ctx.measureText(name).width/scale;
+  var padV=Math.max(4,p.letter*0.38);
+  var leftPad=p.hole?p.holeD+7:5;
+  var rightPad=5;
+  var W=leftPad+textW+rightPad;
+  var H=p.letter+2*padV;
+  return {name:name,textW:textW,leftPad:leftPad,padV:padV,W:W,H:H,scale:scale,fontPx:fontPx};
+}
+function kcHeights(lay,p){
+  var cell=p.cell;
+  var nx=Math.max(2,Math.round(lay.W/cell)),ny=Math.max(2,Math.round(lay.H/cell));
+  /* máscara do texto */
+  var scale=lay.scale;
+  var cv=document.createElement("canvas");
+  cv.width=Math.ceil(lay.W*scale);cv.height=Math.ceil(lay.H*scale);
+  var ctx=cv.getContext("2d");
+  ctx.font="800 "+lay.fontPx+"px Archivo, Arial, sans-serif";
+  ctx.fillStyle="#000";ctx.textBaseline="alphabetic";
+  ctx.fillText(lay.name,lay.leftPad*scale,lay.H*scale/2+p.letter*scale/2);
+  var img=ctx.getImageData(0,0,cv.width,cv.height).data;
+  var radius=Math.min(6,lay.H/2-0.2);
+  var holeCx=lay.leftPad/2,holeCy=lay.H/2,holeR=p.holeD/2;
+  var heights=new Float32Array(nx*ny);
+  for(var r=0;r<ny;r++){
+    var yTop=(r+0.5)*cell;           /* mm a partir do topo */
+    for(var c=0;c<nx;c++){
+      var x=(c+0.5)*cell;
+      /* dentro da base arredondada? */
+      var qx=clamp(x,radius,lay.W-radius),qy=clamp(yTop,radius,lay.H-radius);
+      var dx=x-qx,dy=yTop-qy;
+      if(dx*dx+dy*dy>radius*radius)continue;
+      if(p.hole){
+        var hx=x-holeCx,hy=yTop-holeCy;
+        if(hx*hx+hy*hy<holeR*holeR)continue;
+      }
+      var px=clamp(Math.floor(x*scale),0,cv.width-1);
+      var py=clamp(Math.floor(yTop*scale),0,cv.height-1);
+      var alpha=img[(py*cv.width+px)*4+3];
+      heights[r*nx+c]=alpha>110?p.base+p.raise:p.base;
+    }
+  }
+  return {heights:heights,nx:nx,ny:ny,W:nx*cell,H:ny*cell};
+}
+function kcPreview(){
+  var p=kcParams();var names=kcNames();
+  $("kc-count").textContent=names.length===0?"Nenhum nome ainda.":
+    names.length+(names.length===1?" nome na lista.":" nomes na lista.")+
+    (names.length>50?" Só os 50 primeiros serão gerados.":"");
+  var cv=$("kc-preview");var ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(names.length===0){$("kc-preview-cap").textContent="Digite ao menos um nome para ver a prévia.";return;}
+  var lay=kcLayout(names[0],p);
+  var pad=26;
+  var s=Math.min((cv.width-pad*2)/lay.W,(cv.height-pad*2)/lay.H);
+  var w=lay.W*s,h=lay.H*s,x0=(cv.width-w)/2,y0=(cv.height-h)/2;
+  var rad=Math.min(6,lay.H/2-0.2)*s;
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(x0,y0,w,h,rad);else ctx.rect(x0,y0,w,h);
+  ctx.fillStyle="#0d5a63";ctx.fill();
+  if(p.hole){
+    ctx.beginPath();
+    ctx.arc(x0+lay.leftPad/2*s,y0+h/2,p.holeD/2*s,0,Math.PI*2);
+    ctx.fillStyle=getComputedStyle(document.body).getPropertyValue("--field")||"#f7faf9";
+    ctx.fill();ctx.strokeStyle="rgba(0,0,0,.25)";ctx.stroke();
+  }
+  ctx.font="800 "+(lay.fontPx/ lay.scale*s)+"px Archivo, Arial, sans-serif";
+  ctx.fillStyle="#b7e62e";ctx.textBaseline="alphabetic";
+  ctx.fillText(lay.name,x0+lay.leftPad*s,y0+h/2+p.letter*s/2);
+  var warn=lay.W>120?" Atenção: nome comprido, chaveiro com mais de 12 cm.":"";
+  $("kc-preview-cap").textContent="“"+lay.name+"” — "+fmt(lay.W)+" × "+fmt(lay.H)+" mm, "+
+    fmt(p.base+p.raise,1)+" mm de espessura total."+warn;
+}
+["kc-names","kc-letter","kc-raise","kc-base","kc-hole","kc-hole-d","kc-res"].forEach(function(id){
+  $(id).addEventListener("input",kcPreview);
+  $(id).addEventListener("change",kcPreview);
+});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(kcPreview);
+kcPreview();
+
+$("kc-generate").addEventListener("click",function(){
+  hideMsg("kc-msg");
+  var p=kcParams();var names=kcNames().slice(0,50);
+  if(names.length===0){showMsg("kc-msg","Digite ao menos um nome, um por linha.","err");return;}
+  var btn=$("kc-generate");btn.disabled=true;btn.textContent="Gerando…";
+  setTimeout(function(){
+    try{
+      var items=names.map(function(name){
+        var lay=kcLayout(name,p);
+        var g=kcHeights(lay,p);
+        var tris=[];meshFromHeights(g.heights,g.nx,g.ny,p.cell,0,0,tris);
+        return {name:name,file:"chaveiro-"+slug(name)+".stl",blob:stlBlob(tris),
+          tris:tris.length/9,W:g.W,H:g.H,grid:g};
+      });
+      /* placa: prateleiras até 256 mm de largura */
+      var gap=4,maxW=256,maxH=256;
+      var x=0,y=0,rowH=0,usedW=0;
+      var plateTris=[];
+      items.forEach(function(it){
+        if(x>0&&x+it.W>maxW){x=0;y+=rowH+gap;rowH=0;}
+        meshFromHeights(it.grid.heights,it.grid.nx,it.grid.ny,p.cell,x,y,plateTris);
+        x+=it.W+gap;rowH=Math.max(rowH,it.H);usedW=Math.max(usedW,x-gap);
+      });
+      var usedH=y+rowH;
+      var fits=usedW<=maxW&&usedH<=maxH;
+      kcState.items=items;
+      kcState.plate={blob:stlBlob(plateTris),tris:plateTris.length/9,W:usedW,H:usedH,fits:fits};
+      /* lista de downloads */
+      var list=$("kc-list");list.innerHTML="";
+      items.forEach(function(it){
+        var row=document.createElement("div");row.className="dl-row";
+        var info=document.createElement("div");info.className="info";
+        var b=document.createElement("b");b.textContent=it.file;
+        var sm=document.createElement("small");
+        sm.textContent=fmt(it.W)+" × "+fmt(it.H)+" mm · "+it.tris.toLocaleString("pt-BR")+" triângulos";
+        info.appendChild(b);info.appendChild(sm);
+        var dl=document.createElement("button");dl.className="dl-btn";dl.textContent="Baixar STL";
+        dl.addEventListener("click",function(){downloadBlob(it.blob,it.file);});
+        row.appendChild(info);row.appendChild(dl);list.appendChild(row);
+      });
+      $("kc-results").classList.add("show");
+      $("kc-plate-info").textContent="Placa arranjada: "+fmt(usedW)+" × "+fmt(usedH)+" mm"+
+        (fits?" — cabe na A1 (256 × 256 mm).":" — PASSA da placa da A1 (256 × 256 mm). Gere em duas levas ou reduza a letra.");
+      if(!fits)showMsg("kc-msg","Os chaveiros foram gerados, mas a placa completa passa de 256 × 256 mm. Baixe os arquivos separados e monte duas placas no Bambu Studio, ou reduza a altura da letra.","warn");
+      else showMsg("kc-msg",items.length+(items.length===1?" chaveiro gerado":" chaveiros gerados")+" e placa de "+fmt(usedW)+" × "+fmt(usedH)+" mm pronta para a A1.","ok");
+      $("kc-results").scrollIntoView({behavior:"smooth",block:"nearest"});
+    }catch(err){
+      showMsg("kc-msg","Algo deu errado ao gerar: "+err.message,"err");
+    }
+    btn.disabled=false;btn.textContent="Gerar STLs dos chaveiros";
+  },30);
+});
+$("kc-plate").addEventListener("click",function(){
+  if(kcState.plate)downloadBlob(kcState.plate.blob,"chaveiros-placa-a1.stl");
+});
+$("kc-zip").addEventListener("click",function(){
+  if(!kcState.items.length)return;
+  makeZip(kcState.items.map(function(it){return{name:it.file,blob:it.blob};}))
+    .then(function(zip){downloadBlob(zip,"chaveiros.zip");});
+});
+
+/* ================= 2. LOGO POR CORES ================= */
+var lgState={img:null,name:"",quant:null,pieces:[]};
+var COLOR_NAMES=[
+  ["preto",0,0,0],["branco",255,255,255],["cinza",128,128,128],
+  ["vermelho",215,40,40],["laranja",240,130,30],["amarelo",240,200,40],
+  ["verde",55,165,70],["verde-lima",170,220,50],["azul-petroleo",13,90,99],
+  ["azul",40,90,200],["roxo",130,70,180],["rosa",240,130,180],
+  ["marrom",130,80,50],["bege",220,195,160]
+];
+function colorName(r,g,b){
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+  if(mx>195&&mx-mn<42)return "branco";
+  if(mx<48)return "preto";
+  if(mx-mn<22)return "cinza";
+  var best="cor",bd=1e12;
+  COLOR_NAMES.forEach(function(c){
+    var d=(r-c[1])*(r-c[1])+(g-c[2])*(g-c[2])+(b-c[3])*(b-c[3]);
+    if(d<bd){bd=d;best=c[0];}
+  });
+  return best;
+}
+function lgParams(){
+  return{colors:parseInt($("lg-colors").value,10)||3,
+    width:clamp(num("lg-width",100),30,250),
+    thick:clamp(num("lg-thick",3),1.2,10),
+    cell:parseFloat($("lg-res").value)||0.6,
+    ignoreWhite:$("lg-white").checked};
+}
+function lgAnalyze(){
+  if(!lgState.img)return;
+  var p=lgParams();var img=lgState.img;
+  var nx=clamp(Math.round(p.width/p.cell),10,340);
+  var ny=clamp(Math.round(nx*img.height/img.width),10,340);
+  var cv=document.createElement("canvas");cv.width=nx;cv.height=ny;
+  var ctx=cv.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(img,0,0,nx,ny);
+  var data=ctx.getImageData(0,0,nx,ny).data;
+  /* fundo branco = branco ligado à borda da imagem (letra branca dentro do desenho fica) */
+  var bgWhite=new Uint8Array(nx*ny);
+  if(p.ignoreWhite){
+    var stack=[];
+    function nearWhite(i){return data[i*4]>242&&data[i*4+1]>242&&data[i*4+2]>242&&data[i*4+3]>=128;}
+    for(var bx=0;bx<nx;bx++){stack.push(bx,(ny-1)*nx+bx);}
+    for(var by=0;by<ny;by++){stack.push(by*nx,by*nx+nx-1);}
+    while(stack.length){
+      var cur=stack.pop();
+      if(bgWhite[cur]||!nearWhite(cur))continue;
+      bgWhite[cur]=1;
+      var cx2=cur%nx,cy2=(cur-cx2)/nx;
+      if(cx2>0)stack.push(cur-1);
+      if(cx2<nx-1)stack.push(cur+1);
+      if(cy2>0)stack.push(cur-nx);
+      if(cy2<ny-1)stack.push(cur+nx);
+    }
+  }
+  var valid=new Uint8Array(nx*ny);var pts=[];
+  for(var i=0;i<nx*ny;i++){
+    var r=data[i*4],g=data[i*4+1],b=data[i*4+2],a=data[i*4+3];
+    if(a<128)continue;
+    if(bgWhite[i])continue;
+    valid[i]=1;pts.push(i);
+  }
+  if(pts.length<20){
+    showMsg("lg-msg","Quase nada sobrou da imagem. Se o desenho é branco sobre fundo colorido, desmarque “Ignorar fundo branco”.","warn");
+    lgState.quant=null;$("lg-generate").disabled=true;return;
+  }
+  /* k-means com sementes bem espalhadas (determinístico) */
+  var k=Math.min(p.colors,pts.length);
+  var centers=[];
+  var first=pts[Math.floor(pts.length/2)];
+  centers.push([data[first*4],data[first*4+1],data[first*4+2]]);
+  while(centers.length<k){
+    var bestI=pts[0],bestD=-1;
+    for(var s=0;s<pts.length;s+=Math.max(1,Math.floor(pts.length/4000))){
+      var idx=pts[s];var md=1e12;
+      centers.forEach(function(c){
+        var d=(data[idx*4]-c[0])**2+(data[idx*4+1]-c[1])**2+(data[idx*4+2]-c[2])**2;
+        if(d<md)md=d;
+      });
+      if(md>bestD){bestD=md;bestI=idx;}
+    }
+    centers.push([data[bestI*4],data[bestI*4+1],data[bestI*4+2]]);
+  }
+  var assign=new Int16Array(nx*ny).fill(-1);
+  for(var iter=0;iter<16;iter++){
+    var sums=centers.map(function(){return[0,0,0,0];});
+    pts.forEach(function(idx){
+      var bd=1e12,bi=0;
+      centers.forEach(function(c,ci){
+        var d=(data[idx*4]-c[0])**2+(data[idx*4+1]-c[1])**2+(data[idx*4+2]-c[2])**2;
+        if(d<bd){bd=d;bi=ci;}
+      });
+      assign[idx]=bi;
+      sums[bi][0]+=data[idx*4];sums[bi][1]+=data[idx*4+1];sums[bi][2]+=data[idx*4+2];sums[bi][3]++;
+    });
+    centers=centers.map(function(c,ci){
+      return sums[ci][3]?[sums[ci][0]/sums[ci][3],sums[ci][1]/sums[ci][3],sums[ci][2]/sums[ci][3]]:c;
+    });
+  }
+  /* remove cores vazias e conta */
+  var counts=centers.map(function(){return 0;});
+  pts.forEach(function(idx){counts[assign[idx]]++;});
+  var order=centers.map(function(c,i){return i;}).filter(function(i){return counts[i]>0;})
+    .sort(function(a,b){return counts[b]-counts[a];});
+  var remap={};order.forEach(function(oldI,newI){remap[oldI]=newI;});
+  var finalAssign=new Int16Array(nx*ny).fill(-1);
+  pts.forEach(function(idx){finalAssign[idx]=remap[assign[idx]];});
+  var colors=order.map(function(i){
+    var c=centers[i].map(Math.round);
+    return{r:c[0],g:c[1],b:c[2],count:counts[i],
+      hex:"#"+c.map(function(v){return v.toString(16).padStart(2,"0");}).join("")};
+  });
+  lgState.quant={nx:nx,ny:ny,assign:finalAssign,colors:colors,cell:p.cell,
+    W:nx*p.cell,H:ny*p.cell,total:pts.length};
+  /* prévia */
+  var pv=$("lg-preview");
+  var scale=Math.max(1,Math.floor(640/nx));
+  pv.width=nx*scale;pv.height=ny*scale;
+  var pctx=pv.getContext("2d");
+  pctx.clearRect(0,0,pv.width,pv.height);
+  for(var y=0;y<ny;y++)for(var x=0;x<nx;x++){
+    var a2=finalAssign[y*nx+x];if(a2<0)continue;
+    pctx.fillStyle=colors[a2].hex;
+    pctx.fillRect(x*scale,y*scale,scale,scale);
+  }
+  pv.style.display="block";$("lg-empty").style.display="none";
+  var cap=$("lg-preview-cap");cap.style.display="block";
+  cap.textContent=colors.length+" cores · peça final de "+fmt(nx*p.cell)+" × "+fmt(ny*p.cell)+" mm · "+
+    colors.map(function(c){return colorName(c.r,c.g,c.b)+" "+Math.round(c.count/lgState.quant.total*100)+"%";}).join(" · ");
+  $("lg-generate").disabled=false;
+  hideMsg("lg-msg");
+}
+function lgSetImage(img,name){
+  lgState.img=img;lgState.name=name;lgState.pieces=[];
+  $("lg-results").classList.remove("show");
+  $("lg-file-label").textContent=name;
+  lgAnalyze();
+}
+$("lg-file").addEventListener("change",function(){
+  var f=this.files[0];if(!f)return;
+  var url=URL.createObjectURL(f);var img=new Image();
+  img.onload=function(){lgSetImage(img,f.name);};
+  img.onerror=function(){showMsg("lg-msg","Não consegui abrir essa imagem. Tente PNG ou JPG.","err");};
+  img.src=url;
+});
+$("lg-example").addEventListener("click",function(){
+  var cv=document.createElement("canvas");cv.width=900;cv.height=680;
+  var ctx=cv.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,900,680);
+  ctx.fillStyle="#0d5a63";
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(90,90,720,500,70);else ctx.rect(90,90,720,500);ctx.fill();
+  ctx.fillStyle="#b7e62e";ctx.beginPath();ctx.arc(330,340,150,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#0d5a63";ctx.beginPath();ctx.arc(330,340,82,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#ffffff";ctx.font="900 190px Archivo, Arial, sans-serif";
+  ctx.textBaseline="middle";ctx.fillText("NV",510,352);
+  var img=new Image();
+  img.onload=function(){lgSetImage(img,"logo de exemplo");};
+  img.src=cv.toDataURL("image/png");
+});
+["lg-colors","lg-width","lg-thick","lg-res","lg-white"].forEach(function(id){
+  $(id).addEventListener("change",lgAnalyze);
+});
+$("lg-generate").addEventListener("click",function(){
+  if(!lgState.quant)return;
+  var p=lgParams();var q=lgState.quant;
+  var btn=$("lg-generate");btn.disabled=true;btn.textContent="Gerando…";
+  setTimeout(function(){
+    try{
+      var usedNames={};
+      lgState.pieces=q.colors.map(function(col,ci){
+        var heights=new Float32Array(q.nx*q.ny);
+        for(var i=0;i<q.nx*q.ny;i++)if(q.assign[i]===ci)heights[i]=p.thick;
+        var tris=[];meshFromHeights(heights,q.nx,q.ny,q.cell,0,0,tris);
+        var base=colorName(col.r,col.g,col.b);
+        var name=base;var n=2;
+        while(usedNames[name]){name=base+"-"+n;n++;}
+        usedNames[name]=1;
+        return{file:"peca-"+name+".stl",blob:stlBlob(tris),tris:tris.length/9,
+          hex:col.hex,label:name.replace(/-/g," "),pct:Math.round(col.count/q.total*100)};
+      });
+      var list=$("lg-list");list.innerHTML="";
+      lgState.pieces.forEach(function(pc){
+        var row=document.createElement("div");row.className="dl-row";
+        var sw=document.createElement("span");sw.className="swatch";sw.style.background=pc.hex;
+        var info=document.createElement("div");info.className="info";
+        var b=document.createElement("b");b.textContent=pc.file;
+        var sm=document.createElement("small");
+        sm.textContent=pc.hex+" · "+pc.pct+"% do desenho · "+pc.tris.toLocaleString("pt-BR")+" triângulos";
+        info.appendChild(b);info.appendChild(sm);
+        var dl=document.createElement("button");dl.className="dl-btn";dl.textContent="Baixar STL";
+        dl.addEventListener("click",function(){downloadBlob(pc.blob,pc.file);});
+        row.appendChild(sw);row.appendChild(info);row.appendChild(dl);list.appendChild(row);
+      });
+      $("lg-results").classList.add("show");
+      showMsg("lg-msg",lgState.pieces.length+" peças geradas, "+fmt(q.W)+" × "+fmt(q.H)+" mm no total, "+
+        fmt(p.thick,1)+" mm de espessura. Imprima cada cor separadamente e monte colando.","ok");
+      $("lg-results").scrollIntoView({behavior:"smooth",block:"nearest"});
+    }catch(err){showMsg("lg-msg","Algo deu errado ao gerar: "+err.message,"err");}
+    btn.disabled=false;btn.textContent="Gerar peças por cor (STL)";
+  },30);
+});
+$("lg-zip").addEventListener("click",function(){
+  if(!lgState.pieces.length)return;
+  makeZip(lgState.pieces.map(function(pc){return{name:pc.file,blob:pc.blob};}))
+    .then(function(zip){downloadBlob(zip,"pecas-por-cor.zip");});
+});
+
+/* ================= 3. CARROSSEL ================= */
+var crState={img:null,name:"",format:"4:5",slices:[]};
+function crAspect(){return crState.format==="4:5"?1080/1350:1;}
+function crPlan(){
+  if(!crState.img)return null;
+  var img=crState.img;var aspect=crAspect();
+  var sel=$("cr-slices").value;
+  var n;
+  if(sel==="auto")n=clamp(Math.round((img.width/img.height)/aspect),2,10);
+  else n=parseInt(sel,10);
+  var totalAspect=n*aspect;
+  var cropW,cropH;
+  if(img.width/img.height>totalAspect){cropH=img.height;cropW=cropH*totalAspect;}
+  else{cropW=img.width;cropH=cropW/totalAspect;}
+  return{n:n,x:(img.width-cropW)/2,y:(img.height-cropH)/2,w:cropW,h:cropH,
+    outW:1080,outH:crState.format==="4:5"?1350:1080};
+}
+function crPreview(){
+  var plan=crPlan();if(!plan)return;
+  var img=crState.img;
+  var pv=$("cr-preview");
+  var maxW=720;
+  pv.width=maxW;pv.height=Math.round(maxW*plan.h/plan.w);
+  var ctx=pv.getContext("2d");
+  ctx.drawImage(img,plan.x,plan.y,plan.w,plan.h,0,0,pv.width,pv.height);
+  var sw=pv.width/plan.n;
+  ctx.strokeStyle="#b7e62e";ctx.lineWidth=4;
+  for(var i=1;i<plan.n;i++){
+    ctx.beginPath();ctx.moveTo(i*sw,0);ctx.lineTo(i*sw,pv.height);ctx.stroke();
+  }
+  ctx.font="900 30px Archivo, Arial, sans-serif";ctx.textBaseline="top";
+  for(var j=0;j<plan.n;j++){
+    var label=String(j+1).padStart(2,"0");
+    var tw=ctx.measureText(label).width;
+    ctx.fillStyle="rgba(7,54,61,.85)";
+    ctx.fillRect(j*sw+10,10,tw+20,44);
+    ctx.fillStyle="#b7e62e";ctx.fillText(label,j*sw+20,16);
+  }
+  pv.style.display="block";$("cr-empty").style.display="none";
+  var cap=$("cr-preview-cap");cap.style.display="block";
+  var cropped=Math.round((1-(plan.w*plan.h)/(img.width*img.height))*100);
+  cap.textContent=plan.n+" fatias de "+plan.outW+" × "+plan.outH+" px"+
+    (cropped>2?" · "+cropped+"% das bordas ficam fora do corte":" · foto aproveitada por inteiro")+".";
+  $("cr-generate").disabled=false;
+}
+function crSetImage(img,name){
+  crState.img=img;crState.name=name;crState.slices=[];
+  $("cr-results").classList.remove("show");hideMsg("cr-msg");
+  $("cr-file-label").textContent=name;
+  crPreview();
+}
+$("cr-file").addEventListener("change",function(){
+  var f=this.files[0];if(!f)return;
+  var url=URL.createObjectURL(f);var img=new Image();
+  img.onload=function(){crSetImage(img,f.name);};
+  img.onerror=function(){showMsg("cr-msg","Não consegui abrir essa imagem. Tente PNG ou JPG.","err");};
+  img.src=url;
+});
+$("cr-example").addEventListener("click",function(){
+  var cv=document.createElement("canvas");cv.width=2560;cv.height=960;
+  var ctx=cv.getContext("2d");
+  var sky=ctx.createLinearGradient(0,0,0,960);
+  sky.addColorStop(0,"#0d5a63");sky.addColorStop(.62,"#3d9aa5");sky.addColorStop(1,"#b7e62e");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,2560,960);
+  ctx.fillStyle="#ffe98a";ctx.beginPath();ctx.arc(2050,230,120,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#07363d";
+  ctx.beginPath();ctx.moveTo(0,960);ctx.lineTo(0,640);ctx.quadraticCurveTo(640,430,1280,620);
+  ctx.quadraticCurveTo(1920,800,2560,560);ctx.lineTo(2560,960);ctx.closePath();ctx.fill();
+  /* barraquinhas */
+  var cols=["#b7e62e","#ffffff","#ff8a5c","#ffd23e","#7fd4dc"];
+  for(var i=0;i<5;i++){
+    var x=180+i*470,y=690;
+    ctx.fillStyle="#10181a";ctx.fillRect(x,y,300,180);
+    ctx.fillStyle=cols[i];
+    ctx.beginPath();ctx.moveTo(x-30,y);ctx.lineTo(x+150,y-120);ctx.lineTo(x+330,y);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#ffffff";ctx.fillRect(x+40,y+50,220,26);
+  }
+  var img=new Image();
+  img.onload=function(){crSetImage(img,"panorâmica de exemplo");};
+  img.src=cv.toDataURL("image/png");
+});
+function crSetFormat(f){
+  crState.format=f;
+  $("cr-fmt-45").setAttribute("aria-pressed",f==="4:5"?"true":"false");
+  $("cr-fmt-11").setAttribute("aria-pressed",f==="1:1"?"true":"false");
+  crPreview();
+}
+$("cr-fmt-45").addEventListener("click",function(){crSetFormat("4:5");});
+$("cr-fmt-11").addEventListener("click",function(){crSetFormat("1:1");});
+$("cr-slices").addEventListener("change",crPreview);
+
+$("cr-generate").addEventListener("click",function(){
+  var plan=crPlan();if(!plan)return;
+  var img=crState.img;
+  var btn=$("cr-generate");btn.disabled=true;btn.textContent="Cortando…";
+  var sliceW=plan.w/plan.n;
+  var jobs=[];
+  for(var i=0;i<plan.n;i++){
+    (function(i){
+      jobs.push(new Promise(function(resolve){
+        var cv=document.createElement("canvas");
+        cv.width=plan.outW;cv.height=plan.outH;
+        var ctx=cv.getContext("2d");
+        ctx.drawImage(img,plan.x+i*sliceW,plan.y,sliceW,plan.h,0,0,plan.outW,plan.outH);
+        cv.toBlob(function(blob){
+          resolve({file:"carrossel-"+String(i+1).padStart(2,"0")+".png",blob:blob,thumb:cv});
+        },"image/png");
+      }));
+    })(i);
+  }
+  Promise.all(jobs).then(function(slices){
+    crState.slices=slices;
+    var list=$("cr-list");list.innerHTML="";
+    slices.forEach(function(sl){
+      var row=document.createElement("div");row.className="dl-row";
+      var th=document.createElement("canvas");
+      th.width=54;th.height=Math.round(54*plan.outH/plan.outW);
+      th.style.borderRadius="6px";th.style.flex="0 0 auto";
+      th.getContext("2d").drawImage(sl.thumb,0,0,th.width,th.height);
+      var info=document.createElement("div");info.className="info";
+      var b=document.createElement("b");b.textContent=sl.file;
+      var sm=document.createElement("small");sm.textContent=plan.outW+" × "+plan.outH+" px";
+      info.appendChild(b);info.appendChild(sm);
+      var dl=document.createElement("button");dl.className="dl-btn";dl.textContent="Baixar PNG";
+      dl.addEventListener("click",function(){downloadBlob(sl.blob,sl.file);});
+      row.appendChild(th);row.appendChild(info);row.appendChild(dl);list.appendChild(row);
+    });
+    $("cr-results").classList.add("show");
+    showMsg("cr-msg",slices.length+" fatias prontas. No Instagram, selecione na ordem 01 → "+
+      String(slices.length).padStart(2,"0")+" para a foto continuar de uma para a outra.","ok");
+    $("cr-results").scrollIntoView({behavior:"smooth",block:"nearest"});
+    btn.disabled=false;btn.textContent="Cortar e preparar as fatias";
+  });
+});
+$("cr-zip").addEventListener("click",function(){
+  if(!crState.slices.length)return;
+  makeZip(crState.slices.map(function(sl){return{name:sl.file,blob:sl.blob};}))
+    .then(function(zip){downloadBlob(zip,"carrossel-instagram.zip");});
+});
+</script>
+</body>
+</html>
