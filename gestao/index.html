@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>NVPrint3d Gestão</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="topo">
+  <div class="logo">NV<b>Print3d</b> Gestão</div>
+  <div class="usuario" id="topoUsuario"></div>
+  <button class="status-salvamento escondido" id="statusSalvamento" title="Toque para sincronizar agora">💾 Salvo neste aparelho</button>
+  <button class="sair escondido" id="btnOperadorTopo" title="Operador neste aparelho — toque para trocar">👤 Operador</button>
+  <button class="sair escondido" id="btnSair">Sair</button>
+</header>
+
+<div id="avisoEspaco" class="aviso" style="display:none;margin:10px"></div>
+<main id="app">
+  <!-- TELA DE LOGIN -->
+  <section id="telaLogin">
+    <div class="card">
+      <h1>Entrar no app</h1>
+      <p class="sub">Entre pelo Google com a conta proprietária <strong>mnvteste@gmail.com</strong> — sem criar senha — e seus dados já sincronizam entre celular e PC pelo Google Drive. Conta ilimitada, de uso particular do Marco e da Flávia: sem limite de produtos, vendas ou fotos.</p>
+      <div id="msgLogin"></div>
+      <button class="btn sec" id="btnGoogle" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 18px">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        Entrar pelo Google
+      </button>
+      <label id="labelGoogleAceite" style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:10px;padding:8px;border-radius:8px">
+        <input id="googleAceite" type="checkbox" style="width:auto;margin-top:3px">
+        <span>Primeiro acesso: li e aceito os <a href="termos.html" target="_blank" rel="noopener">termos de uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">privacidade</a>. Meus dados ficam na pasta oculta do app no meu Google Drive. A conta é ilimitada, de uso particular.</span>
+      </label>
+      <p class="sub" style="text-align:center;margin:16px 0 4px">— ou com e-mail e senha —</p>
+      <label for="loginEmail">E-mail</label>
+      <input id="loginEmail" type="email" placeholder="voce@email.com" autocomplete="username">
+      <label for="loginSenha">Senha</label>
+      <input id="loginSenha" type="password" placeholder="Sua senha" autocomplete="current-password">
+      <button class="btn" id="btnEntrar" style="width:100%">Entrar</button>
+        <button class="btn sec" id="btnRecuperarDrive" style="width:100%;margin-top:8px">Já tenho conta no Drive (outro aparelho)</button>
+        <p class="sub">Quem entrou pelo Google não precisa disto: é só tocar em "Entrar pelo Google" no outro aparelho, com a mesma conta mnvteste@gmail.com. Marco e Flávia usam a mesma conta, com operadores separados por aparelho.</p>
+    </div>
+  </section>
+
+  <!-- APP PRINCIPAL -->
+  <section id="telaApp" class="escondido">
+    <nav class="abas" id="abas">
+      <button data-aba="inicio" class="ativa">Início</button>
+      <button data-aba="catalogo">Catálogo</button>
+      <button data-aba="estoque">Estoque</button>
+      <button data-aba="filamentos">Filamentos</button>
+      <button data-aba="vendas">🛒 Vendas <span id="badgeCarrinho"></span></button>
+      <button data-aba="orcamentos">Orçamentos</button>
+      <button data-aba="contas">Contas</button>
+      <button data-aba="caixa">Caixa</button>
+      <button data-aba="precificacao">Cálculos 3D</button>
+      <button data-aba="relatorio">Relatório</button>
+      <button data-aba="ajustes">Ajustes</button>
+    </nav>
+
+    <!-- INÍCIO / CENTRAL DE PENDÊNCIAS -->
+    <div id="aba-inicio" class="painel">
+      <h2>Início — central de pendências</h2>
+      <p class="sub">O que precisa de atenção hoje, sem procurar aba por aba. Toque num card para ir direto ao lugar certo.</p>
+      <div id="centralPendencias"></div>
+    </div>
+
+    <!-- ESTOQUE: MOVIMENTAÇÃO + REPOSIÇÃO -->
+    <div id="aba-estoque" class="painel escondido">
+      <h2>Estoque — movimentação e reposição</h2>
+      <div class="card">
+        <h2>Ajuste manual de estoque</h2>
+        <p class="sub">Entrada, saída, perda, devolução ou ajuste de contagem. Confira a prévia antes de aplicar: saída e perda nunca deixam o estoque negativo.</p>
+        <div class="grid2">
+          <div><label for="ajusteProduto">Produto</label><select id="ajusteProduto"><option value="">Selecione um produto…</option></select></div>
+          <div><label for="ajusteTipo">Tipo</label>
+            <select id="ajusteTipo">
+              <option value="entrada">Entrada</option>
+              <option value="saida">Saída</option>
+              <option value="perda">Perda / quebra / vencido</option>
+              <option value="devolucao">Devolução do cliente</option>
+              <option value="ajuste">Ajuste de contagem (+ ou −)</option>
+            </select></div>
+          <div><label for="ajusteQtd">Quantidade (unidades ou metros)</label><input id="ajusteQtd" type="number" step="0.1" value="1"></div>
+          <div><label for="ajusteMotivo">Motivo</label><input id="ajusteMotivo" placeholder="Ex.: contagem da prateleira, quebrou, chegou mercadoria"></div>
+        </div>
+        <p class="sub" id="ajustePrevia" style="margin-top:10px">Selecione o produto e a quantidade para ver antes → depois.</p>
+        <button class="btn" id="btnAplicarAjusteEstoque">Aplicar ajuste</button>
+        <div id="msgAjusteEstoque"></div>
+      </div>
+      <div class="card">
+        <h2>Reposição inteligente</h2>
+        <p class="sub">Sugestão transparente: se o produto tem <strong>estoque ideal</strong>, o alvo é o ideal; senão, o alvo é o maior entre o estoque mínimo e o que vendeu nos últimos 30 dias. Ajuste as quantidades antes de enviar.</p>
+        <div class="linha" style="flex-wrap:wrap;gap:8px">
+          <button class="btn sec" id="btnReposicaoWhats">Enviar lista no WhatsApp</button>
+          <button class="btn sec" id="btnReposicaoCopiar">Copiar lista</button>
+          <button class="btn sec" id="btnReposicaoImprimir">Imprimir / PDF</button>
+        </div>
+        <div id="msgReposicao"></div>
+        <div id="listaReposicao" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>Histórico de movimentação</h2>
+        <p class="sub">O histórico começa a partir desta versão: vendas, importações e ajustes antigos não são inventados aqui.</p>
+        <div class="grid2">
+          <div><label for="historicoBusca">Buscar produto ou motivo</label><input id="historicoBusca" type="search" placeholder="Ex.: caneta, perda, NF-e"></div>
+          <div><label for="historicoTipo">Tipo</label>
+            <select id="historicoTipo">
+              <option value="">Todos os tipos</option>
+              <option value="entrada">Entrada</option>
+              <option value="saida">Saída</option>
+              <option value="ajuste">Ajuste</option>
+              <option value="perda">Perda</option>
+              <option value="devolucao">Devolução</option>
+            </select></div>
+        </div>
+        <div id="listaMovimentacoes" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <!-- CATÁLOGO -->
+    <div id="aba-catalogo" class="painel">
+      <h2>Catálogo — Impressão 3D e outros produtos</h2>
+      <div class="linha">
+        <input id="buscaTexto" type="search" placeholder="Buscar produto..." style="flex:1;min-width:160px">
+        <button class="btn sec" id="btnBuscarFoto">Buscar por foto</button>
+        <button class="btn sec" id="btnIdentificarFoto">Identificar pela foto</button>
+        <button class="btn sec" id="btnLerCodigo">Ler código de barras</button>
+        <button class="btn" id="btnNovoProduto">+ Novo produto</button>
+      </div>
+      <input type="file" id="inputBuscarFoto" accept="image/*" capture="environment" class="escondido">
+      <input type="file" id="inputIdentificarFoto" accept="image/*" capture="environment" class="escondido">
+      <div id="filtroCatalogo"></div>
+      <div id="resultadoFoto"></div>
+      <div id="progressoImagens"></div>
+      <div id="listaProdutos" style="margin-top:14px"></div>
+    </div>
+
+    <!-- VENDAS / CARRINHO -->
+    <div id="aba-vendas" class="painel escondido">
+      <h2>Vendas — carrinho</h2>
+      <p class="sub">No catálogo, toque em <strong>🛒 Vender</strong> para ir montando o carrinho. Aqui você ajusta as quantidades, confere a soma e finaliza: a venda entra no relatório e o estoque baixa de uma vez.</p>
+      <div class="card">
+        <h2>Adicionar produto</h2>
+        <div class="linha" style="flex-wrap:wrap;gap:6px">
+          <select id="carrinhoProduto" style="flex:1;min-width:180px"><option value="">Selecione um produto…</option></select>
+          <select id="carrinhoTipo" style="width:auto">
+            <option value="unidade">Unidade</option>
+            <option value="pacote">Pacote/caixa</option>
+            <option value="metro">Metro (rolo)</option>
+            <option value="rolo">Rolo inteiro</option>
+            <option value="medida">Por medida</option>
+            <option value="embalagem">Embalagem inteira</option>
+          </select>
+          <input id="carrinhoQtd" type="number" min="0.1" step="0.1" value="1" style="width:90px" title="Quantidade (aceita fração com vírgula ou ponto, ex.: 0,5)">
+          <span class="linha" style="gap:4px">
+            <button type="button" class="btn sec peq" data-qtd-rapida="carrinho" data-valor-qtd="0.25">0,25</button>
+            <button type="button" class="btn sec peq" data-qtd-rapida="carrinho" data-valor-qtd="0.5">0,5</button>
+            <button type="button" class="btn sec peq" data-qtd-rapida="carrinho" data-valor-qtd="1">1</button>
+            <button type="button" class="btn sec peq" data-qtd-rapida="carrinho" data-valor-qtd="embalagem">1 embalagem</button>
+          </span>
+          <button class="btn" id="btnAdicionarCarrinho">Adicionar ao carrinho</button>
+        </div>
+        <div id="msgCarrinho"></div>
+      </div>
+      <div class="card">
+        <h2>Carrinho</h2>
+        <div id="listaCarrinho"></div>
+        <div id="resumoCarrinho" style="margin-top:12px"></div>
+        <div class="grid2">
+          <div><label for="carrinhoCanal">Canal / Feira</label><input id="carrinhoCanal" placeholder="Ex.: Feira da Lua" list="listaCanais"></div>
+          <div><label for="carrinhoDesconto">Desconto (R$, opcional)</label><input id="carrinhoDesconto" type="number" min="0" step="0.01" placeholder="0,00"></div>
+          <div><label for="carrinhoPagamento">Forma de pagamento</label>
+            <select id="carrinhoPagamento"><option>Pix</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Fiado</option><option>Outro</option></select></div>
+          <div><label for="carrinhoRecebido">Valor recebido (R$, p/ troco)</label><input id="carrinhoRecebido" type="number" min="0" step="0.01" placeholder="Ex.: 100,00"></div>
+        </div>
+        <div><label for="carrinhoFiadoVencimento">Vencimento do fiado (se pagar no fiado)</label>
+        <input id="carrinhoFiadoVencimento" type="date"></div>
+        <p class="sub">Fiado fica em aberto em Contas &gt; Contas a receber, com vencimento e pagamento parcial. Sem data, vence em 30 dias.</p>
+        <h2 style="margin-top:14px">Cliente (opcional)</h2>
+        <p class="sub">Nome, CPF e telefone ficam só na sua conta/Drive e aparecem no relatório com CPF mascarado. Deixe em branco para venda sem cliente.</p>
+        <div class="grid2">
+          <div><label for="clienteNome">Nome do cliente</label><input id="clienteNome" placeholder="Ex.: Maria Silva" list="listaClientes" autocomplete="off"></div>
+          <div><label for="clienteCpf">CPF (opcional)</label><input id="clienteCpf" placeholder="000.000.000-00" inputmode="numeric" autocomplete="off"></div>
+        </div>
+        <label for="clienteTelefone">Telefone / WhatsApp (opcional)</label>
+        <input id="clienteTelefone" placeholder="(62) 99999-9999" inputmode="tel" autocomplete="off">
+        <datalist id="listaClientes"></datalist>
+        <label for="carrinhoData">Data</label>
+        <input id="carrinhoData" type="date">
+        <div class="linha" style="margin-top:10px">
+          <button class="btn" id="btnFinalizarVenda">✅ Finalizar venda</button>
+          <button class="btn sec" id="btnLimparCarrinho">Limpar carrinho</button>
+          <button class="btn sec" id="btnVoltarCatalogoCarrinho">Continuar no catálogo</button>
+        </div>
+        <div id="msgFinalizarVenda"></div>
+      </div>
+    </div>
+
+    <!-- FILAMENTOS EM GRAMAS -->
+    <div id="aba-filamentos" class="painel escondido">
+      <h2>Filamentos — estoque em gramas</h2>
+      <p class="sub">Cada rolo com material, cor e saldo em gramas. Depois de imprimir uma placa, baixe as gramas usadas; quando chegar rolo novo, reponha. Abaixo do mínimo fica em alerta.</p>
+      <div id="resumoFilamentos"></div>
+      <div class="card">
+        <h2 id="tituloFormFilamento">Novo rolo</h2>
+        <div class="grid2">
+          <div><label for="filMaterial">Material</label>
+            <select id="filMaterial"><option>PLA</option><option>PETG</option><option>ABS</option><option>TPU</option><option>ASA</option><option>Outro</option></select></div>
+          <div><label for="filCor">Cor</label><input id="filCor" placeholder="Ex.: vermelho, preto, branco"></div>
+          <div><label for="filMarca">Marca (opcional)</label><input id="filMarca" placeholder="Ex.: marca do rolo"></div>
+          <div><label for="filPesoInicial">Peso do rolo novo (g)</label><input id="filPesoInicial" type="number" min="0" step="1" value="1000"></div>
+          <div><label for="filPesoAtual">Saldo atual (g, opcional)</label><input id="filPesoAtual" type="number" min="0" step="0.1" placeholder="Em branco = rolo cheio"></div>
+          <div><label for="filMinimo">Mínimo para alertar (g)</label><input id="filMinimo" type="number" min="0" step="1" value="100"></div>
+          <div><label for="filCustoRolo">Custo do rolo (R$, opcional)</label><input id="filCustoRolo" type="number" min="0" step="0.01" placeholder="Ex.: 100,00"></div>
+          <div><label for="filCustoKg">Ou custo por kg (R$/kg)</label><input id="filCustoKg" type="number" min="0" step="0.01" placeholder="Se preencher, vale este"></div>
+        </div>
+        <div class="linha" style="margin-top:10px">
+          <button class="btn" id="btnSalvarFilamento">Salvar rolo</button>
+          <button class="btn sec escondido" id="btnCancelarEdicaoFilamento">Cancelar edição</button>
+        </div>
+        <div id="msgFilamento"></div>
+      </div>
+      <div class="card">
+        <h2>Rolos</h2>
+        <input id="buscaFilamentos" type="search" placeholder="Buscar material, cor ou marca…" style="width:100%">
+        <div id="listaFilamentos" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <!-- ORÇAMENTOS -->
+    <div id="aba-orcamentos" class="painel escondido">
+      <h2>Orçamentos</h2>
+      <p class="sub">Monte o orçamento com produtos do catálogo (preço editável), envie por WhatsApp ou imprima. Quando o cliente aprovar, converta em venda: o estoque baixa pelo mesmo fluxo da aba Vendas.</p>
+      <div class="card">
+        <h2 id="tituloFormOrcamento">Novo orçamento</h2>
+        <div class="linha" style="flex-wrap:wrap;gap:6px">
+          <select id="orcProduto" style="flex:1;min-width:180px"><option value="">Selecione um produto…</option></select>
+          <select id="orcTipo" style="width:auto">
+            <option value="unidade">Unidade</option>
+            <option value="metro">Metro (rolo)</option>
+            <option value="rolo">Rolo inteiro</option>
+            <option value="medida">Por medida</option>
+            <option value="embalagem">Embalagem inteira</option>
+          </select>
+          <input id="orcQtd" type="number" min="0.1" step="0.1" value="1" style="width:90px" title="Quantidade (aceita fração com vírgula ou ponto, ex.: 0,5)">
+          <span class="linha" style="gap:4px">
+            <button type="button" class="btn sec peq" data-qtd-rapida="orc" data-valor-qtd="0.25">0,25</button>
+            <button type="button" class="btn sec peq" data-qtd-rapida="orc" data-valor-qtd="0.5">0,5</button>
+            <button type="button" class="btn sec peq" data-qtd-rapida="orc" data-valor-qtd="1">1</button>
+            <button type="button" class="btn sec peq" data-qtd-rapida="orc" data-valor-qtd="embalagem">1 embalagem</button>
+          </span>
+          <input id="orcPreco" type="number" min="0" step="0.01" placeholder="Preço unit. (R$)" style="width:140px" title="Preço unitário (editável)">
+          <button class="btn" id="btnOrcAdicionarItem">Adicionar item</button>
+        </div>
+        <h3 style="margin-top:14px">Item avulso (sem cadastro)</h3>
+        <p class="sub">Para peça ou serviço que não está no catálogo: descrição, quantidade e preço. Item avulso não baixa estoque ao virar venda.</p>
+        <div class="linha" style="flex-wrap:wrap;gap:6px">
+          <input id="orcAvulsoNome" placeholder="Descrição do item avulso" style="flex:1;min-width:180px">
+          <input id="orcAvulsoQtd" type="number" min="0.1" step="0.1" value="1" style="width:90px" title="Quantidade">
+          <input id="orcAvulsoPreco" type="number" min="0" step="0.01" placeholder="Preço unit. (R$)" style="width:140px">
+          <button class="btn sec" id="btnOrcAdicionarAvulso">Adicionar item avulso</button>
+        </div>
+        <div id="listaItensOrcamento" style="margin-top:10px"></div>
+        <div class="grid2">
+          <div><label for="orcClienteNome">Cliente (opcional)</label><input id="orcClienteNome" placeholder="Ex.: Maria Silva" autocomplete="off" list="listaClientesOrcamento"><datalist id="listaClientesOrcamento"></datalist></div>
+          <div><label for="orcClienteTelefone">Telefone / WhatsApp (opcional)</label><input id="orcClienteTelefone" placeholder="(62) 99999-9999" inputmode="tel" autocomplete="off"></div>
+          <div><label for="orcDesconto">Desconto (opcional)</label>
+            <span class="linha" style="gap:6px"><input id="orcDesconto" type="number" min="0" step="0.01" placeholder="0,00" style="flex:1">
+            <select id="orcDescontoTipo" style="width:auto"><option value="reais">R$</option><option value="percentual">%</option></select></span></div>
+          <div><label for="orcValidade">Validade (dias)</label><input id="orcValidade" type="number" min="0" step="1" value="7"></div>
+          <div><label for="orcValidoAte">Ou válido até (data, opcional)</label><input id="orcValidoAte" type="date"></div>
+        </div>
+        <label for="orcObservacao">Observação (opcional)</label>
+        <textarea id="orcObservacao" rows="2" placeholder="Ex.: entrega em 3 dias, 50% de entrada"></textarea>
+        <div id="resumoOrcamento" style="margin-top:10px"></div>
+        <div class="linha">
+          <button class="btn" id="btnSalvarOrcamento">Salvar orçamento</button>
+          <button class="btn sec escondido" id="btnCancelarEdicaoOrcamento">Cancelar edição</button>
+          <button class="btn sec" id="btnLimparOrcamento">Limpar</button>
+        </div>
+        <div id="msgOrcamento"></div>
+      </div>
+      <div class="card">
+        <h2>Orçamentos salvos</h2>
+        <div class="linha" style="flex-wrap:wrap;gap:6px">
+          <input id="buscaOrcamentos" type="search" placeholder="Buscar cliente, item ou observação…" style="flex:1;min-width:180px">
+          <select id="filtroStatusOrcamento" style="width:auto">
+            <option value="">Todos os status</option><option value="aberto">Abertos</option>
+            <option value="aprovado">Aprovados</option><option value="recusado">Recusados</option>
+            <option value="expirado">Vencidos</option><option value="convertido">Viraram venda</option>
+          </select>
+        </div>
+        <div id="listaOrcamentos" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <!-- CONTAS A PAGAR -->
+    <div id="aba-contas" class="painel escondido">
+      <h2>Contas a pagar e a receber</h2>
+      <p class="sub">O que sai (fornecedor e despesas) e o que entra (fiado de cliente), com vencimento. Vencido fica destacado em vermelho.</p>
+      <div class="card">
+        <h2>Resumo financeiro</h2>
+        <div id="resumoFinanceiroGestao"></div>
+      </div>
+      <div class="card">
+        <h2>Fluxo previsto — próximos 30 dias</h2>
+        <div id="fluxoPrevisto"></div>
+      </div>
+      <div class="card">
+        <h2>Contas a receber — fiado</h2>
+        <p class="sub">Saldo por venda, pagamento parcial com histórico e lembrete no WhatsApp. Fiado antigo sem vencimento é tratado como vencendo 30 dias depois da venda.</p>
+        <div id="resumoReceber"></div>
+        <div id="listaReceber" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2 id="tituloFormConta">Nova conta</h2>
+        <div class="grid2">
+          <div><label for="contaFornecedor">Fornecedor / conta</label><input id="contaFornecedor" placeholder="Ex.: Reval, energia, aluguel"></div>
+          <div><label for="contaValor">Valor (R$)</label><input id="contaValor" type="number" min="0" step="0.01" placeholder="0,00"></div>
+          <div><label for="contaVencimento">Vencimento</label><input id="contaVencimento" type="date"></div>
+          <div><label for="contaDescricao">Descrição (opcional)</label><input id="contaDescricao" placeholder="Ex.: boleto da nota 123"></div>
+          <div><label for="contaCategoria">Categoria (opcional)</label><input id="contaCategoria" placeholder="Ex.: filamento, feira, energia, aluguel"></div>
+          <div><label for="contaObservacao">Observação (opcional)</label><input id="contaObservacao" placeholder="Ex.: pagar no Pix, 2ª parcela"></div>
+          <div><label for="contaSituacao">Situação</label><select id="contaSituacao">
+            <option value="confirmada" selected>Confirmada — já conferida, entra nos totais e no fluxo</option>
+            <option value="a-confirmar">A confirmar — surgiu para pagar, aguardando confirmação</option>
+            <option value="paga">Paga</option>
+          </select></div>
+        </div>
+        <p class="sub">Conta <strong>a confirmar</strong> fica marcada na lista e na aba Início, mas <strong>não entra</strong> nos totais nem no fluxo previsto até você tocar em “Confirmar conta”.</p>
+        <button class="btn" id="btnAdicionarConta">Adicionar conta</button>
+        <button class="btn sec escondido" id="btnCancelarEdicaoConta">Cancelar edição</button>
+        <div id="msgConta"></div>
+      </div>
+      <div class="card">
+        <h2>Contas cadastradas</h2>
+        <label for="filtroContas">Mostrar</label>
+        <select id="filtroContas" style="width:auto">
+          <option value="">Todas (sem ignoradas)</option>
+          <option value="abertas">Só abertas (a pagar)</option>
+          <option value="vencidas">⚠ Só vencidas</option>
+          <option value="pagas">Só pagas</option>
+          <option value="mes">Vencem este mês</option>
+          <option value="a-confirmar">❓ Só a confirmar</option>
+          <option value="confirmada">Só confirmadas</option>
+          <option value="paga">Só pagas</option>
+          <option value="ignorada">🚫 Só ignoradas</option>
+        </select>
+        <div id="resumoContas" style="margin-top:10px"></div>
+        <div id="listaContas" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <!-- FORMULÁRIO DE PRODUTO -->
+    <div id="aba-produto" class="painel escondido">
+      <h2 id="tituloProduto">Novo produto</h2>
+      <div class="card">
+        <label for="pNome">Nome</label>
+        <input id="pNome" placeholder="Ex.: Dragão articulado">
+        <label for="pTipo">Tipo do produto</label>
+        <select id="pTipo">
+          <option value="3d">Peça de impressão 3D</option>
+          <option value="outro">Outro produto (caneta, caderno, roupa…)</option>
+        </select>
+        <div id="campos3d">
+          <div class="grid2">
+            <div><label for="pFilamento">Filamento</label>
+              <select id="pFilamento"><option>PLA</option><option>PETG</option><option>ABS</option><option>TPU</option></select></div>
+            <div><label for="pPeso">Peso (g)</label><input id="pPeso" type="number" min="0" step="1" placeholder="100"></div>
+            <div><label for="pTempo">Tempo de impressão (h)</label><input id="pTempo" type="number" min="0" step="0.5" placeholder="4"></div>
+            <div><label for="pCodigo">Código de barras</label><input id="pCodigo" placeholder="Ex.: 7891234567890"></div>
+            <div><label for="pCodigoAlternativo">Código de barras do pacote (opcional)</label><input id="pCodigoAlternativo" placeholder="Ex.: código da caixa/pacote"></div>
+          </div>
+        </div>
+        <label for="pCategoria">Categoria</label>
+        <input id="pCategoria" placeholder="Automática pelo nome — ex.: Papelaria, Vestuário, Calçados">
+        <div class="grid2">
+          <div><label for="pPreco" id="labelPPreco">Preço de venda (R$)</label>
+          <input id="pPreco" type="text" inputmode="decimal" min="0" step="0.01" placeholder="70,00"></div>
+          <div><label for="pCusto" id="labelPCusto">Custo (R$)</label>
+          <input id="pCusto" type="text" inputmode="decimal" min="0" step="0.01" placeholder="Custo de compra"></div>
+        </div>
+        <div class="grid2">
+          <div><label for="pCustoNota">🔒 Custo da nota (somente leitura)</label>
+          <input id="pCustoNota" type="number" readonly placeholder="Sem nota registrada"></div>
+          <div>
+            <p class="sub" id="pCustoNotaInfo" style="margin-top:22px">Sem custo de nota registrado: custo livre para editar.</p>
+            <button type="button" class="btn sec peq" id="btnDestravarCusto" style="display:none">🔓 Destravar para alterar manualmente</button>
+            <button type="button" class="btn sec peq" id="btnVoltarCustoNota" style="display:none">↩ Voltar ao custo da nota</button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div><label for="pPercentualCusto">% sobre o custo (só deste produto)</label>
+          <input id="pPercentualCusto" type="text" inputmode="decimal" placeholder="Ex.: 100 = preço é o dobro do custo"></div>
+          <div><p class="sub" id="pMargemTexto" style="margin-top:22px">Margem sobre o preço de venda: — (informe custo e preço)</p></div>
+        </div>
+        <div class="grid2">
+          <div><label for="pEstoque" id="labelPEstoque">Estoque (unidades)</label>
+          <input id="pEstoque" type="text" inputmode="decimal" min="0" step="0.1" placeholder="5"></div>
+          <div><label for="pEstoqueMinimo">Estoque mínimo (alerta repor)</label>
+          <input id="pEstoqueMinimo" type="text" inputmode="decimal" min="0" step="0.1" value="2"></div>
+          <div><label for="pEstoqueIdeal">Estoque ideal (alvo da reposição, 0 = não definido)</label>
+          <input id="pEstoqueIdeal" type="text" inputmode="decimal" min="0" step="0.1" value="0"></div>
+        </div>
+        <div class="card" style="margin:12px 0">
+          <strong>Vende/mostra preço por medida</strong>
+          <p class="sub" id="pMetroAviso">Escolha a medida do preço principal no catálogo e informe quanto vem na embalagem. Ex.: rolo de 10 m a R$ 112,35 = R$ 11,24/m; pacote de 500 g a R$ 20,00 = R$ 0,04/g (R$ 40,00/kg); caixa c/12 a R$ 30,00 = R$ 2,50/un.</p>
+          <input type="checkbox" id="pVendePorMetro" style="display:none">
+          <div class="grid2">
+            <div><label for="pMedidaPreco">Vende/mostra preço por</label>
+            <select id="pMedidaPreco">
+              <option value="un">Unidade (un)</option>
+              <option value="m">Metro (m)</option>
+              <option value="cm">Centímetro (cm)</option>
+              <option value="kg">Quilo (kg)</option>
+              <option value="g">Grama (g)</option>
+              <option value="L">Litro (L)</option>
+              <option value="ml">Mililitro (ml)</option>
+              <option value="pct">Pacote/caixa (pct)</option>
+            </select></div>
+            <div><label for="pComprimentoRolo" id="labelPComprimentoRolo">Quantidade na embalagem</label>
+            <input id="pComprimentoRolo" type="text" inputmode="decimal" min="0" step="any" value="1" placeholder="Ex.: 10 m, 500 g, 1 L, 12 un"></div>
+          </div>
+          <div class="grid2">
+            <div><label for="pPrecoMetro" id="labelPPrecoMetro">Preço de venda por unidade (R$/un)</label>
+            <input id="pPrecoMetro" type="text" inputmode="decimal" min="0" step="any" placeholder="Automático: embalagem ÷ quantidade"></div>
+            <div><label for="pPercentualMetro" id="labelPPercentualMetro">% sobre o custo/un</label>
+            <input id="pPercentualMetro" type="text" inputmode="decimal" placeholder="Ex.: 100 = dobro do custo por medida"></div>
+          </div>
+          <p class="sub" id="pMargemMetroTexto">Margem sobre o preço por medida: —</p>
+          <p class="sub" id="pPrecoMetroInfo">Preço por medida automático: preço da embalagem ÷ quantidade na embalagem.</p><button type="button" class="btn sec peq" id="btnRecalcularPrecoMetro" style="display:none">↩ Recalcular da embalagem</button>
+          <p class="sub" id="pCustoMetroTexto">Custo por medida: — (vem do custo da embalagem ÷ quantidade)</p>
+        </div>
+        <div class="grid2">
+          <div><label for="pUnidadesPacote">Unidades por pacote</label>
+            <input id="pUnidadesPacote" type="text" inputmode="decimal" min="1" step="1" value="1" placeholder="Ex.: 12 = caixa c/12"></div>
+          <div><label for="pPrecoPacote">Preço do pacote (R$, opcional)</label>
+            <input id="pPrecoPacote" type="text" inputmode="decimal" min="0" step="0.01" placeholder="Vender a caixa também"></div>
+        </div>
+        <label for="pFornecedor">Fornecedor</label>
+        <input id="pFornecedor" placeholder="Opcional">
+        <div class="grid2">
+          <div><label for="pMarca">Marca</label><input id="pMarca" placeholder="Ex.: CIS, Faber-Castell"></div>
+          <div><label for="pCodigoFornecedor">Código do fornecedor</label><input id="pCodigoFornecedor" placeholder="Ex.: código na nota Reval"></div>
+          <div><label for="pNcm">NCM</label><input id="pNcm" placeholder="Da nota fiscal"></div>
+          <div><label for="pUnidadeNota">Unidade da nota</label><input id="pUnidadeNota" placeholder="Ex.: UN, CX, PCT"></div>
+        </div>
+        <label for="pDescricao">Descrição</label>
+        <textarea id="pDescricao" rows="2" placeholder="Descrição do produto"></textarea>
+
+        <h2 style="margin-top:16px">Fotos do produto <span class="meta" style="font-weight:400" id="limiteFotosTexto">(sem limite de fotos)</span></h2>
+        <p class="sub">A primeira foto é a principal. Toque na estrela para trocar a principal.</p>
+        <div class="linha">
+          <button class="btn sec" id="btnFotoCamera">Tirar foto</button>
+          <button class="btn sec" id="btnFotoGaleria">Escolher da galeria</button>
+        </div>
+        <input type="file" id="inputFotoCamera" accept="image/*" capture="environment" class="escondido">
+        <input type="file" id="inputFotoGaleria" accept="image/*" multiple class="escondido">
+        <div class="galeria" id="galeriaProduto"></div>
+
+        <div class="linha">
+          <button class="btn" id="btnSalvarProduto">Salvar produto</button>
+          <button class="btn sec" id="btnCancelarProduto">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CÓDIGO DE BARRAS -->
+    <div id="aba-codigo" class="painel escondido">
+      <h2>Ler código de barras</h2>
+      <div class="card">
+        <video id="camera" autoplay playsinline muted></video>
+        <div class="moldura"></div>
+        <div id="msgCodigo"></div>
+        <div class="linha">
+          <button class="btn" id="btnIniciarCamera">Ligar câmera</button>
+          <button class="btn sec" id="btnPararCamera">Parar</button>
+        </div>
+        <label for="codigoManual">Ou digite o código</label>
+        <input id="codigoManual" inputmode="numeric" placeholder="Ex.: 7702031244462">
+        <button class="btn sec" id="btnBuscarCodigo">Buscar código</button>
+        <div id="resultadoCodigo" style="margin-top:12px"></div>
+        <button class="btn sec" id="btnVoltarCodigo">Voltar ao catálogo</button>
+      </div>
+    </div>
+
+    <!-- IMPORTAR NOTA FISCAL -->
+    <div id="aba-nfe" class="painel escondido">
+      <h2>Importar nota fiscal (XML ou PDF)</h2>
+      <div class="card">
+        <p class="sub"><strong>Prefira o XML da NF-e</strong> (o arquivo que o fornecedor manda por e-mail): ele traz código de barras, quantidade, custo e chave exatos. O <strong>PDF (DANFE)</strong> também entra, mas é só a folha impressa: normalmente <strong>não traz código de barras</strong> dos itens, então confira a prévia item a item antes de importar. <strong>Cada nota entra uma única vez:</strong> se a mesma NF-e for selecionada de novo, o app bloqueia e não soma o estoque outra vez. O preço de venda nasce sugerido pela porcentagem sobre o custo (editável em massa ou por produto). Imagem de produto <strong>não</strong> é buscada sozinha: use Ajustes &gt; Imagens dos produtos e revise as candidatas antes de aplicar.</p>
+        <input type="file" id="inputNfe" accept=".xml,.pdf,.zip,text/xml,application/pdf,application/zip" multiple>
+        <div id="resultadoNfe" style="margin-top:12px"></div>
+        <button class="btn sec" id="btnVoltarNfe">Voltar aos ajustes</button>
+      </div>
+    </div>
+
+    <!-- FECHAMENTO DE CAIXA -->
+    <div id="aba-caixa" class="painel escondido">
+      <h2>Fechamento de caixa do dia</h2>
+      <p class="sub">Confira o dinheiro da gaveta contra o que o app registrou. Fiado não entra no caixa: só entra quando o cliente paga. Fechar o mesmo dia de novo atualiza o fechamento, sem duplicar.</p>
+      <div class="card">
+        <div class="grid2">
+          <div><label for="caixaData">Data</label><input id="caixaData" type="date"></div>
+          <div><label for="caixaContado">Dinheiro contado na gaveta (R$)</label><input id="caixaContado" type="number" min="0" step="0.01" placeholder="0,00"></div>
+        </div>
+        <div id="resumoCaixa" style="margin-top:10px"></div>
+        <h2 style="margin-top:16px">Sangrias e despesas em dinheiro</h2>
+        <div class="grid2">
+          <div><label for="sangriaDescricao">Descrição</label><input id="sangriaDescricao" placeholder="Ex.: pagou frete, retirou para o banco"></div>
+          <div><label for="sangriaValor">Valor (R$)</label><input id="sangriaValor" type="number" min="0" step="0.01" placeholder="0,00"></div>
+        </div>
+        <button class="btn sec" id="btnAdicionarSangria">Adicionar sangria/despesa</button>
+        <div id="listaSangrias" style="margin-top:10px"></div>
+        <label for="caixaObservacao">Observação (opcional)</label>
+        <textarea id="caixaObservacao" rows="2" placeholder="Ex.: faltou troco, diferença conferida com a Flávia"></textarea>
+        <button class="btn" id="btnSalvarCaixa">Salvar fechamento</button>
+        <div id="msgCaixa"></div>
+      </div>
+      <div class="card">
+        <h2>Fechamentos salvos</h2>
+        <div id="listaFechamentos"></div>
+      </div>
+    </div>
+
+    <!-- PRECIFICAÇÃO -->
+    <div id="aba-precificacao" class="painel escondido">
+      <h2>Cálculos 3D — precificação da impressão</h2>
+      <div class="card">
+        <h2>Seus preços base</h2>
+        <p class="sub">Tudo da impressão 3D num lugar só: preço do filamento por kg, máquina por hora e a calculadora da peça.</p>
+        <div class="grid2">
+          <div><label for="ajPla">PLA (R$/kg)</label><input id="ajPla" type="number" min="0" step="1"></div>
+          <div><label for="ajPetg">PETG (R$/kg)</label><input id="ajPetg" type="number" min="0" step="1"></div>
+          <div><label for="ajMaquina">Máquina (R$/hora)</label><input id="ajMaquina" type="number" min="0" step="0.5"></div>
+          <div><label for="ajMontagem">Montagem (R$)</label><input id="ajMontagem" type="number" min="0" step="0.5"></div>
+          <div><label for="ajMargem">Margem (ex.: 1,5)</label><input id="ajMargem" type="number" min="1" step="0.1"></div>
+          <div><label for="ajPerda">Perda (%)</label><input id="ajPerda" type="number" min="0" step="1"></div>
+          <div><label for="ajEmbalagem">Embalagem (R$)</label><input id="ajEmbalagem" type="number" min="0" step="0.1"></div>
+        </div>
+        <button class="btn sec" id="btnSalvarPrecos3d">Salvar preços base</button>
+        <div id="msgPrecos3d"></div>
+      </div>
+      <div class="card">
+        <h2>Calculadora da peça</h2>
+        <div class="grid2">
+          <div><label for="calcFilamento">Filamento</label>
+            <select id="calcFilamento"><option value="PLA">PLA</option><option value="PETG">PETG</option></select></div>
+          <div><label for="calcPeso">Peso da peça (g)</label><input id="calcPeso" type="number" min="0" step="1" value="100"></div>
+          <div><label for="calcTempo">Tempo de impressão (h)</label><input id="calcTempo" type="number" min="0" step="0.5" value="4"></div>
+          <div><label for="calcMontagem">Montagem</label>
+            <select id="calcMontagem"><option value="sim">Com montagem</option><option value="nao">Sem montagem</option></select></div>
+        </div>
+        <button class="btn" id="btnCalcular">Calcular preço</button>
+        <div id="resultadoCalc" style="margin-top:14px"></div>
+        <div class="linha">
+          <button class="btn teal escondido" id="btnSalvarCalc">Salvar como produto</button>
+        </div>
+        <p class="sub" style="margin-top:10px">Metodologia: material + máquina/hora + montagem, com perda de 15% e embalagem, margem de 1,5x e arredondamento para R$ 5,00. Preços base editáveis aqui em cima, nesta mesma aba.</p>
+      </div>
+    </div>
+
+    <!-- RELATÓRIO -->
+    <div id="aba-relatorio" class="painel escondido">
+      <h2>Relatório de vendas</h2>
+      <div class="card"><h2>Painel</h2><div id="painelResumo"></div>
+        <div class="linha" style="margin-top:10px">
+          <button class="btn sec" id="btnCsvProdutos">Exportar produtos (CSV/Excel)</button>
+          <button class="btn sec" id="btnCsvVendas">Exportar vendas (CSV/Excel)</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="grid2">
+          <div><label for="relInicio">De</label><input id="relInicio" type="date"></div>
+          <div><label for="relFim">Até</label><input id="relFim" type="date"></div>
+          <div><label for="relOperador">Operador (quem vendeu)</label>
+            <select id="relOperador"><option value="">Todos os operadores</option></select></div>
+        </div>
+        <button class="btn" id="btnGerarRelatorio">Gerar relatório</button>
+        <div id="resultadoRelatorio" style="margin-top:14px"></div>
+      </div>
+      <div class="card">
+        <h2>Registrar venda</h2>
+        <label for="vendaProduto">Produto</label>
+        <select id="vendaProduto"></select>
+        <div class="grid2">
+          <div><label for="vendaQtd">Quantidade (metro aceita fração)</label><input id="vendaQtd" type="number" min="0.1" step="0.1" value="1"></div>
+          <div><label for="vendaCanal">Canal / Feira</label><input id="vendaCanal" placeholder="Ex.: Feira da Lua" list="listaCanais"></div>
+          <datalist id="listaCanais"></datalist>
+        </div>
+        <label for="vendaPagamento">Forma de pagamento</label>
+        <select id="vendaPagamento"><option>Pix</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Fiado</option><option>Outro</option></select>
+        <div class="grid2">
+          <div><label for="vendaData">Data</label>
+          <input id="vendaData" type="date"></div>
+          <div><label for="vendaFiadoVencimento">Vencimento do fiado (se for fiado)</label>
+          <input id="vendaFiadoVencimento" type="date"></div>
+        </div>
+        <button class="btn" id="btnRegistrarVenda">Registrar venda</button>
+        <div id="msgVenda"></div>
+      </div>
+      <div class="card">
+        <h2>Vendas registradas</h2>
+        <div id="listaVendas"></div>
+      </div>
+    </div>
+
+    <!-- AJUSTES -->
+    <div id="aba-ajustes" class="painel escondido">
+      <h2>Ajustes</h2>
+      <div class="card">
+        <h2>Conta logada</h2>
+        <div id="contaLogadaInfo"><p class="sub">Carregando conta…</p></div>
+      </div>
+      <div class="card">
+        <h2>Canais de venda</h2>
+        <label for="ajCanais">Canais / Feiras (um por linha)</label>
+        <textarea id="ajCanais" rows="4" placeholder="Feira da Lua&#10;Hidrolândia&#10;Abadia&#10;Encomenda"></textarea>
+        <button class="btn" id="btnSalvarAjustes">Salvar ajustes</button>
+        <div id="msgAjustes"></div>
+      </div>
+
+      <div class="card">
+        <h2>Venda sem estoque</h2>
+        <p class="sub">Os produtos foram cadastrados com <strong>estoque zerado</strong> (notas do ano todo, sem saber o estoque atual) e a regularização vai demorar. Por isso o bloqueio fica <strong>desligado por enquanto</strong>: a venda é permitida e o estoque fica <strong>negativo</strong> (ex.: 0 → -3), mostrando o rombo para regularizar depois — nunca zera em silêncio. O Início e o catálogo destacam os negativos. <strong>Quando o estoque estiver conferido/regularizado, ligue a opção abaixo</strong> e produto sem estoque volta a bloquear a venda.</p>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ajBloquearVendaSemEstoque" style="width:22px;height:22px"> <strong>Bloquear venda sem estoque</strong> (ligar só depois de regularizar o estoque)</label>
+        <p class="sub">Depois de marcar/desmarcar, toque em “Salvar ajustes” no card Canais de venda acima. A opção fica salva na conta (backup/Drive) e vale nos dois aparelhos.</p>
+      </div>
+
+      <div class="card">
+        <h2>Operadores deste aparelho</h2>
+        <p class="sub">Perfis internos para saber quem vendeu o quê, sem login novo e sem PIN. A conta Google continua a mesma; <strong>cada aparelho guarda seu operador</strong> (celular do Marco fica Marco, celular da Flávia fica Flávia). Toque no nome no topo para trocar rápido. Desativar não apaga o histórico.</p>
+        <div id="listaOperadores"></div>
+        <div class="grid2">
+          <div><label for="operadorNome">Novo operador</label><input id="operadorNome" placeholder="Ex.: Marco, Flávia"></div>
+          <div><label for="operadorCor">Cor</label><input id="operadorCor" type="color" value="#0d9488"></div>
+        </div>
+        <button class="btn sec" id="btnAdicionarOperador">Adicionar operador</button>
+        <div id="msgOperador"></div>
+      </div>
+
+      <div class="card">
+        <h2>Importar nota fiscal (XML ou PDF)</h2>
+        <p class="sub">Importe o XML da NF-e do fornecedor (recomendado: código de barras, quantidade e custo exatos) ou o PDF/DANFE (confira a prévia, PDF não traz código de barras). Cada nota entra uma única vez.</p>
+        <button class="btn" id="btnImportarNfe">Importar nota fiscal (XML ou PDF)</button>
+      </div>
+
+      <div class="card">
+        <h2>Imagens dos produtos</h2>
+        <p class="sub" id="qtdImagensAutomaticas">—</p>
+        <p class="sub">A busca <strong>não roda sozinha</strong> e foto por nome nunca entra sem você conferir: o botão abaixo procura candidatas (código de barras exato = confiável; nome = ilustrativa) e você aplica uma a uma. Toque numa foto do catálogo para ver maior.</p>
+        <p class="sub"><strong>📦 ZIP de imagens da Reval (recomendado):</strong> logado no site da Reval com a conta da loja, adicione as imagens dos produtos e baixe em <strong>Painel do Cliente &gt; Download de imagem</strong>. O ZIP vem com os arquivos nomeados pelo <strong>código Reval</strong>, que é o mesmo código do item na nota fiscal — selecione o ZIP aqui, sem descompactar: o app casa cada foto com o produto, mostra a <strong>prévia para você confirmar</strong> e só aplica o que estiver marcado. Nada entra sozinho e foto tirada por você nunca é trocada.</p>
+        <p class="sub"><strong>📁 Pasta de imagens:</strong> junte as fotos numa pasta e nomeie cada arquivo pelo <strong>código de barras</strong> do produto (ex.: <code>7891234567890.jpg</code>), pelo <strong>código do fornecedor</strong> (ex.: <code>069973.jpg</code>) ou pelo <strong>nome do produto</strong> (ex.: <code>caneta cis azul.jpg</code>). Mesma prévia de confirmação. As imagens são redimensionadas no aparelho antes de salvar. No PC dá para escolher a pasta inteira; no celular, escolha os arquivos. <strong>Pasta oficial:</strong> <code>M:\NVPrint3D\Fotos-Produtos\entrada</code> — jogue as fotos lá com qualquer nome e avise o Muse, que compara, renomeia pelo código de barras e deixa em <code>prontas</code> para você selecionar aqui.</p>
+        <div class="linha" style="flex-wrap:wrap;gap:8px">
+          <button class="btn" id="btnZipImagens">📦 Importar ZIP de imagens (Reval)</button>
+          <button class="btn sec" id="btnPastaImagens">📁 Escolher pasta de imagens</button>
+          <button class="btn sec" id="btnArquivosImagens">🖼 Escolher arquivos de imagens</button>
+          <input type="file" id="inputZipImagens" accept=".zip,application/zip" class="escondido">
+          <input type="file" id="inputPastaImagens" accept="image/*" webkitdirectory multiple class="escondido">
+          <input type="file" id="inputArquivosImagens" accept="image/*" multiple class="escondido">
+        </div>
+        <div class="linha" style="flex-wrap:wrap;gap:8px">
+          <button class="btn sec" id="btnBuscarFotosEanAjustes">🖼 Procurar fotos pelo código de barras</button>
+          <button class="btn sec" id="btnBuscarImagensAjustes">🖼 Buscar imagens e revisar (inclui nome ilustrativa)</button>
+          <button class="btn perigo" id="btnRemoverImagensAjustes">🧹 Remover imagens automáticas</button>
+        </div>
+        <p class="sub">Remover apaga só as imagens vindas da internet/automáticas. Foto tirada por você (câmera/galeria) <strong>nunca</strong> é apagada. Num produto só: Catálogo &gt; "Remover foto da internet".</p>
+        <div id="msgImagensAjustes"></div>
+      </div>
+
+      <div class="card">
+        <h2>Backup</h2>
+        <p class="sub" id="statusSalvamentoAjustes">💾 Salvo neste aparelho</p>
+        <p class="sub">Alteração salva <strong>na hora</strong> neste aparelho e sincroniza com o Drive em uns 8 segundos. O <strong>backup automático</strong> é a foto do dia, na pasta visível <strong>“NVPrint3D Gestão Backup”</strong> do Drive da conta mnvteste, com nome de data e hora (ex.: <code>backup-nvprint3d-2026-12-22_00-00.json</code>) e <strong>nunca sobrescreve</strong> arquivo. Tenta todo dia às <strong>00:00</strong> com o app aberto; se o aparelho/app estiver fechado, faz na primeira abertura depois da meia-noite. Mantém os <strong>últimos 30 dias</strong>. Na primeira vez o Google pede uma autorização para essa pasta; se recusar, o backup fica na pasta oculta do app como reserva. Restaurar guarda antes uma foto de segurança do estado atual.</p>
+        <div class="linha">
+          <button class="btn teal" id="btnAtivarPastaBackup">Ativar pasta “NVPrint3D Gestão Backup” no Drive</button>
+          <button class="btn sec" id="btnListarBackupsDrive">Atualizar lista de backups</button>
+          <button class="btn sec" id="btnExportarBackup">Baixar backup em arquivo (JSON)</button>
+          <button class="btn sec" id="btnImportarBackup">Restaurar backup em arquivo</button>
+          <input type="file" id="inputBackup" accept=".json,application/json" class="escondido">
+        </div>
+        <p class="sub">O arquivo é a cópia fora do Google: baixe 1x por mês e guarde no PC/pen drive.</p>
+        <div id="msgBackup"></div>
+          <h3>Espaço neste aparelho</h3>
+          <p class="sub" id="infoEspaco">Medindo espaço…</p>
+          <button class="btn sec" id="btnLiberarEspaco">🧹 Liberar espaço neste aparelho</button>
+          <p class="sub">Apaga só cache do app e backup de conflito local. Nunca apaga produtos, vendas ou dados sincronizados no Drive.</p>
+          <div id="msgEspaco"></div>
+        <div id="listaBackupsDrive" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Servidor de armazenamento</h2>
+        <p class="sub">Escolha onde seus dados ficam guardados. Você pode trocar quando quiser e migrar os dados sem perder nada.</p>
+        <label for="selServidor">Servidor atual</label>
+        <select id="selServidor">
+          <option value="local">Nuvem do app (navegador / local)</option>
+          <option value="drive">Google Drive (sincronização automática)</option>
+        </select>
+        <div class="linha">
+          <button class="btn teal" id="btnMigrarDados">Migrar dados para outro servidor</button>
+        </div>
+        <div id="msgServidor"></div>
+        <p class="sub" style="margin-top:10px">No Google Drive: conecte sua conta Google e os dados são guardados na pasta oculta deste app no <strong>seu</strong> Drive — o app não acessa o resto do seu Drive. Funciona em outro aparelho entrando com a mesma conta Google.</p>
+        <div class="card" style="margin-top:12px">
+          <h3>Google Drive</h3>
+          <p class="sub" id="statusDrive">Drive ainda não configurado.</p>
+          <div class="linha">
+            <button class="btn teal" id="btnDriveConectar">Conectar Drive</button>
+            <button class="btn sec" id="btnDriveEnviar">Enviar agora</button>
+            <button class="btn sec" id="btnDriveBaixar">Baixar do Drive</button>
+            <button class="btn sec" id="btnDriveDesconectar">Desconectar</button>
+          </div>
+          <label><input type="checkbox" id="driveAuto" checked> Sincronizar automaticamente ao alterar</label>
+          <details style="margin-top:10px"><summary>Configuração (Client ID do Google)</summary>
+            <label for="driveClientId">Client ID público (termina com .apps.googleusercontent.com)</label>
+            <input id="driveClientId" placeholder="123456789-abc.apps.googleusercontent.com" autocomplete="off">
+            <button class="btn sec" id="btnDriveClientId">Salvar Client ID</button>
+            <p class="sub">Não é senha: é o identificador público do app. Nunca cole aqui uma chave secreta.</p>
+          </details>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+<div id="areaImpressao" aria-hidden="true"></div>
+<footer>NVPrint3d Gestão — versão independente (PWA). Seus dados ficam no seu aparelho e, se conectar, no seu Google Drive. <a href="manual.html">Manual de uso</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a></footer>
+<script src="drive-sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
