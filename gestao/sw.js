@@ -1,8 +1,8 @@
 /* Service worker: app abre offline e atualiza sozinho ao sair/entrar.
    Versão nova assume na hora (skipWaiting + clients.claim); a página
    recarrega uma vez ao trocar de controlador (ver app.js). */
-const CACHE = 'nvprint3d-gestao-v1';
-const ARQUIVOS = ['./', './index.html', './styles.css', './app.js', './drive-sync.js', './manifest.json', './icon.svg', './sobre.html', './privacidade.html', './termos.html', './manual.html'];
+const CACHE = 'nvprint3d-gestao-v2';
+const ARQUIVOS = ['./', './index.html', './styles.css', './app.js', './kit-escolar.js', './drive-sync.js', './manifest.json', './icon.svg', './sobre.html', './privacidade.html', './termos.html', './manual.html'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
 });

@@ -54,6 +54,7 @@
       <button data-aba="filamentos">Filamentos</button>
       <button data-aba="vendas">🛒 Vendas <span id="badgeCarrinho"></span></button>
       <button data-aba="orcamentos">Orçamentos</button>
+      <button data-aba="personalizados">Personalizados</button>
       <button data-aba="contas">Contas</button>
       <button data-aba="caixa">Caixa</button>
       <button data-aba="precificacao">Cálculos 3D</button>
@@ -295,6 +296,84 @@
           </select>
         </div>
         <div id="listaOrcamentos" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+
+    <!-- PERSONALIZADOS / KIT ESCOLAR -->
+    <div id="aba-personalizados" class="painel escondido">
+      <h2>Personalizados — Kit Escolar Volta às Aulas</h2>
+      <p class="sub">Cole a lista de nomes da turma, escolha as cores e os itens: a prévia mostra o primeiro nome, o preço sai na conta padrão e o ZIP vem com os STLs separados por cor (base numa cor, letras em outra, colar depois) e a lista de conferência da turma.</p>
+      <div class="card">
+        <h2>Alunos e cores</h2>
+        <label for="kitNomes">Nomes dos alunos (um por linha)</label>
+        <textarea id="kitNomes" rows="6" placeholder="Ana Flávia Souza&#10;José Miguel&#10;Maria Clara"></textarea>
+        <div class="grid2">
+          <div><label for="kitTurma">Turma / série (opcional, vai na tag de mochila)</label><input id="kitTurma" placeholder="Ex.: 3º ano B"></div>
+          <div><label for="kitMaterial">Material</label>
+            <select id="kitMaterial"><option>PLA</option><option>PETG</option></select></div>
+          <div><label for="kitCorBaseNome">Cor da base</label>
+            <span class="linha" style="gap:6px"><input id="kitCorBaseNome" value="azul" style="flex:1"><input id="kitCorBaseHex" type="color" value="#2563eb" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
+          <div><label for="kitCorLetrasNome">Cor das letras</label>
+            <span class="linha" style="gap:6px"><input id="kitCorLetrasNome" value="branco" style="flex:1"><input id="kitCorLetrasHex" type="color" value="#ffffff" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
+        </div>
+        <h3 style="margin-top:14px">Itens do kit</h3>
+        <div class="grid2">
+          <label><input type="checkbox" id="kitItem-tag-mochila" checked> Tag de mochila (88 × 34 mm, olhal)</label>
+          <label><input type="checkbox" id="kitItem-chaveiro" checked> Chaveiro com nome (78 × 20 mm, olhal; primeiro nome + inicial)</label>
+          <label><input type="checkbox" id="kitItem-tag-lapis" checked> Tag de lápis/caneta com garra (primeiro nome + inicial) — testar em PETG</label>
+          <label><input type="checkbox" id="kitItem-regua" checked> Régua 15 cm com nome (160 × 30 mm)</label>
+          <label><input type="checkbox" id="kitItem-marcador-livro" checked> Marcador de livro (140 × 34 mm, olhal)</label>
+          <label><input type="checkbox" id="kitItem-plaquinha-estojo" checked> Plaquinha de estojo (84 × 26 mm)</label>
+        </div>
+        <div class="grid2">
+          <div><label for="kitTagMedidaPreset">Tag de lápis/caneta — medida do corpo</label>
+            <select id="kitTagMedidaPreset">
+              <option value="7">Lápis comum ≈ 7 mm</option>
+              <option value="10">Lápis grosso / jumbo ≈ 10 mm</option>
+              <option value="8.5">Caneta esferográfica comum ≈ 8,5 mm</option>
+              <option value="11">Caneta mais grossa ≈ 11 mm</option>
+              <option value="livre">Outra medida (digitar ao lado)</option>
+            </select></div>
+          <div><label for="kitTagMedidaMm">Medida exata do corpo (mm)</label>
+            <input id="kitTagMedidaMm" type="number" min="4" max="16" step="0.1" value="7"></div>
+          <div><label for="kitTagFormato">Formato do corpo do lápis/caneta</label>
+            <select id="kitTagFormato">
+              <option value="redondo">Redondo / liso (cilíndrico)</option>
+              <option value="pentagonal">Pentagonal — 5 lados</option>
+              <option value="hexagonal">Hexagonal — 6 lados</option>
+            </select></div>
+          <div><label for="kitTagAcabamento">Acabamento da tag</label>
+            <select id="kitTagAcabamento">
+              <option value="relevo">Nome em relevo</option>
+              <option value="liso">Liso (sem nome, só a cor)</option>
+              <option value="desenho">Nome + estrela</option>
+            </select></div>
+        </div>
+        <div id="kitMsg" style="margin-top:10px"></div>
+        <canvas id="kitPrevia" width="920" height="200" style="width:100%;height:auto;border:1px solid var(--borda);border-radius:10px;background:#f3f4f6"></canvas>
+        <div id="kitResumo" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>Preço do kit</h2>
+        <div class="grid2">
+          <div><label for="kitCustoKg">Filamento (R$/kg)</label><input id="kitCustoKg" type="number" min="0" step="1" value="100"></div>
+          <div><label for="kitTempo">Tempo de impressão por kit (min, estimativa editável)</label><input id="kitTempo" type="number" min="0" step="1" value="45"></div>
+          <div><label for="kitMao">Mão de obra por kit (min: colar, conferir, embalar)</label><input id="kitMao" type="number" min="0" step="1" value="6"></div>
+          <div><label for="kitTipoPreco">Preço usado no orçamento e no WhatsApp</label>
+            <select id="kitTipoPreco"><option value="feira">Feira ×2,0</option><option value="atacado">Atacado ×1,7</option><option value="encomenda">Encomenda ×2,4</option></select></div>
+        </div>
+        <div id="kitPreco" style="margin-top:10px"></div>
+        <div class="grid2">
+          <div><label for="kitClienteNome">Cliente do orçamento (opcional)</label><input id="kitClienteNome" placeholder="Ex.: Escola / mãe do aluno"></div>
+          <div><label for="kitClienteTelefone">Telefone / WhatsApp (opcional)</label><input id="kitClienteTelefone" placeholder="(62) 99999-9999" inputmode="tel"></div>
+        </div>
+        <div class="linha">
+          <button class="btn" id="kitBaixarZip">Baixar ZIP com os STLs</button>
+          <button class="btn teal" id="kitCriarOrcamento">Criar orçamento do kit</button>
+          <a class="btn sec" id="kitWhatsApp" href="#" target="_blank" rel="noopener">Texto pronto no WhatsApp</a>
+        </div>
+        <p class="sub" style="margin-top:10px">O WhatsApp só abre com o texto pronto ao tocar no botão — nada é enviado sozinho. Próximos personalizados na fila: QR útil (Pix/Instagram, tag de pet) e aniversário com topo de bolo.</p>
       </div>
     </div>
 
@@ -732,5 +811,6 @@
 <footer>NVPrint3d Gestão — versão independente (PWA). Seus dados ficam no seu aparelho e, se conectar, no seu Google Drive. <a href="manual.html">Manual de uso</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a></footer>
 <script src="drive-sync.js"></script>
 <script src="app.js"></script>
+<script src="kit-escolar.js"></script>
 </body>
 </html>

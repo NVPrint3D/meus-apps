@@ -1111,6 +1111,7 @@ function mostrarAba(nome) {
   if (nome === 'orcamentos') renderizarOrcamentos();
   if (nome === 'contas') renderizarContas();
   if (nome === 'filamentos') renderizarFilamentos();
+  if (nome === 'personalizados' && window.KitEscolar) window.KitEscolar.atualizar();
   if (nome === 'nfe') { const u = usuarioAtual(); const el = $('resultadoNfe'); if (u && el) { el.innerHTML = botoesNfeHTML(u); ligarBotoesNfe(el); } }
 }
 

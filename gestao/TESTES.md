@@ -11,3 +11,12 @@ pagar (vencida, paga no mês, resumo financeiro e saldo previsto),
 reload mantendo dados, estado vazio, isolamento de chaves/arquivo
 Drive em relação ao Comercial. Resultado detalhado no relatório da
 entrega; nenhum defeito S1/S2 aberto para publicar.
+
+Kit Escolar (28/12/2026): lote de 3 nomes (acento + nome longo) e
+lote simulado de 30, STLs conferidos por verificador independente
+(watertight, Z=0, dimensões), ZIP por cor + lista de conferência,
+conta de preço conferida à mão, orçamento criado local com total
+certo, estado vazio, reload e capturas celular/PC. Evidências em
+~/workspace/nvprint3d/app-gestao-evidencias-2026-12-28/kit-escolar/.
+Pendente físico: garra da tag de lápis em PETG e um kit completo
+impresso antes de vender lote.
