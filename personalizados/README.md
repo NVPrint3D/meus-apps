@@ -1,0 +1,44 @@
+# NVPrint3d Personalizados — app separado (PWA estático, sem login)
+
+Geradores de personalizados da NVPrint3d com **visor mockup** de como a
+peça vai ficar impressa. Pedido de Marco em 28/12/2026 20:14: separado
+da Gestão (onde o Kit Escolar nasceu como aba) e com visor tipo mockup.
+Uso particular, sem planos e sem limites.
+
+- App: https://nvprint3d.github.io/meus-apps/personalizados/
+- Manual: https://nvprint3d.github.io/meus-apps/personalizados/manual.html
+- Fonte: `~/workspace/nvprint3d-personalizados/`; publicação pela pasta
+  `personalizados/` do repo `NVPrint3D/meus-apps` (staging em
+  `~/workspace/nvprint3d-personalizados-publicar/`), mesmo caminho da Gestão.
+- Sem login e sem servidor: dados só neste aparelho, chave local
+  `nvprint3d_personalizados_*`, cache `nvprint3d-personalizados-v1`,
+  ícone/manifest próprios. Um app nunca lê nem sobrescreve o outro
+  (Gestão e Comercial intactos; a Gestão só ganhou um link para cá).
+
+## O que tem
+
+1. **Kit Escolar Volta às Aulas** — lógica provada reaproveitada
+   integralmente do gerador que estava na Gestão (`kit-escolar.js`):
+   lista de nomes com acento/composto, turma, cor base/letras, PLA/PETG,
+   6 itens ligáveis (tag mochila, chaveiro, tag lápis/caneta, régua
+   15 cm, marcador de livro, plaquinha de estojo), presets/formato/
+   medida da tag (redondo, triangular 3, pentagonal 5, hexagonal 6),
+   universal P/G com avisos honestos, acabamentos, ZIP de STLs
+   aluno/item/cor watertight em Z=0 + lista de conferência, preço no
+   padrão Marco com a conta mostrada. Sem dependência da Gestão:
+   orçamento vira **copiar texto** e WhatsApp só no clique, sem número
+   embutido.
+2. **Visor mockup** (`mockup.js`) — desenha a peça a partir das mesmas
+   máscaras que geram o STL (forma, cantos, olhal, garra, nome em
+   relevo com sombra, cores escolhidas, cotas em mm), com contexto
+   desenhado por item (mochila, argola com chaves, lápis/caneta no
+   formato/medida, caderno, livro, estojo), atualização ao vivo,
+   zoom/girar/inclinar (controles e arrastar), fundo claro/escuro,
+   grade com todos os itens do aluno e **PNG 1200×800** para o cliente
+   aprovar. Desenhos próprios em canvas, sem imagem de terceiro.
+3. **Fila aprovada, só estrutura “em breve”**: QR útil; Aniversário
+   (topo de bolo); Casa e quarto; Empresa e evento — entram depois,
+   um por vez.
+
+Regra: toda alteração no programa atualiza o manual junto. Nada de
+copiar código/marca/assets de terceiro.

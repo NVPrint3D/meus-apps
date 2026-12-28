@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111827">
+<title>Manual — NVPrint3d Personalizados</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="topo">
+  <div class="logo">NV<b>Print3d</b> Personalizados</div>
+  <a class="topo-link" href="index.html">Voltar ao app</a>
+</header>
+<main>
+  <h1>Manual do NVPrint3d Personalizados</h1>
+  <p class="sub">App separado da Gestão e do Comercial, sem login. Os dados (nomes, cores, escolhas) ficam só neste aparelho, na chave local <code>nvprint3d_personalizados_*</code> — nada é enviado para servidor. Toda alteração no app atualiza este manual junto.</p>
+
+  <div class="card">
+    <h2>Visor — como vai ficar (mockup)</h2>
+    <p class="sub">O visor desenha a peça do jeito que ela sai impressa: mesma forma, cantos arredondados, olhal, garra e nome em relevo do arquivo STL, nas cores escolhidas, com as dimensões em mm na tela e no desenho (cotas de largura e altura; a espessura vai no título).</p>
+    <ul class="sub" style="margin-left:18px;line-height:1.7">
+      <li><strong>Aluno e Item</strong>: escolha quem e qual peça ver. A grade “Todos os itens deste aluno” mostra o kit inteiro; tocar num item abre ele no visor grande.</li>
+      <li><strong>Contexto desenhado</strong>: tag pendurada na mochila, chaveiro na argola com chaves, tag abraçando o lápis/caneta no formato e medida escolhidos (com o desenho da seção: redondo, triangular 3 lados, pentagonal 5, hexagonal 6, ou universal P/G), régua sobre o caderno, marcador dentro do livro e plaquinha sobre o estojo.</li>
+      <li><strong>Atualiza ao vivo</strong>: mudar nome, turma, cor, item ligado, medida, formato, acabamento ou universal redesenha na hora. Sem nomes digitados, o visor mostra nomes de exemplo com o selo “exemplo”.</li>
+      <li><strong>Zoom, Girar, Inclinar</strong>: pelos controles ou arrastando sobre a imagem. <strong>Recentrar</strong> volta ao padrão. <strong>Fundo claro/escuro</strong> troca o fundo da cena.</li>
+      <li><strong>Baixar PNG do mockup</strong>: imagem 1200 × 800 para mandar ao cliente aprovar nome e cores antes de imprimir. É prévia desenhada, não foto da peça — o próprio PNG avisa isso no rodapé.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Kit Escolar Volta às Aulas</h2>
+    <p class="sub">Cole a lista de nomes da turma (um por linha, aceita acento e nome composto), turma opcional (vai na tag de mochila), cor da base e das letras (nome da cor + cor da prévia), material PLA ou PETG e os itens ligados:</p>
+    <ul class="sub" style="margin-left:18px;line-height:1.7">
+      <li>Tag de mochila 88 × 34 × 3,8 mm, olhal de 3 mm (parede ≥ 1,8 mm).</li>
+      <li>Chaveiro com nome 78 × 20 × 3,6 mm, olhal; primeiro nome + inicial do sobrenome.</li>
+      <li>Tag de lápis/caneta com garra 78 × 20 × 4,2 mm (altura cresce com a medida); primeiro nome + inicial.</li>
+      <li>Régua 15 cm com nome 160 × 30 × 3,4 mm, traços de mm/cm e números em relevo.</li>
+      <li>Marcador de livro 140 × 34 × 2,7 mm, olhal.</li>
+      <li>Plaquinha de estojo 84 × 26 × 3,6 mm, nome em até duas linhas.</li>
+    </ul>
+    <p class="sub">Cantos arredondados em todos. Se o traço da letra ficar abaixo de 1,5 mm (nome longo demais), o app avisa — encurte o nome ou tire o item. As escolhas ficam salvas neste aparelho.</p>
+    <h3>Tag de lápis/caneta — medida e formato</h3>
+    <p class="sub">Presets verificados: lápis hexagonal 7,2 mm, redondo/liso 7,2 mm, triangular 8,0 mm, jumbo triangular 10,0 mm, caneta hexagonal 8,3 mm, caneta triangular ≈9,0 mm (medir o seu), gel redonda 10,5 mm, hidrocor fina 8,0 mm, hidrocor jumbo 13,0 mm, giz de cera jumbo 12,0 mm — e campo livre em mm. Formatos: redondo/liso, triangular (3 lados), pentagonal (5) e hexagonal (6); a cavidade acompanha o polígono (medida entre faces opostas; no triangular, a altura), 0,4 mm menor para encaixe por pressão. Acabamento: nome em relevo, liso sem nome (só a cor) ou nome + estrela.</p>
+    <p class="sub"><strong>Universal ajustável</strong>: corpo em C aberto com 3 lâminas internas flexíveis que abraçam e compensam formato e diâmetro. Dois tamanhos honestos: <strong>Universal P ≈7–10,5 mm</strong> e <strong>Universal G ≈10–14 mm</strong> (um tamanho único de 7 a 14 mm ficaria frouxo no fino ou duro no grosso). PETG recomendado. Retenção só é prometida depois de teste físico no material do aluno — confira a medida real e imprima UMA de teste em PETG antes de vender o lote, tanto na universal quanto na tag exata.</p>
+    <h3>ZIP com os STLs</h3>
+    <p class="sub">“Baixar ZIP com os STLs” gera um STL por aluno/item/cor, em pastas <code>cor-base-*</code> e <code>cor-letras-*</code> (multipartes por cor, sem AMS: imprime as bases juntas, as letras juntas e cola), malhas fechadas (watertight) apoiadas em Z=0, mais <code>conferencia.csv</code>, <code>conferencia.txt</code> e <code>LEIA-ME.txt</code> com o passo a passo de impressão.</p>
+  </div>
+
+  <div class="card">
+    <h2>Preço, orçamento e WhatsApp</h2>
+    <p class="sub">Conta padrão mostrada na tela: material pelo peso estimado da geometria (PLA R$ 100/kg, PETG R$ 80/kg, editável) + hora-máquina de <strong>custo</strong> R$ 1,50/h + mão de obra R$ 30/h nos minutos reais, subtotal ÷ 0,90 (perda de 10%, sem embalagem). Preços: atacado ×1,7, feira ×2,0, encomenda ×2,4, por kit e pelo lote. Tempo de impressão e minutos de mão de obra são estimativas editáveis — calibre depois da primeira impressão real.</p>
+    <p class="sub"><strong>Copiar texto do orçamento</strong> copia o texto completo (quantidade, itens, cores, valor por kit e total, nomes, validade de 7 dias) para colar onde quiser. <strong>Texto pronto no WhatsApp</strong> só abre ao tocar, sem nenhum número embutido: você escolhe o contato e nada é enviado sozinho.</p>
+  </div>
+
+  <div class="card">
+    <h2>Em breve (fila aprovada)</h2>
+    <p class="sub">As próximas categorias entram uma por vez, nesta ordem: <strong>QR útil</strong> (placa Pix/Instagram, tag de pet, tag de mochila/bagagem), <strong>Aniversário</strong> (topo de bolo nome+idade, lembrancinha chaveiro em lote, número LED), <strong>Casa e quarto</strong> (porta-chaves, placa de porta, luminária e cofrinho com nome, letras decorativas) e <strong>Empresa e evento</strong> (placa QR, medalha/troféu, crachá, suporte de celular). Enquanto não entram, o menu mostra “em breve” — sem botão que finge funcionar.</p>
+  </div>
+
+  <div class="card">
+    <h2>Dados e privacidade</h2>
+    <p class="sub">Sem conta e sem login. Nomes, cores e escolhas ficam no armazenamento local deste aparelho (<code>nvprint3d_personalizados_*</code>), separados da Gestão e do Comercial. Limpar os dados do navegador apaga essas escolhas. Veja também <a href="privacidade.html">Privacidade</a> e <a href="sobre.html">Sobre</a>.</p>
+  </div>
+</main>
+<footer>NVPrint3d Personalizados · <a href="index.html">App</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a></footer>
+</body>
+</html>
