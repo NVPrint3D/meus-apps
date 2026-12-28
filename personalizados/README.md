@@ -29,7 +29,7 @@ Uso particular, sem planos e sem limites.
    orçamento vira **copiar texto** e WhatsApp só no clique, sem número
    embutido.
 2. **Visor mockup** (`mockup.js`) — desenha a peça a partir das mesmas
-   máscaras que geram o STL (forma, cantos, olhal, garra, nome em
+   máscaras que geram o STL (forma, cantos, olhal, ponteira, nome em
    relevo com sombra, cores escolhidas, cotas em mm), com contexto
    desenhado por item (mochila, argola com chaves, lápis/caneta no
    formato/medida, caderno, livro, estojo), atualização ao vivo,

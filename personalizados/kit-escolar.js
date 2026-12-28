@@ -11,15 +11,49 @@
   var RES = 0.25;
   var TRACO_MIN = 1.5;
   var CHAVE_LOCAL = 'nvprint3d_personalizados_kit_escolar';
+  /* Figura SVG enviada pelo usuário (só nesta sessão, tudo local):
+     {nome, mascara, cols, rows, aspecto}. Vira relevo na cor das
+     letras onde aplicada; substitui desenho/topo padrão do item. */
+  var figuraAtual = null;
 
   var ITENS = [
     { id: 'tag-mochila', nome: 'Tag de mochila', W: 88, H: 34, base: 2.6, letra: 1.2, olhal: { cx: 6.5, cy: 17, r: 6.5 } },
     { id: 'chaveiro', nome: 'Chaveiro com nome', W: 78, H: 20, base: 2.4, letra: 1.2, olhal: { cx: 5.5, cy: 10, r: 5.5 } },
-    { id: 'tag-lapis', nome: 'Tag de lápis/caneta (garra)', W: 78, H: 20, base: 3.2, letra: 1.0, garra: true, medidaMm: 7, acabamento: 'relevo', formato: 'redondo' },
+    { id: 'ponteira-lapis', nome: 'Ponteira de lápis/caneta', W: 38, H: 13, base: 1.8, letra: 1.0, ponteira: true, medidaMm: 7.2, formato: 'hexagonal', tipo: 'traseira', modelo: 'classica' },
     { id: 'regua', nome: 'Régua 15 cm com nome', W: 160, H: 30, base: 2.4, letra: 1.0 },
     { id: 'marcador-livro', nome: 'Marcador de livro', W: 140, H: 34, base: 1.8, letra: 0.9, olhal: { cx: 6, cy: 17, r: 6 } },
     { id: 'plaquinha-estojo', nome: 'Plaquinha de estojo', W: 84, H: 26, base: 2.4, letra: 1.2 }
   ];
+
+  /* Modelos alternativos por item (Marco, 28/12/2026): estrutura pronta
+     p/ outros itens ganharem modelos sem refazer a tela — basta entrar
+     aqui e no gerador do item. O seletor aparece nas opções do kit e
+     no visor; trocar modelo muda mockup, grade, PNG, STL e preço. */
+  var MODELOS = {
+    'regua': [
+      { id: 'classica', nome: 'Clássica reta' },
+      { id: 'ondulada', nome: 'Borda superior ondulada' },
+      { id: 'desenho-estrela', nome: 'Com estrela em relevo' },
+      { id: 'desenho-coracao', nome: 'Com coração em relevo' },
+      { id: 'olhal', nome: 'Com olhal p/ pendurar' }
+    ],
+    'ponteira-lapis': [
+      { id: 'classica', nome: 'Clássica tubo com nome' },
+      { id: 'topo-estrela', nome: 'Topo estrela' },
+      { id: 'topo-coracao', nome: 'Topo coração' },
+      { id: 'topo-foguete', nome: 'Topo foguete' }
+    ]
+  };
+  function modeloValido(itemId, modelo) {
+    var lista = MODELOS[itemId] || [];
+    for (var i = 0; i < lista.length; i++) if (lista[i].id === modelo) return modelo;
+    return lista.length ? lista[0].id : null;
+  }
+  function modeloNome(itemId, modelo) {
+    var lista = MODELOS[itemId] || [];
+    for (var i = 0; i < lista.length; i++) if (lista[i].id === modelo) return lista[i].nome;
+    return '';
+  }
 
   function slug(s) {
     return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -90,61 +124,18 @@
     var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
     var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
     ctx.fillStyle = '#000';
-    if (item.garra) {
-      /* Garra própria dimensionada pela medida do corpo (lápis/caneta):
-         furo interno = medida − 0,4 mm (encaixe por pressão, as lâminas
-         do C flexionam na abertura), parede de 1,8 mm em volta. */
-      var universal = item.formato === 'universal-p' ? { rCav: 5.6, rLam: 3.9, esp: 1.0 }
-        : item.formato === 'universal-g' ? { rCav: 7.4, rLam: 5.4, esp: 1.1 } : null;
-      var lados = item.formato === 'triangular' ? 3 : item.formato === 'pentagonal' ? 5 : item.formato === 'hexagonal' ? 6 : 0;
-      /* Medida = distância entre faces opostas (nos de faces) ou diâmetro
-         (redondo). Cavidade 0,4 mm menor p/ pressão, seguindo o polígono:
-         círculo forçado em lápis hexagonal trava no vértice e racha. */
-      var rFaces = Math.max(2.2, (item.medidaMm - 0.4) / 2);
-      /* Triangular: medida é a altura do triângulo (vértice à face oposta),
-         raio interno = altura/3. Pentagonal/hexagonal: entre faces opostas. */
-      var rInt = universal ? universal.rCav
-        : lados === 3 ? 2 * (item.medidaMm - 0.4) / 3
-        : lados ? rFaces / Math.cos(Math.PI / lados) : rFaces;
-      var rExt = rInt + 1.8;
-      var cx = rExt / RES, cy = (item.H / 2) / RES;
+    if (item.id === 'regua' && item.modelo === 'ondulada') {
+      /* Borda superior ondulada decorativa; a borda de medir é a
+         INFERIOR, reta, com os traços exatos (ver mascaraLetras). */
       ctx.beginPath();
-      ctx.arc(cx, cy, rExt / RES, 0, Math.PI * 2);
-      ctx.fill();
-      var placaX = rExt + rInt + 0.6;
-      retArredondado(ctx, placaX / RES, 0, (item.W - placaX) / RES, item.H / RES, 4 / RES);
-      ctx.fill();
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.beginPath();
-      if (lados) {
-        for (var v = 0; v < lados; v++) {
-          var ang = (lados === 3 || lados === 5 ? -Math.PI / 2 : 0) + v * 2 * Math.PI / lados; /* face plana em cima/embaixo */
-          var px = cx + (rInt / RES) * Math.cos(ang), py = cy + (rInt / RES) * Math.sin(ang);
-          if (v === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-      } else {
-        ctx.arc(cx, cy, rInt / RES, 0, Math.PI * 2);
+      ctx.moveTo(0, item.H / RES);
+      for (var wx = 0; wx <= item.W; wx += 1) {
+        var wy = 3.2 + 2.8 * (0.5 - 0.5 * Math.cos(wx / item.W * Math.PI * 6));
+        ctx.lineTo(wx / RES, wy / RES);
       }
+      ctx.lineTo(item.W / RES, item.H / RES);
+      ctx.closePath();
       ctx.fill();
-      ctx.beginPath(); /* abertura do C */
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, (rExt + 1) / RES, Math.PI * 0.82, Math.PI * 1.18);
-      ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-      if (universal) {
-        /* 3 lâminas flexíveis em arco (cima, direita, baixo): abraçam o
-           corpo e flexionam para o espaço atrás delas, compensando
-           formato e diâmetro dentro da faixa. PETG recomendado. */
-        ctx.strokeStyle = '#000';
-        ctx.lineCap = 'round';
-        [-Math.PI / 2, 0, Math.PI / 2].forEach(function (centro) {
-          ctx.beginPath();
-          ctx.lineWidth = universal.esp / RES;
-          ctx.arc(cx, cy, universal.rLam / RES, centro - 0.72, centro + 0.72);
-          ctx.stroke();
-        });
-      }
     } else {
       var x0 = item.olhal ? item.olhal.cx : 0;
       retArredondado(ctx, x0 / RES, 0, (item.W - x0) / RES, item.H / RES,
@@ -164,56 +155,110 @@
     return lerMascara(c, cols, rows);
   }
 
+  /* Desenha a figura SVG na máscara das letras, centrada em (cx,cy) mm,
+     largura = tamanho escolhido, reduzindo p/ caber na área (maxW×maxH).
+     Devolve a largura efetiva em mm (0 se sem figura). */
+  function desenharFigura(ctx, item, cx, cy, maxW, maxH) {
+    var f = item.figura;
+    if (!f) return 0;
+    var larg = Math.min(f.tamanhoMm, maxW, maxH * f.aspecto);
+    var alt = larg / f.aspecto;
+    var desloc = f.posicao === 'esquerda' ? -5 : f.posicao === 'direita' ? 5 : 0;
+    cx = Math.max(larg / 2 + 1, Math.min(item.W - larg / 2 - 1, cx + desloc));
+    var mini = novoCanvas(f.cols, f.rows);
+    var mctx = mini.getContext('2d');
+    var img = mctx.createImageData(f.cols, f.rows);
+    for (var k = 0; k < f.cols * f.rows; k++) {
+      if (!f.mascara[k]) continue;
+      img.data[k * 4 + 3] = 255;
+    }
+    mctx.putImageData(img, 0, 0);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(mini, (cx - larg / 2) / RES, (cy - alt / 2) / RES, larg / RES, alt / RES);
+    ctx.restore();
+    return larg;
+  }
+
   function mascaraLetras(item, nome, turma) {
     var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
     var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
     ctx.fillStyle = '#000';
-    var fonteMm = 0;
+    var fonteMm = 0, figuraEfetivaMm = 0;
     if (item.id === 'tag-mochila') {
+      var largNomeM = item.W - 21 - (item.figura ? 26 : 0);
       if (turma) {
-        fonteMm = textoNaCaixa(ctx, nome, { x: 17, y: 2.5, w: item.W - 21, h: 18 });
-        textoNaCaixa(ctx, turma, { x: 17, y: 22, w: item.W - 21, h: 9 });
+        fonteMm = textoNaCaixa(ctx, nome, { x: 17, y: 2.5, w: largNomeM, h: 18 });
+        textoNaCaixa(ctx, turma, { x: 17, y: 22, w: largNomeM, h: 9 });
       } else {
-        fonteMm = textoNaCaixa(ctx, nome, { x: 17, y: 5, w: item.W - 21, h: 24 });
+        fonteMm = textoNaCaixa(ctx, nome, { x: 17, y: 5, w: largNomeM, h: 24 });
       }
+      if (item.figura) figuraEfetivaMm = desenharFigura(ctx, item, item.W - 15, item.H / 2, 24, 27);
     } else if (item.id === 'chaveiro') {
-      fonteMm = textoNaCaixa(ctx, nomeCurto(nome), { x: 15, y: 4, w: item.W - 18, h: item.H - 8 });
-    } else if (item.id === 'tag-lapis') {
-      if (item.acabamento === 'liso') {
-        fonteMm = 0; /* liso: superfície limpa, sem nome nem desenho */
-      } else if (item.acabamento === 'desenho') {
-        fonteMm = textoNaCaixa(ctx, nomeCurto(nome), { x: 30, y: 4, w: item.W - 33, h: item.H - 8 });
-        desenharEstrela(ctx, 25.5, item.H / 2, 3.4);
-      } else {
-        fonteMm = textoNaCaixa(ctx, nomeCurto(nome), { x: item.textoX || 14, y: 4, w: item.W - (item.textoX || 14) - 3, h: item.H - 8 });
-      }
+      fonteMm = textoNaCaixa(ctx, nomeCurto(nome),
+        { x: 15, y: 4, w: item.W - 18 - (item.figura ? 19 : 0), h: item.H - 8 });
+      if (item.figura) figuraEfetivaMm = desenharFigura(ctx, item, item.W - 10.5, item.H / 2, 17, 16);
+    } else if (item.id === 'ponteira-lapis') {
+      /* Nome na face plana da ponteira: caixa ao longo do comprimento
+         (38 mm), altura 9,6 mm centrada. Primeiro nome + inicial. */
+      fonteMm = textoNaCaixa(ctx, nomeCurto(nome),
+        { x: 5.5, y: (item.H - 9.6) / 2, w: 27, h: 9.6 });
     } else if (item.id === 'regua') {
-      /* Escala de 0 a 15 cm a partir de x=5 mm: traço a cada mm,
-         maior a cada 5 mm e a cada cm, número a cada cm. */
+      /* Escala de 0 a 15 cm: traço a cada mm, maior a cada 5 mm e a
+         cada cm, número a cada cm — exata em todos os modelos.
+         Ondulada mede pela borda inferior reta (traços embaixo);
+         os demais medem pela borda superior reta. Olhal desloca a
+         escala p/ depois do furo. */
+      var xEscala = item.modelo === 'olhal' ? 17 : 5;
+      var embaixo = item.modelo === 'ondulada';
       for (var mm = 0; mm <= 150; mm++) {
         var comp = mm % 10 === 0 ? 7 : (mm % 5 === 0 ? 5 : 3);
         var larg = mm % 10 === 0 ? 0.7 : 0.5;
-        ctx.fillRect((5 + mm - larg / 2) / RES, 0, larg / RES, comp / RES);
+        ctx.fillRect((xEscala + mm - larg / 2) / RES,
+          (embaixo ? item.H - comp : 0) / RES, larg / RES, comp / RES);
       }
       for (var cm = 0; cm <= 15; cm++) {
         ctx.font = FONTE.replace('%', 4.6 / RES);
         ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(String(cm), (5 + cm * 10) / RES, 12.4 / RES);
+        ctx.fillText(String(cm), (xEscala + cm * 10) / RES,
+          (embaixo ? item.H - 8.6 : 12.4) / RES);
       }
-      fonteMm = textoNaCaixa(ctx, nome, { x: 8, y: 15, w: item.W - 16, h: 12 });
+      if (embaixo) {
+        fonteMm = textoNaCaixa(ctx, nome, { x: 8, y: 6.5, w: item.W - 16, h: 9 });
+      } else if (item.figura) {
+        var posFig = item.figura.posicao;
+        var cxFig = posFig === 'esquerda' ? 28 : posFig === 'centro' ? item.W / 2 : item.W - 14;
+        fonteMm = textoNaCaixa(ctx, nome, posFig === 'esquerda'
+          ? { x: 48, y: 15, w: item.W - 56, h: 12 }
+          : posFig === 'centro' ? { x: 8, y: 15, w: 62, h: 12 }
+          : { x: 8, y: 15, w: item.W - 42, h: 12 });
+        item.figura = Object.assign({}, item.figura, { posicao: 'centro' });
+        figuraEfetivaMm = desenharFigura(ctx, item, cxFig, 21.5, 24, 15);
+      } else if (item.modelo === 'desenho-estrela' || item.modelo === 'desenho-coracao') {
+        fonteMm = textoNaCaixa(ctx, nome, { x: 8, y: 15, w: item.W - 42, h: 12 });
+        if (item.modelo === 'desenho-estrela') desenharEstrela(ctx, item.W - 14, 21.5, 6.2);
+        else desenharCoracao(ctx, item.W - 14, 21.5, 6.4);
+      } else {
+        fonteMm = textoNaCaixa(ctx, nome,
+          { x: xEscala + 3, y: 15, w: item.W - xEscala - 11, h: 12 });
+      }
     } else if (item.id === 'marcador-livro') {
-      fonteMm = textoNaCaixa(ctx, nome, { x: 17, y: 6, w: item.W - 22, h: item.H - 12 });
+      fonteMm = textoNaCaixa(ctx, nome,
+        { x: 17, y: 6, w: item.W - 22 - (item.figura ? 27 : 0), h: item.H - 12 });
+      if (item.figura) figuraEfetivaMm = desenharFigura(ctx, item, item.W - 15, item.H / 2, 24, 27);
     } else { /* plaquinha-estojo: nome em duas linhas p/ letra grossa */
       var partes = nome.trim().split(/\s+/);
+      var largNomeE = item.W - 10 - (item.figura ? 25 : 0);
       if (partes.length >= 2 && nome.length > 14) {
         var corte = Math.ceil(partes.length / 2);
-        fonteMm = textoNaCaixa(ctx, partes.slice(0, corte).join(' '), { x: 5, y: 2.5, w: item.W - 10, h: 9.5 });
-        textoNaCaixa(ctx, partes.slice(corte).join(' '), { x: 5, y: 14, w: item.W - 10, h: 9.5 });
+        fonteMm = textoNaCaixa(ctx, partes.slice(0, corte).join(' '), { x: 5, y: 2.5, w: largNomeE, h: 9.5 });
+        textoNaCaixa(ctx, partes.slice(corte).join(' '), { x: 5, y: 14, w: largNomeE, h: 9.5 });
       } else {
-        fonteMm = textoNaCaixa(ctx, nome, { x: 5, y: 4, w: item.W - 10, h: item.H - 8 });
+        fonteMm = textoNaCaixa(ctx, nome, { x: 5, y: 4, w: largNomeE, h: item.H - 8 });
       }
+      if (item.figura) figuraEfetivaMm = desenharFigura(ctx, item, item.W - 14, item.H / 2, 22, 21);
     }
-    return { mascara: lerMascara(c, cols, rows), fonteMm: fonteMm };
+    return { mascara: lerMascara(c, cols, rows), fonteMm: fonteMm, figuraEfetivaMm: figuraEfetivaMm };
   }
 
   function desenharEstrela(ctx, cxMm, cyMm, rMm) {
@@ -224,6 +269,15 @@
       var x = cxMm / RES + r * Math.cos(a), y = cyMm / RES + r * Math.sin(a);
       if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
+    ctx.closePath(); ctx.fill();
+  }
+
+  function desenharCoracao(ctx, cxMm, cyMm, rMm) {
+    var r = rMm / RES, cx = cxMm / RES, cy = cyMm / RES;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + r * 0.95);
+    ctx.bezierCurveTo(cx - r * 1.5, cy + r * 0.05, cx - r * 0.95, cy - r * 1.05, cx, cy - r * 0.38);
+    ctx.bezierCurveTo(cx + r * 0.95, cy - r * 1.05, cx + r * 1.5, cy + r * 0.05, cx, cy + r * 0.95);
     ctx.closePath(); ctx.fill();
   }
 
@@ -405,8 +459,292 @@
     return new Uint8Array(buf);
   }
 
+  /* ---------- ponteira de lápis/caneta (tubo com nome) ----------
+     Capa/tubo que encaixa na extremidade: tipo traseira (identificação
+     no fundo do lápis) ou protetora da ponta. Corpo na cor base, nome
+     em letras separadas na cor das letras p/ colar na face plana
+     achatada do corpo (letra em superfície curva não cola bem).
+     Impressão: tubo em pé, extremo fechado apoiado na mesa (Z=0) e
+     abertura p/ cima — paredes verticais, sem suporte; ao usar, vira
+     de cabeça p/ baixo. Cavidade acompanha o polígono do formato com
+     folga de +0,3 mm no total; universal tem lâminas internas e
+     fendas longitudinais flexíveis. Parede ≥1,8 mm, comprimento
+     38 mm. PETG recomendado p/ encaixe flexível; retenção só com
+     teste físico no material do aluno. */
+  function parametrosPonteira(item) {
+    var universal = item.formato === 'universal-p' ? 'p'
+      : item.formato === 'universal-g' ? 'g' : null;
+    var lados = item.formato === 'triangular' ? 3
+      : item.formato === 'pentagonal' ? 5
+      : item.formato === 'hexagonal' ? 6 : 0;
+    var medida = item.medidaMm || 7.2;
+    /* apótema da cavidade (centro à face); triangular: medida = altura */
+    var apotema = universal ? (universal === 'p' ? 5.4 : 7.2)
+      : lados === 3 ? (medida + 0.3) / 3 : (medida + 0.3) / 2;
+    var parede = 1.8;
+    var apotemaFora = apotema + parede;
+    var rForaMax = lados ? apotemaFora / Math.cos(Math.PI / lados) : apotemaFora;
+    var yFace = apotemaFora + 0.9; /* face plana saliente p/ o nome */
+    var meiaFace = Math.max(5.5, Math.min(8, rForaMax * 0.95));
+    var larguraExt = Math.max(2 * rForaMax, 2 * meiaFace);
+    var profundidadeExt = rForaMax + yFace;
+    var tipo = item.tipo === 'protetora' ? 'protetora' : 'traseira';
+    return {
+      universal: universal, lados: lados, medida: medida,
+      apotema: apotema, parede: parede, apotemaFora: apotemaFora,
+      rForaMax: rForaMax, yFace: yFace, meiaFace: meiaFace,
+      larguraExt: larguraExt, profundidadeExt: profundidadeExt,
+      comprimento: 38, tipo: tipo,
+      profCavidade: tipo === 'protetora' ? 35.5 : 30,
+      finR: universal === 'p' ? 3.35 : universal === 'g' ? 4.9 : 0
+    };
+  }
+
+  function raioPoligono(apotema, lados, theta) {
+    if (!lados) return apotema;
+    var setor = 2 * Math.PI / lados;
+    var a = ((theta + setor / 2) % setor + setor) % setor - setor / 2;
+    return apotema / Math.cos(a);
+  }
+  function suave(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+  function raioForaPonteira(par, theta, z) {
+    var base = raioPoligono(par.apotemaFora, par.lados, theta);
+    /* extremo fechado arredondado (apoio na mesa ao imprimir) */
+    var perfil = z <= 0 ? 0.82 : z < 0.8 ? 0.82 + 0.10 * (z / 0.8)
+      : z < 1.6 ? 0.92 + 0.06 * ((z - 0.8) / 0.8)
+      : z < 2.6 ? 0.98 + 0.02 * ((z - 1.6) / 1.0) : 1;
+    var r = base * perfil;
+    /* face plana: plaquinha integrada, entra/sai suave nas pontas */
+    var cos = Math.cos(theta), sin = Math.sin(theta);
+    if (cos > 0.12) {
+      var saida = par.yFace / cos;
+      if (Math.abs(sin) > 0.01) saida = Math.min(saida, par.meiaFace / Math.abs(sin));
+      var taper = suave((z - 3) / 2) * (1 - suave((z - 34) / 2));
+      if (saida > r) r = r + taper * (saida - r);
+    }
+    return r;
+  }
+
+  function raioDentroPonteira(par, theta, z) {
+    var r = raioPoligono(par.apotema, par.lados, theta);
+    if (par.universal) {
+      /* 3 lâminas longitudinais flexíveis abraçam o corpo */
+      var zTeto = par.comprimento - par.profCavidade;
+      var forca = suave((z - zTeto) / 3) * (1 - suave((z - 35) / 2.5));
+      [120, 180, 240].forEach(function (grau) {
+        var d = Math.abs(((theta * 180 / Math.PI - grau + 540) % 360) - 180);
+        if (d < 17) {
+          var alvo = par.finR + (r - par.finR) * (1 - Math.cos(d / 17 * Math.PI / 2));
+          r = Math.min(r, r + forca * (alvo - r));
+        }
+      });
+    }
+    return r;
+  }
+
+  var cachePonteira = {};
+  function malhaPonteira(item) {
+    var par = parametrosPonteira(item);
+    var chave = JSON.stringify([item.formato, item.medidaMm, par.tipo]);
+    if (cachePonteira[chave]) return cachePonteira[chave];
+    var tris = [];
+    var PASSOS = 360;
+    var zTeto = par.comprimento - par.profCavidade;
+    var fendas = par.universal ? [90, 270] : [];
+    var meiaFenda = 6; /* graus: fenda de ~1,4 mm de largura */
+    function emFenda(grau) {
+      return fendas.some(function (c) {
+        var d = 180 - Math.abs(((grau - c + 540) % 360) - 180);
+        return d < meiaFenda;
+      });
+    }
+    function ponto(theta, r, z) {
+      return [r * Math.sin(theta), r * Math.cos(theta), z];
+    }
+    function tri(a, b, c) { tris.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); }
+    function quad(a, b, c, d) { tri(a, b, c); tri(a, c, d); }
+
+    /* faixa lateral entre dois z; fora=true normal p/ fora */
+    function faixa(z0, z1, fora, pularFenda) {
+      for (var i = 0; i < PASSOS; i++) {
+        var g0 = i * 360 / PASSOS, g1 = (i + 1) * 360 / PASSOS;
+        if (pularFenda && emFenda((g0 + g1) / 2)) continue;
+        var t0 = g0 * Math.PI / 180, t1 = g1 * Math.PI / 180;
+        var rFn = fora ? raioForaPonteira : raioDentroPonteira;
+        var a = ponto(t0, rFn(par, t0, z0), z0);
+        var b = ponto(t1, rFn(par, t1, z0), z0);
+        var c = ponto(t1, rFn(par, t1, z1), z1);
+        var d = ponto(t0, rFn(par, t0, z1), z1);
+        if (fora) quad(a, d, c, b); else quad(a, b, c, d);
+      }
+    }
+    /* anel plano em z (boca/ombro da fenda), normal +Z */
+    function anel(z, soFenda) {
+      for (var i = 0; i < PASSOS; i++) {
+        var g0 = i * 360 / PASSOS, g1 = (i + 1) * 360 / PASSOS;
+        if (emFenda((g0 + g1) / 2) !== !!soFenda) continue;
+        var t0 = g0 * Math.PI / 180, t1 = g1 * Math.PI / 180;
+        quad(ponto(t0, raioForaPonteira(par, t0, z), z),
+             ponto(t0, raioDentroPonteira(par, t0, z), z),
+             ponto(t1, raioDentroPonteira(par, t1, z), z),
+             ponto(t1, raioForaPonteira(par, t1, z), z));
+      }
+    }
+    /* leque até o centro; paraBaixo: normal -Z (fundo), senão +Z (teto) */
+    function leque(z, raioFn, paraBaixo, zCentro) {
+      var centro = [0, 0, zCentro == null ? z : zCentro];
+      for (var i = 0; i < PASSOS; i++) {
+        var t0 = i * 2 * Math.PI / PASSOS, t1 = (i + 1) * 2 * Math.PI / PASSOS;
+        var a = ponto(t0, raioFn(par, t0, z), z);
+        var b = ponto(t1, raioFn(par, t1, z), z);
+        if (paraBaixo) tri(centro, a, b); else tri(centro, b, a);
+      }
+    }
+
+    var zFora = [0, 0.8, 1.6, 2.6, 3, 5, 16, 34, 35, 36, 38];
+    for (var zi = 0; zi < zFora.length - 1; zi++)
+      faixa(zFora[zi], zFora[zi + 1], true, zFora[zi] >= 16);
+    leque(0, raioForaPonteira, true);
+    var zDentro = [zTeto, zTeto + 3, 16, 34, 35, 36, 38].filter(function (z, i, arr) {
+      return z > zTeto - 0.01 && z <= 38 && arr.indexOf(z) === i;
+    }).sort(function (a, b) { return a - b; });
+    if (zDentro[0] !== zTeto) zDentro.unshift(zTeto);
+    for (var zj = 0; zj < zDentro.length - 1; zj++)
+      faixa(zDentro[zj], zDentro[zj + 1], false, zDentro[zj] >= 16);
+    /* teto da cavidade: protetora tem rebaixo cônico p/ a ponta */
+    leque(zTeto, raioDentroPonteira, false,
+      par.tipo === 'protetora' ? zTeto - 1.6 : zTeto);
+    anel(38, false); /* boca */
+    if (fendas.length) {
+      anel(16, true); /* ombro no fundo das fendas */
+      fendas.forEach(function (centroGrau) {
+        [-meiaFenda, meiaFenda].forEach(function (lado) {
+          var t = (centroGrau + lado) * Math.PI / 180;
+          /* segmentada nos mesmos z das faixas interna/externa:
+             parede inteira criaria junção em T e malha aberta */
+          var zs = [16, 34, 35, 36, 38];
+          for (var zi2 = 0; zi2 < zs.length - 1; zi2++) {
+            var a = ponto(t, raioDentroPonteira(par, t, zs[zi2]), zs[zi2]);
+            var b = ponto(t, raioForaPonteira(par, t, zs[zi2]), zs[zi2]);
+            var c = ponto(t, raioForaPonteira(par, t, zs[zi2 + 1]), zs[zi2 + 1]);
+            var d = ponto(t, raioDentroPonteira(par, t, zs[zi2 + 1]), zs[zi2 + 1]);
+            if (lado < 0) quad(a, b, c, d); else quad(a, d, c, b);
+          }
+        });
+      });
+    }
+    var volume = 0;
+    for (var k = 0; k < tris.length; k += 9) {
+      var ax = tris[k], ay = tris[k + 1], az = tris[k + 2];
+      var bx = tris[k + 3], by = tris[k + 4], bz = tris[k + 5];
+      var cx2 = tris[k + 6], cy2 = tris[k + 7], cz2 = tris[k + 8];
+      volume += (ax * (by * cz2 - bz * cy2) - ay * (bx * cz2 - bz * cx2) +
+                 az * (bx * cy2 - by * cx2)) / 6;
+    }
+    var resultado = { tris: tris, volumeMm3: Math.abs(volume), par: par };
+    cachePonteira[chave] = resultado;
+    return resultado;
+  }
+
+  /* Topo decorativo plano (estrela/coração/foguete ou figura SVG) na
+     cor das letras: peça chata separada p/ colar no extremo fechado,
+     no mesmo plano da face do nome. Máscara 20×20 mm. */
+  function mascaraTopo(item) {
+    var cols = Math.round(20 / RES), rows = Math.round(20 / RES);
+    var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    if (item.figura) {
+      var itemTopo = Object.assign({}, item, { W: 20 });
+      desenharFigura(ctx, itemTopo, 10, 10, 18, 18);
+    } else if (item.modelo === 'topo-estrela') {
+      desenharEstrela(ctx, 10, 10, 8.6);
+    } else if (item.modelo === 'topo-coracao') {
+      desenharCoracao(ctx, 10, 10.4, 7.6);
+    } else if (item.modelo === 'topo-foguete') {
+      /* foguete apontando p/ cima (canvas: y p/ baixo) */
+      ctx.beginPath();
+      ctx.moveTo(10 / RES, 1.2 / RES);
+      ctx.bezierCurveTo(14.6 / RES, 5 / RES, 15.2 / RES, 10 / RES, 14.4 / RES, 14.6 / RES);
+      ctx.lineTo(17.6 / RES, 18.6 / RES);
+      ctx.lineTo(13.4 / RES, 17.4 / RES);
+      ctx.lineTo(13.2 / RES, 19 / RES);
+      ctx.lineTo(6.8 / RES, 19 / RES);
+      ctx.lineTo(6.6 / RES, 17.4 / RES);
+      ctx.lineTo(2.4 / RES, 18.6 / RES);
+      ctx.lineTo(5.6 / RES, 14.6 / RES);
+      ctx.bezierCurveTo(4.8 / RES, 10 / RES, 5.4 / RES, 5 / RES, 10 / RES, 1.2 / RES);
+      ctx.closePath(); ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath(); /* janelinha vazada */
+      ctx.arc(10 / RES, 9.4 / RES, 2.3 / RES, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    } else {
+      return null;
+    }
+    var m = lerMascara(c, cols, rows);
+    limparMascara(m, cols, rows);
+    return { mascara: m, cols: cols, rows: rows };
+  }
+
+  function gerarPonteira(item, nome) {
+    var par = parametrosPonteira(item);
+    var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
+    /* vista de frente (face do nome) p/ prévia/grade */
+    var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    retArredondado(ctx, 0, 0, cols, rows, 5 / RES);
+    ctx.fill();
+    var baseM = lerMascara(c, cols, rows);
+    var let_ = mascaraLetras(item, nome, '');
+    var letrasM = let_.mascara;
+    for (var k = 0; k < cols * rows; k++) if (!baseM[k]) letrasM[k] = 0;
+    limparMascara(letrasM, cols, rows);
+    var celLetras = 0;
+    for (var k2 = 0; k2 < cols * rows; k2++) if (letrasM[k2]) celLetras++;
+
+    var corpo = malhaPonteira(item);
+    var topo = mascaraTopo(item);
+    var volumeTopo = 0;
+    if (topo) {
+      var celTopo = 0;
+      for (var k3 = 0; k3 < topo.cols * topo.rows; k3++) if (topo.mascara[k3]) celTopo++;
+      volumeTopo = celTopo * RES * RES * 2.4;
+    }
+    var volumeMm3 = corpo.volumeMm3 + celLetras * RES * RES * item.letra + volumeTopo;
+    return {
+      item: item, cols: cols, rows: rows, baseM: baseM, letrasM: letrasM,
+      fonteMm: let_.fonteMm, volumeMm3: volumeMm3,
+      traco: estimarTraco(letrasM, cols, rows),
+      figuraEfetivaMm: let_.figuraEfetivaMm || 0,
+      figuraEfetivaMm: topo && item.figura ? 18 : 0,
+      par: par,
+      stlBase: function () { return stlBinario(corpo.tris); },
+      stlLetras: function () {
+        /* letras (1,0 mm) + topo (2,4 mm) lado a lado no mesmo STL */
+        var largTotal = topo ? 62 : item.W;
+        var altTotal = Math.max(item.H, topo ? 20 : item.H);
+        var cCols = Math.round(largTotal / RES), cRows = Math.round(altTotal / RES);
+        var h = new Float64Array(cCols * cRows);
+        var dyLetras = Math.round((altTotal - item.H) / 2 / RES);
+        for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++)
+          if (letrasM[j * cols + i]) h[(j + dyLetras) * cCols + i] = item.letra;
+        if (topo) {
+          var dxTopo = Math.round(42 / RES);
+          var dyTopo = Math.round((altTotal - 20) / 2 / RES);
+          for (var j2 = 0; j2 < topo.rows; j2++) for (var i2 = 0; i2 < topo.cols; i2++)
+            if (topo.mascara[j2 * topo.cols + i2])
+              h[(j2 + dyTopo) * cCols + i2 + dxTopo] = 2.4;
+        }
+        return stlBinario(malha(h, cCols, cRows));
+      }
+    };
+  }
+
   /* Gera base + letras de um item p/ um aluno. */
   function gerarItem(item, nome, turma) {
+    if (item.ponteira) return gerarPonteira(item, nome);
     var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
     var baseM = mascaraBase(item);
     var let_ = mascaraLetras(item, nome, turma);
@@ -504,11 +842,35 @@
   /* ---------- tela ---------- */
   function $(id) { return document.getElementById(id); }
 
+  function lerModelos() {
+    var modelos = {};
+    Object.keys(MODELOS).forEach(function (itemId) {
+      var el = $('kitModelo-' + itemId);
+      modelos[itemId] = modeloValido(itemId, el ? el.value : null);
+    });
+    return modelos;
+  }
+
+  function lerFiguraConfig() {
+    var aplicar = ITENS.filter(function (it) {
+      var cx = $('figItem-' + it.id);
+      return cx && cx.checked;
+    }).map(function (it) { return it.id; });
+    return {
+      aplicar: aplicar,
+      tamanhoMm: Math.min(24, Math.max(6,
+        parseFloat($('figTamanho') ? $('figTamanho').value : '12') || 12)),
+      posicao: $('figPosicao') ? $('figPosicao').value : 'direita'
+    };
+  }
+
   function lerTela() {
     var medidaMm = Math.min(16, Math.max(4,
-      parseFloat(String($('kitTagMedidaMm') ? $('kitTagMedidaMm').value : '7').replace(',', '.')) || 7));
-    var acabamento = $('kitTagAcabamento') ? $('kitTagAcabamento').value : 'relevo';
-    var formato = $('kitTagFormato') ? $('kitTagFormato').value : 'redondo';
+      parseFloat(String($('kitPonteiraMedidaMm') ? $('kitPonteiraMedidaMm').value : '7.2').replace(',', '.')) || 7.2));
+    var formato = $('kitPonteiraFormato') ? $('kitPonteiraFormato').value : 'hexagonal';
+    var tipo = $('kitPonteiraTipo') ? $('kitPonteiraTipo').value : 'traseira';
+    var modelos = lerModelos();
+    var figCfg = lerFiguraConfig();
     var rotuloFormato = formato === 'universal-p' ? 'universal P ajustável ≈7–10,5 mm'
       : formato === 'universal-g' ? 'universal G ajustável ≈10–14 mm'
       : formato === 'triangular' ? 'triangular 3 lados'
@@ -518,20 +880,39 @@
       var cx = $('kitItem-' + it.id);
       return cx && cx.checked;
     }).map(function (it) {
-      if (!it.garra) return it;
-      var ladosF = formato === 'triangular' ? 3 : formato === 'pentagonal' ? 5 : formato === 'hexagonal' ? 6 : 0;
-      var rCavU = formato === 'universal-p' ? 5.6 : formato === 'universal-g' ? 7.4 : 0;
-      var rIntF = rCavU || (ladosF === 3 ? 2 * (medidaMm - 0.4) / 3
-        : Math.max(2.2, (medidaMm - 0.4) / 2) / (ladosF ? Math.cos(Math.PI / ladosF) : 1));
-      var rExt = rIntF + 1.8;
-      return Object.assign({}, it, {
-        medidaMm: medidaMm, acabamento: acabamento, formato: formato,
-        textoX: Math.max(14, rExt + rIntF + 1.6),
-        H: Math.max(20, Math.ceil((rExt * 2 + 1) * 2) / 2),
-        nome: 'Tag de lápis/caneta ' + rotuloFormato +
-          (rCavU ? '' : ' ' + String(medidaMm).replace('.', ',') + ' mm') +
-          (acabamento === 'liso' ? ' lisa' : acabamento === 'desenho' ? ' nome + estrela' : ' nome em relevo')
-      });
+      var clone = Object.assign({}, it);
+      if (MODELOS[it.id]) {
+        clone.modelo = modelos[it.id];
+        if (clone.modelo !== MODELOS[it.id][0].id)
+          clone.nome = it.nome + ' — ' + modeloNome(it.id, clone.modelo).toLowerCase();
+      }
+      if (it.id === 'regua' && clone.modelo === 'olhal') {
+        clone.W = 172;
+        clone.olhal = { cx: 6.5, cy: 15, r: 6.5 };
+      }
+      if (it.ponteira) {
+        clone.medidaMm = medidaMm; clone.formato = formato; clone.tipo = tipo;
+        var par = parametrosPonteira(clone);
+        clone.H = Math.ceil(par.larguraExt * 2) / 2;
+        clone.nome = 'Ponteira de lápis/caneta ' +
+          (tipo === 'protetora' ? 'protetora da ponta' : 'traseira com nome') + ' ' +
+          rotuloFormato +
+          (formato.indexOf('universal') === 0 ? '' :
+            ' ' + String(medidaMm).replace('.', ',') + ' mm') +
+          (clone.modelo && clone.modelo !== 'classica'
+            ? ' — ' + modeloNome(it.id, clone.modelo).toLowerCase() : '');
+        clone.dimensoesTexto = '38 × Ø' +
+          par.larguraExt.toFixed(1).replace('.', ',') + ' mm';
+      }
+      if (figuraAtual && figCfg.aplicar.indexOf(it.id) >= 0) {
+        clone.figura = {
+          mascara: figuraAtual.mascara, cols: figuraAtual.cols,
+          rows: figuraAtual.rows, aspecto: figuraAtual.aspecto,
+          tamanhoMm: figCfg.tamanhoMm, posicao: figCfg.posicao
+        };
+        clone.nome += ' + figura SVG';
+      }
+      return clone;
     });
     return {
       nomes: nomesDaLista($('kitNomes') ? $('kitNomes').value : ''),
@@ -544,19 +925,28 @@
       custoKg: parseFloat(String($('kitCustoKg') ? $('kitCustoKg').value : '').replace(',', '.')) || 0,
       tempoMin: parseFloat(String($('kitTempo') ? $('kitTempo').value : '').replace(',', '.')) || 0,
       maoMin: parseFloat(String($('kitMao') ? $('kitMao').value : '').replace(',', '.')) || 0,
-      itens: itens, medidaMm: medidaMm, acabamento: acabamento, formato: formato
+      itens: itens, medidaMm: medidaMm, formato: formato, tipo: tipo,
+      modelos: modelos, figura: figuraAtual ? {
+        nome: figuraAtual.nome, aplicar: figCfg.aplicar,
+        tamanhoMm: figCfg.tamanhoMm, posicao: figCfg.posicao
+      } : null
     };
   }
 
   function salvarLocal() {
     try {
       var t = lerTela();
+      var figCfg = lerFiguraConfig();
       localStorage.setItem(CHAVE_LOCAL, JSON.stringify({
         nomes: $('kitNomes').value, turma: t.turma,
         corBaseNome: t.corBaseNome, corLetrasNome: t.corLetrasNome,
         corBaseHex: t.corBaseHex, corLetrasHex: t.corLetrasHex,
         material: t.material, custoKg: t.custoKg, tempoMin: t.tempoMin, maoMin: t.maoMin,
-        itens: t.itens.map(function (i) { return i.id; }), medidaMm: t.medidaMm, acabamento: t.acabamento, formato: t.formato
+        itens: t.itens.map(function (i) { return i.id; }),
+        medidaMm: t.medidaMm, formato: t.formato, tipo: t.tipo,
+        modelos: t.modelos,
+        figuraAplicar: figCfg.aplicar, figuraTamanho: figCfg.tamanhoMm,
+        figuraPosicao: figCfg.posicao
       }));
     } catch (e) { /* sem armazenamento: segue sem salvar */ }
   }
@@ -574,11 +964,21 @@
       if ($('kitCustoKg') && d.custoKg) $('kitCustoKg').value = d.custoKg;
       if ($('kitTempo') && d.tempoMin) $('kitTempo').value = d.tempoMin;
       if ($('kitMao') && d.maoMin != null) $('kitMao').value = d.maoMin;
-      if ($('kitTagMedidaMm') && d.medidaMm) $('kitTagMedidaMm').value = d.medidaMm;
-      if ($('kitTagAcabamento') && d.acabamento) $('kitTagAcabamento').value = d.acabamento;
-      if ($('kitTagFormato') && d.formato) $('kitTagFormato').value = d.formato;
+      if ($('kitPonteiraMedidaMm') && d.medidaMm) $('kitPonteiraMedidaMm').value = d.medidaMm;
+      if ($('kitPonteiraFormato') && d.formato) $('kitPonteiraFormato').value = d.formato;
+      if ($('kitPonteiraTipo') && d.tipo) $('kitPonteiraTipo').value = d.tipo;
+      if (d.modelos) Object.keys(MODELOS).forEach(function (itemId) {
+        var el = $('kitModelo-' + itemId);
+        if (el && d.modelos[itemId]) el.value = modeloValido(itemId, d.modelos[itemId]);
+      });
+      if (Array.isArray(d.figuraAplicar)) ITENS.forEach(function (it) {
+        var cx = $('figItem-' + it.id);
+        if (cx) cx.checked = d.figuraAplicar.indexOf(it.id) >= 0;
+      });
+      if ($('figTamanho') && d.figuraTamanho) $('figTamanho').value = d.figuraTamanho;
+      if ($('figPosicao') && d.figuraPosicao) $('figPosicao').value = d.figuraPosicao;
       /* preset acompanha formato+medida salvos (senão a tela mente) */
-      var presetEl = $('kitTagMedidaPreset');
+      var presetEl = $('kitPonteiraMedidaPreset');
       if (presetEl && d.formato) {
         var alvo = d.formato + '|' + d.medidaMm;
         var achou = false;
@@ -586,10 +986,16 @@
           if (presetEl.options[pi].value === alvo) achou = true;
         presetEl.value = achou ? alvo : 'livre';
       }
-      if (Array.isArray(d.itens)) ITENS.forEach(function (it) {
-        var cx = $('kitItem-' + it.id);
-        if (cx) cx.checked = d.itens.indexOf(it.id) >= 0;
-      });
+      if (Array.isArray(d.itens)) {
+        /* migração v1: a antiga tag de lápis virou ponteira */
+        var salvos = d.itens.map(function (id) {
+          return id === 'tag-lapis' ? 'ponteira-lapis' : id;
+        });
+        ITENS.forEach(function (it) {
+          var cx = $('kitItem-' + it.id);
+          if (cx) cx.checked = salvos.indexOf(it.id) >= 0;
+        });
+      }
     } catch (e) { /* ignora */ }
   }
 
@@ -638,8 +1044,9 @@
       ctx.fillStyle = '#374151';
       ctx.font = '600 15px Arial, sans-serif';
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(g.item.nome + ' — ' + g.item.W + ' × ' + g.item.H + ' × ' +
-        (g.item.base + g.item.letra).toFixed(1).replace('.', ',') + ' mm',
+      ctx.fillText(g.item.nome + ' — ' + (g.item.dimensoesTexto ||
+        g.item.W + ' × ' + g.item.H + ' × ' +
+        (g.item.base + g.item.letra).toFixed(1).replace('.', ',') + ' mm'),
         margem, y + g.item.H * esc + 22);
       y += g.item.H * esc + 34;
     });
@@ -670,10 +1077,21 @@
       if (g.fonteMm < 4.5)
         avisos.push(g.item.nome + ': letra com ' + g.fonteMm.toFixed(1).replace('.', ',') + ' mm de altura, pequena para criança ler.');
     });
-    if (t.formato === 'universal-p' || t.formato === 'universal-g')
-      avisos.push('Tag universal ajustável: as 3 lâminas internas compensam formato e diâmetro dentro da faixa, mas retenção real só com teste físico no material do aluno (lápis redondo, hexagonal, triangular e caneta). Um tamanho único de 7 a 14 mm ficaria frouxo no fino ou duro demais no grosso — por isso P e G separados. Imprima em PETG, deitada, pela flexão das lâminas.');
-    if (t.itens.some(function (i) { return i.id === 'tag-lapis'; }))
-      avisos.push('Tag de lápis/caneta de ' + String(t.medidaMm).replace('.', ',') + ' mm: confira a medida do corpo com paquímetro/régua, imprima UMA de teste em PETG e prove na mão (encaixar e tirar várias vezes) antes de vender o lote. Em PLA a garra pode quebrar — isso ainda não foi provado fisicamente.');
+    if (t.itens.some(function (i) { return i.id === 'ponteira-lapis'; }) &&
+        (t.formato === 'universal-p' || t.formato === 'universal-g'))
+      avisos.push('Ponteira universal ajustável: as lâminas internas e as fendas longitudinais compensam formato e diâmetro dentro da faixa, mas retenção real só com teste físico no material do aluno (lápis redondo, hexagonal, triangular e caneta). Um tamanho único de 7 a 14 mm ficaria frouxo no fino ou duro demais no grosso — por isso P e G separados. PETG recomendado pela flexão.');
+    if (t.itens.some(function (i) { return i.id === 'ponteira-lapis'; }))
+      avisos.push('Ponteira ' + (t.tipo === 'protetora' ? 'protetora da ponta' : 'traseira') +
+        ' de ' + String(t.medidaMm).replace('.', ',') + ' mm: cavidade com folga de +0,3 mm no total seguindo o formato, parede de 1,8 mm, comprimento 38 mm. Confira a medida do corpo com paquímetro/régua, imprima UMA de teste em PETG (tubo em pé, extremo fechado na mesa, abertura p/ cima, sem suporte) e prove na mão — encaixar e tirar várias vezes — antes de vender o lote. Retenção ainda não foi provada fisicamente.');
+    if (t.figura) {
+      var reduzida = gerados.some(function (g) {
+        return g.item.figura && g.figuraEfetivaMm > 0 &&
+          g.figuraEfetivaMm < t.figura.tamanhoMm - 0.1;
+      });
+      if (reduzida) avisos.push('Figura SVG "' + t.figura.nome + '" reduzida automaticamente para caber na área do item com margem (tamanho escolhido ' +
+        String(t.figura.tamanhoMm).replace('.', ',') + ' mm). Confira o visor.');
+      avisos.push('Figura SVG "' + t.figura.nome + '" em relevo na cor das letras, na mesma espessura do nome. Figura simples de silhueta imprime bem; detalhe/traço abaixo de 1,5 mm no tamanho escolhido pode sair frágil ou sumir — confira o visor e prove uma peça antes do lote.');
+    }
     if (msg) msg.innerHTML = avisos.length
       ? '<div class="aviso">' + avisos.map(function (a) {
           return a.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -753,15 +1171,17 @@
             nome: 'cor-base-' + slug(t.corBaseNome) + '/' + baseSlug + '_' + it.id + '_base.stl',
             dados: g.stlBase()
           });
-          var temLetras = !(it.garra && it.acabamento === 'liso');
+          var temLetras = true;
           if (temLetras) arquivos.push({
             nome: 'cor-letras-' + slug(t.corLetrasNome) + '/' + baseSlug + '_' + it.id + '_letras.stl',
             dados: g.stlLetras()
           });
-          linhasCsv.push([nome, it.nome, t.corBaseNome, temLetras ? t.corLetrasNome : '-', 1, temLetras ? 1 : 0,
-            it.W + 'x' + it.H + 'x' + (it.base + it.letra).toFixed(1)].join(';'));
-          linhasTxt.push('   - ' + it.nome + ' (' + it.W + 'x' + it.H + ' mm) base ' +
-            t.corBaseNome + (temLetras ? ' + letras ' + t.corLetrasNome : ' (lisa, sem letras)'));
+          linhasCsv.push([nome, it.nome, t.corBaseNome, t.corLetrasNome, 1, 1,
+            it.dimensoesTexto ? it.dimensoesTexto.replace(' × ', 'x').replace(' mm', '')
+              : it.W + 'x' + it.H + 'x' + (it.base + it.letra).toFixed(1)].join(';'));
+          linhasTxt.push('   - ' + it.nome + ' (' +
+            (it.dimensoesTexto || it.W + 'x' + it.H + ' mm') + ') base ' +
+            t.corBaseNome + ' + letras ' + t.corLetrasNome);
         });
         if (btn) btn.textContent = 'Gerando ZIP… ' + (idx + 1) + '/' + t.nomes.length;
       });
@@ -776,8 +1196,15 @@
         '2. Pasta cor-letras-*: imprima as letras na outra cor.\n' +
         '3. Cole as letras sobre a base (cola instantânea), alinhando pelo contorno.\n' +
         '4. Confira aluno por aluno na lista conferencia.txt antes de entregar.\n\n' +
-        'ATENÇÃO tag de lápis: imprima uma de teste em PETG e prove a garra na mão\n' +
-        '(encaixar e tirar várias vezes) antes de produzir o lote. Em PLA pode quebrar.\n') });
+        'PONTEIRA: imprima o tubo em pé, extremo fechado apoiado na mesa (Z=0)\n' +
+        'e abertura para cima — paredes verticais, sem suporte. Ao usar, vire de\n' +
+        'cabeça para baixo e encaixe na extremidade do lápis/caneta. Cole as\n' +
+        'letras na face plana do corpo (gire a peça das letras 90 graus: o nome\n' +
+        'acompanha o comprimento do tubo). Topo decorativo/figura, quando houver,\n' +
+        'vai no mesmo STL das letras, ao lado: cole no extremo fechado, no mesmo\n' +
+        'plano da face do nome. ATENÇÃO: imprima UMA ponteira de teste em PETG e\n' +
+        'prove na mão (encaixar e tirar várias vezes) antes de produzir o lote.\n' +
+        'Figura SVG, quando aplicada, sai em relevo na cor das letras junto do nome.\n') });
       return montarZip(arquivos);
     }).then(function (blob) {
       var a = document.createElement('a');
@@ -841,12 +1268,159 @@
     else reserva();
   }
 
+  /* ---------- figura SVG do usuário (local, sanitizada) ----------
+     Só formas/vetores: script, imagem embutida, link externo e
+     qualquer referência de fora são removidos antes de desenhar.
+     A figura vira silhueta (furos respeitados pelo even-odd do
+     desenho) e depois relevo na cor das letras. */
+  function statusFigura(texto, erro) {
+    var el = $('figStatus');
+    if (el) el.innerHTML = '<div class="' + (erro ? 'erro' : 'ok') + '">' +
+      String(texto).replace(/</g, '&lt;') + '</div>';
+  }
+
+  function processarSvg(arquivo) {
+    if (!arquivo) return;
+    arquivo.text().then(function (texto) {
+      var doc = new DOMParser().parseFromString(texto, 'image/svg+xml');
+      var raiz = doc.documentElement;
+      if (!raiz || raiz.tagName.toLowerCase() !== 'svg' ||
+          doc.querySelector('parsererror'))
+        throw new Error('arquivo não é um SVG válido');
+      var permitidas = ['svg', 'g', 'path', 'rect', 'circle', 'ellipse',
+        'polygon', 'polyline', 'line'];
+      /* Marco, 28/12/2026: SVG só contorno simples — UMA silhueta
+         fechada, sem detalhes internos, sem várias cores, sem foto.
+         Complexo é recusado com aviso, sem gerar peça ruim. */
+      var erroContorno = 'esse SVG não é um contorno simples. Envie um SVG com uma única silhueta fechada, sem detalhes internos e sem várias cores (serve: estrela, coração, bicho ou objeto em silhueta; não serve: desenho com muitos caminhos, detalhe dentro da figura, várias cores ou foto)';
+      var elementos = Array.prototype.slice.call(raiz.querySelectorAll('*'))
+        .filter(function (el) {
+          return ['path', 'rect', 'circle', 'ellipse', 'polygon',
+                  'polyline', 'line'].indexOf(el.tagName.toLowerCase()) >= 0;
+        });
+      if (elementos.length !== 1) throw new Error(erroContorno);
+      var unico = elementos[0];
+      var tagUnico = unico.tagName.toLowerCase();
+      if (tagUnico === 'polyline' || tagUnico === 'line')
+        throw new Error(erroContorno + ' — o contorno precisa ser fechado');
+      if (tagUnico === 'path') {
+        var dAttr = unico.getAttribute('d') || '';
+        var subcaminhos = (dAttr.match(/[Mm]/g) || []).length;
+        var comandos = (dAttr.match(/[MmLlHhVvCcSsQqTtAaZz]/g) || []).length;
+        if (subcaminhos !== 1 || !/[Zz]\s*$/.test(dAttr.trim()) || comandos > 140)
+          throw new Error(erroContorno);
+      }
+      var cores = {};
+      ['fill', 'stroke'].forEach(function (atributo) {
+        var valor = (unico.getAttribute(atributo) || '').trim().toLowerCase();
+        if (valor && valor !== 'none') cores[valor] = true;
+      });
+      if (Object.keys(cores).length > 1) throw new Error(erroContorno);
+      var formas = 0;
+      Array.prototype.slice.call(raiz.querySelectorAll('*')).forEach(function (el) {
+        var tag = el.tagName.toLowerCase();
+        if (permitidas.indexOf(tag) < 0) { el.remove(); return; }
+        if (tag !== 'g' && tag !== 'svg') formas++;
+        Array.prototype.slice.call(el.attributes).forEach(function (at) {
+          var nomeAt = at.name.toLowerCase();
+          if (nomeAt.indexOf('on') === 0 || nomeAt === 'href' ||
+              nomeAt.indexOf('xlink') === 0 || nomeAt === 'style' ||
+              /url\s*\(/i.test(at.value))
+            el.removeAttribute(at.name);
+        });
+        if (tag !== 'g') {
+          var preench = (el.getAttribute('fill') || '').toLowerCase();
+          var traco = (el.getAttribute('stroke') || '').toLowerCase();
+          if (preench !== 'none') el.setAttribute('fill', '#000');
+          if (traco && traco !== 'none') {
+            el.setAttribute('stroke', '#000');
+            if (!el.getAttribute('stroke-width'))
+              el.setAttribute('stroke-width', '2');
+          }
+          if (preench === 'none' && (!traco || traco === 'none'))
+            el.setAttribute('stroke', '#000');
+        }
+      });
+      if (!formas)
+        throw new Error(erroContorno);
+      /* mede a caixa real das formas p/ recortar sem sobra */
+      raiz.setAttribute('width', '400'); raiz.setAttribute('height', '400');
+      raiz.style.position = 'fixed'; raiz.style.left = '-9999px';
+      raiz.style.top = '0'; raiz.style.opacity = '0';
+      document.body.appendChild(raiz);
+      var caixa;
+      try { caixa = raiz.getBBox(); } catch (e) { caixa = null; }
+      document.body.removeChild(raiz);
+      if (!caixa || !(caixa.width > 0) || !(caixa.height > 0))
+        throw new Error('não consegui medir as formas do SVG');
+      var aspecto = caixa.width / caixa.height;
+      var largPx = 480, altPx = Math.max(24, Math.round(480 / aspecto));
+      if (altPx > 480) { altPx = 480; largPx = Math.max(24, Math.round(480 * aspecto)); }
+      raiz.removeAttribute('style');
+      raiz.setAttribute('viewBox',
+        caixa.x + ' ' + caixa.y + ' ' + caixa.width + ' ' + caixa.height);
+      raiz.setAttribute('width', String(largPx));
+      raiz.setAttribute('height', String(altPx));
+      var serial = new XMLSerializer().serializeToString(raiz);
+      var url = URL.createObjectURL(new Blob([serial], { type: 'image/svg+xml' }));
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = novoCanvas(largPx, altPx);
+          var ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, largPx, altPx);
+          var dados = ctx.getImageData(0, 0, largPx, altPx).data;
+          var mascara = new Uint8Array(largPx * altPx);
+          var acesos = 0;
+          for (var k = 0; k < largPx * altPx; k++) {
+            mascara[k] = dados[k * 4 + 3] > 128 ? 1 : 0;
+            if (mascara[k]) acesos++;
+          }
+          if (!acesos) throw new Error('a figura ficou vazia ao converter');
+          figuraAtual = {
+            nome: arquivo.name, mascara: mascara,
+            cols: largPx, rows: altPx, aspecto: aspecto
+          };
+          statusFigura('Figura "' + arquivo.name + '" (contorno simples) aplicada em relevo na cor das letras, silhueta preenchida a partir do contorno. ' +
+            'Ajuste tamanho, posição e onde aplicar; confira no visor. ' +
+            'A figura fica só nesta sessão (não é salva nem enviada).');
+          atualizar();
+        } catch (e) {
+          statusFigura('Não consegui usar essa figura: ' + e.message, true);
+        }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        statusFigura('Não consegui desenhar esse SVG. Tente uma figura simples de silhueta, exportada como vetor.', true);
+      };
+      img.src = url;
+    }).catch(function (e) {
+      statusFigura('Não consegui usar esse arquivo: ' + e.message, true);
+    });
+  }
+
+  function removerFigura() {
+    figuraAtual = null;
+    var entrada = $('figArquivo');
+    if (entrada) entrada.value = '';
+    statusFigura('Figura removida. Voltaram os desenhos/topos padrão dos modelos.');
+    atualizar();
+  }
+
+  function definirModelo(itemId, modelo) {
+    var el = $('kitModelo-' + itemId);
+    if (el) el.value = modeloValido(itemId, modelo);
+    atualizar();
+  }
+
   function ligar() {
     if (!$('kitNomes')) return;
     carregarLocal();
     ['kitNomes', 'kitTurma', 'kitCorBaseNome', 'kitCorLetrasNome', 'kitCorBaseHex',
      'kitCorLetrasHex', 'kitMaterial', 'kitCustoKg', 'kitTempo', 'kitMao', 'kitTipoPreco',
-     'kitTagMedidaMm', 'kitTagAcabamento', 'kitTagFormato']
+     'kitPonteiraMedidaMm', 'kitPonteiraFormato', 'kitPonteiraTipo',
+     'figTamanho', 'figPosicao']
       .forEach(function (id) {
         var el = $(id);
         if (el) el.addEventListener('input', function () {
@@ -861,18 +1435,37 @@
     ITENS.forEach(function (it) {
       var cx = $('kitItem-' + it.id);
       if (cx) cx.addEventListener('change', atualizar);
+      var fig = $('figItem-' + it.id);
+      if (fig) fig.addEventListener('change', atualizar);
     });
-    var preset = $('kitTagMedidaPreset');
+    Object.keys(MODELOS).forEach(function (itemId) {
+      var el = $('kitModelo-' + itemId);
+      if (el) el.addEventListener('change', atualizar);
+    });
+    var preset = $('kitPonteiraMedidaPreset');
     if (preset) preset.addEventListener('change', function () {
       if (preset.value !== 'livre') {
         var partes = preset.value.split('|');
-        if ($('kitTagFormato')) $('kitTagFormato').value = partes[0];
-        if ($('kitTagMedidaMm')) $('kitTagMedidaMm').value = partes[1];
+        if ($('kitPonteiraFormato')) $('kitPonteiraFormato').value = partes[0];
+        if ($('kitPonteiraMedidaMm')) $('kitPonteiraMedidaMm').value = partes[1];
       }
       atualizar();
     });
+    var figArquivo = $('figArquivo');
+    if (figArquivo) figArquivo.addEventListener('change', function () {
+      processarSvg(figArquivo.files && figArquivo.files[0]);
+    });
+    if ($('figRemover')) $('figRemover').addEventListener('click', removerFigura);
+    var figTam = $('figTamanho');
+    if (figTam) figTam.addEventListener('input', function () {
+      var rot = $('figTamanhoValor');
+      if (rot) rot.textContent = String(figTam.value).replace('.', ',') + ' mm';
+    });
     if ($('kitBaixarZip')) $('kitBaixarZip').addEventListener('click', baixarZip);
     if ($('kitCopiarOrcamento')) $('kitCopiarOrcamento').addEventListener('click', copiarOrcamentoKit);
+    var rotTam = $('figTamanhoValor');
+    if (rotTam && $('figTamanho'))
+      rotTam.textContent = String($('figTamanho').value).replace('.', ',') + ' mm';
     atualizar();
   }
 
@@ -884,7 +1477,10 @@
   var api = {
     ITENS: ITENS, precoKit: precoKit, nomesDaLista: nomesDaLista, slug: slug,
     gerarItem: gerarItem, montarZip: montarZip, atualizar: atualizar,
-    lerTela: lerTela, nomeCurto: nomeCurto, brl: brl, textoOrcamento: textoOrcamento
+    lerTela: lerTela, nomeCurto: nomeCurto, brl: brl, textoOrcamento: textoOrcamento,
+    MODELOS: MODELOS, modeloNome: modeloNome, definirModelo: definirModelo,
+    parametrosPonteira: parametrosPonteira,
+    figuraAtual: function () { return figuraAtual; }
   };
   if (typeof window !== 'undefined') window.KitEscolar = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
