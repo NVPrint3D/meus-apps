@@ -9,7 +9,7 @@ sem planos e sem limites.
 Separado do NVPrint3d Comercial: link, chaves locais
 (`nvprint3d_gestao_*`), arquivo no Drive (`nvprint3d-gestao-…`),
 pasta de backup ("NVPrint3D Gestão Backup") e cache
-(`nvprint3d-gestao-v2`) próprios. Um app nunca lê nem sobrescreve
+(`nvprint3d-gestao-v3`) próprios. Um app nunca lê nem sobrescreve
 os dados do outro. Imagem automática por nome desligada (só código
 de barras exato com confirmação).
 

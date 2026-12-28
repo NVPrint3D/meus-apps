@@ -91,12 +91,18 @@
       /* Garra própria dimensionada pela medida do corpo (lápis/caneta):
          furo interno = medida − 0,4 mm (encaixe por pressão, as lâminas
          do C flexionam na abertura), parede de 1,8 mm em volta. */
-      var lados = item.formato === 'pentagonal' ? 5 : item.formato === 'hexagonal' ? 6 : 0;
+      var universal = item.formato === 'universal-p' ? { rCav: 5.6, rLam: 3.9, esp: 1.0 }
+        : item.formato === 'universal-g' ? { rCav: 7.4, rLam: 5.4, esp: 1.1 } : null;
+      var lados = item.formato === 'triangular' ? 3 : item.formato === 'pentagonal' ? 5 : item.formato === 'hexagonal' ? 6 : 0;
       /* Medida = distância entre faces opostas (nos de faces) ou diâmetro
          (redondo). Cavidade 0,4 mm menor p/ pressão, seguindo o polígono:
          círculo forçado em lápis hexagonal trava no vértice e racha. */
       var rFaces = Math.max(2.2, (item.medidaMm - 0.4) / 2);
-      var rInt = lados ? rFaces / Math.cos(Math.PI / lados) : rFaces;
+      /* Triangular: medida é a altura do triângulo (vértice à face oposta),
+         raio interno = altura/3. Pentagonal/hexagonal: entre faces opostas. */
+      var rInt = universal ? universal.rCav
+        : lados === 3 ? 2 * (item.medidaMm - 0.4) / 3
+        : lados ? rFaces / Math.cos(Math.PI / lados) : rFaces;
       var rExt = rInt + 1.8;
       var cx = rExt / RES, cy = (item.H / 2) / RES;
       ctx.beginPath();
@@ -109,7 +115,7 @@
       ctx.beginPath();
       if (lados) {
         for (var v = 0; v < lados; v++) {
-          var ang = (lados === 5 ? -Math.PI / 2 : 0) + v * 2 * Math.PI / lados; /* face plana em cima/embaixo */
+          var ang = (lados === 3 || lados === 5 ? -Math.PI / 2 : 0) + v * 2 * Math.PI / lados; /* face plana em cima/embaixo */
           var px = cx + (rInt / RES) * Math.cos(ang), py = cy + (rInt / RES) * Math.sin(ang);
           if (v === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
@@ -123,6 +129,19 @@
       ctx.arc(cx, cy, (rExt + 1) / RES, Math.PI * 0.82, Math.PI * 1.18);
       ctx.closePath(); ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
+      if (universal) {
+        /* 3 lâminas flexíveis em arco (cima, direita, baixo): abraçam o
+           corpo e flexionam para o espaço atrás delas, compensando
+           formato e diâmetro dentro da faixa. PETG recomendado. */
+        ctx.strokeStyle = '#000';
+        ctx.lineCap = 'round';
+        [-Math.PI / 2, 0, Math.PI / 2].forEach(function (centro) {
+          ctx.beginPath();
+          ctx.lineWidth = universal.esp / RES;
+          ctx.arc(cx, cy, universal.rLam / RES, centro - 0.72, centro + 0.72);
+          ctx.stroke();
+        });
+      }
     } else {
       var x0 = item.olhal ? item.olhal.cx : 0;
       retArredondado(ctx, x0 / RES, 0, (item.W - x0) / RES, item.H / RES,
@@ -163,7 +182,7 @@
         fonteMm = textoNaCaixa(ctx, nomeCurto(nome), { x: 30, y: 4, w: item.W - 33, h: item.H - 8 });
         desenharEstrela(ctx, 25.5, item.H / 2, 3.4);
       } else {
-        fonteMm = textoNaCaixa(ctx, nomeCurto(nome), { x: 14, y: 4, w: item.W - 17, h: item.H - 8 });
+        fonteMm = textoNaCaixa(ctx, nomeCurto(nome), { x: item.textoX || 14, y: 4, w: item.W - (item.textoX || 14) - 3, h: item.H - 8 });
       }
     } else if (item.id === 'regua') {
       /* Escala de 0 a 15 cm a partir de x=5 mm: traço a cada mm,
@@ -488,20 +507,27 @@
       parseFloat(String($('kitTagMedidaMm') ? $('kitTagMedidaMm').value : '7').replace(',', '.')) || 7));
     var acabamento = $('kitTagAcabamento') ? $('kitTagAcabamento').value : 'relevo';
     var formato = $('kitTagFormato') ? $('kitTagFormato').value : 'redondo';
-    var rotuloFormato = formato === 'pentagonal' ? 'pentagonal 5 lados'
+    var rotuloFormato = formato === 'universal-p' ? 'universal P ajustável ≈7–10,5 mm'
+      : formato === 'universal-g' ? 'universal G ajustável ≈10–14 mm'
+      : formato === 'triangular' ? 'triangular 3 lados'
+      : formato === 'pentagonal' ? 'pentagonal 5 lados'
       : formato === 'hexagonal' ? 'hexagonal 6 lados' : 'redondo/liso';
     var itens = ITENS.filter(function (it) {
       var cx = $('kitItem-' + it.id);
       return cx && cx.checked;
     }).map(function (it) {
       if (!it.garra) return it;
-      var ladosF = formato === 'pentagonal' ? 5 : formato === 'hexagonal' ? 6 : 0;
-      var rIntF = Math.max(2.2, (medidaMm - 0.4) / 2) / (ladosF ? Math.cos(Math.PI / ladosF) : 1);
+      var ladosF = formato === 'triangular' ? 3 : formato === 'pentagonal' ? 5 : formato === 'hexagonal' ? 6 : 0;
+      var rCavU = formato === 'universal-p' ? 5.6 : formato === 'universal-g' ? 7.4 : 0;
+      var rIntF = rCavU || (ladosF === 3 ? 2 * (medidaMm - 0.4) / 3
+        : Math.max(2.2, (medidaMm - 0.4) / 2) / (ladosF ? Math.cos(Math.PI / ladosF) : 1));
       var rExt = rIntF + 1.8;
       return Object.assign({}, it, {
         medidaMm: medidaMm, acabamento: acabamento, formato: formato,
+        textoX: Math.max(14, rExt + rIntF + 1.6),
         H: Math.max(20, Math.ceil((rExt * 2 + 1) * 2) / 2),
-        nome: 'Tag de lápis/caneta ' + rotuloFormato + ' ' + String(medidaMm).replace('.', ',') + ' mm' +
+        nome: 'Tag de lápis/caneta ' + rotuloFormato +
+          (rCavU ? '' : ' ' + String(medidaMm).replace('.', ',') + ' mm') +
           (acabamento === 'liso' ? ' lisa' : acabamento === 'desenho' ? ' nome + estrela' : ' nome em relevo')
       });
     });
@@ -626,12 +652,14 @@
     var gerados = t.itens.map(function (it) { return gerarItem(it, primeiro, t.turma); });
     desenharPrevia(t, gerados);
     gerados.forEach(function (g) {
-      if (g.item.id !== 'regua' && g.traco < TRACO_MIN)
+      if (g.item.id !== 'regua' && g.traco > 0 && g.traco < TRACO_MIN)
         avisos.push(g.item.nome + ': traço da letra ≈ ' + g.traco.toFixed(2).replace('.', ',') +
           ' mm para "' + primeiro + '", abaixo dos 1,5 mm — nome longo demais para esse item, pode sair frágil. Encurte (só o primeiro nome) ou tire o item.');
       if (g.fonteMm < 4.5)
         avisos.push(g.item.nome + ': letra com ' + g.fonteMm.toFixed(1).replace('.', ',') + ' mm de altura, pequena para criança ler.');
     });
+    if (t.formato === 'universal-p' || t.formato === 'universal-g')
+      avisos.push('Tag universal ajustável: as 3 lâminas internas compensam formato e diâmetro dentro da faixa, mas retenção real só com teste físico no material do aluno (lápis redondo, hexagonal, triangular e caneta). Um tamanho único de 7 a 14 mm ficaria frouxo no fino ou duro demais no grosso — por isso P e G separados. Imprima em PETG, deitada, pela flexão das lâminas.');
     if (t.itens.some(function (i) { return i.id === 'tag-lapis'; }))
       avisos.push('Tag de lápis/caneta de ' + String(t.medidaMm).replace('.', ',') + ' mm: confira a medida do corpo com paquímetro/régua, imprima UMA de teste em PETG e prove na mão (encaixar e tirar várias vezes) antes de vender o lote. Em PLA a garra pode quebrar — isso ainda não foi provado fisicamente.');
     if (msg) msg.innerHTML = avisos.length
@@ -809,7 +837,11 @@
     });
     var preset = $('kitTagMedidaPreset');
     if (preset) preset.addEventListener('change', function () {
-      if (preset.value !== 'livre' && $('kitTagMedidaMm')) $('kitTagMedidaMm').value = preset.value;
+      if (preset.value !== 'livre') {
+        var partes = preset.value.split('|');
+        if ($('kitTagFormato')) $('kitTagFormato').value = partes[0];
+        if ($('kitTagMedidaMm')) $('kitTagMedidaMm').value = partes[1];
+      }
       atualizar();
     });
     if ($('kitBaixarZip')) $('kitBaixarZip').addEventListener('click', baixarZip);

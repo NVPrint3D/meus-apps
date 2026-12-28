@@ -329,19 +329,30 @@
         <div class="grid2">
           <div><label for="kitTagMedidaPreset">Tag de lápis/caneta — medida do corpo</label>
             <select id="kitTagMedidaPreset">
-              <option value="7">Lápis comum ≈ 7 mm</option>
-              <option value="10">Lápis grosso / jumbo ≈ 10 mm</option>
-              <option value="8.5">Caneta esferográfica comum ≈ 8,5 mm</option>
-              <option value="11">Caneta mais grossa ≈ 11 mm</option>
+              <option value="hexagonal|7.2">Lápis comum hexagonal 7,2 mm (ex.: Faber EcoLápis, Bic Evolution)</option>
+              <option value="redondo|7.2">Lápis redondo/liso 7,2 mm (ex.: Bic Evolution redondo, Faber Presto)</option>
+              <option value="triangular|8">Lápis triangular 8,0 mm (ex.: Faber Colour Grip, Maped Color'Peps)</option>
+              <option value="triangular|10">Lápis jumbo triangular 10,0 mm (ex.: Grip Jumbo)</option>
+              <option value="hexagonal|8.3">Caneta hexagonal 8,3 mm (ex.: Bic Cristal, Compactor 07)</option>
+              <option value="triangular|9">Caneta triangular ≈9,0 mm (ex.: Faber Trilux — medir o seu)</option>
+              <option value="redondo|10.5">Caneta gel redonda 10,5 mm (ex.: Pilot G2)</option>
+              <option value="redondo|8">Hidrocor fina redonda 8,0 mm</option>
+              <option value="redondo|13">Hidrocor jumbo 13,0 mm</option>
+              <option value="redondo|12">Giz de cera jumbo 12,0 mm</option>
+              <option value="universal-p|8.5">Universal P ajustável ≈7–10,5 mm (lápis comum a caneta gel)</option>
+              <option value="universal-g|12">Universal G ajustável ≈10–14 mm (jumbo, hidrocor, giz)</option>
               <option value="livre">Outra medida (digitar ao lado)</option>
             </select></div>
           <div><label for="kitTagMedidaMm">Medida exata do corpo (mm)</label>
-            <input id="kitTagMedidaMm" type="number" min="4" max="16" step="0.1" value="7"></div>
+            <input id="kitTagMedidaMm" type="number" min="4" max="16" step="0.1" value="7.2"></div>
           <div><label for="kitTagFormato">Formato do corpo do lápis/caneta</label>
             <select id="kitTagFormato">
               <option value="redondo">Redondo / liso (cilíndrico)</option>
+              <option value="triangular">Triangular — 3 lados</option>
               <option value="pentagonal">Pentagonal — 5 lados</option>
-              <option value="hexagonal">Hexagonal — 6 lados</option>
+              <option value="hexagonal" selected>Hexagonal — 6 lados</option>
+              <option value="universal-p">Universal P ajustável ≈7–10,5 mm</option>
+              <option value="universal-g">Universal G ajustável ≈10–14 mm</option>
             </select></div>
           <div><label for="kitTagAcabamento">Acabamento da tag</label>
             <select id="kitTagAcabamento">
