@@ -300,91 +300,18 @@
     </div>
 
 
-    <!-- PERSONALIZADOS / KIT ESCOLAR -->
+    <!-- PERSONALIZADOS: app separado (link, sem gerador aqui) -->
     <div id="aba-personalizados" class="painel escondido">
-      <h2>Personalizados — Kit Escolar Volta às Aulas</h2>
-      <p class="sub">Cole a lista de nomes da turma, escolha as cores e os itens: a prévia mostra o primeiro nome, o preço sai na conta padrão e o ZIP vem com os STLs separados por cor (base numa cor, letras em outra, colar depois) e a lista de conferência da turma.</p>
+      <h2>Personalizados — app separado</h2>
+      <p class="sub">Os personalizados saíram da Gestão e viraram app próprio, com visor mockup de como a peça vai ficar impressa. O Kit Escolar Volta às Aulas mora lá agora — aqui na Gestão fica só o atalho.</p>
       <div class="card">
-        <h2>Alunos e cores</h2>
-        <label for="kitNomes">Nomes dos alunos (um por linha)</label>
-        <textarea id="kitNomes" rows="6" placeholder="Ana Flávia Souza&#10;José Miguel&#10;Maria Clara"></textarea>
-        <div class="grid2">
-          <div><label for="kitTurma">Turma / série (opcional, vai na tag de mochila)</label><input id="kitTurma" placeholder="Ex.: 3º ano B"></div>
-          <div><label for="kitMaterial">Material</label>
-            <select id="kitMaterial"><option>PLA</option><option>PETG</option></select></div>
-          <div><label for="kitCorBaseNome">Cor da base</label>
-            <span class="linha" style="gap:6px"><input id="kitCorBaseNome" value="azul" style="flex:1"><input id="kitCorBaseHex" type="color" value="#2563eb" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
-          <div><label for="kitCorLetrasNome">Cor das letras</label>
-            <span class="linha" style="gap:6px"><input id="kitCorLetrasNome" value="branco" style="flex:1"><input id="kitCorLetrasHex" type="color" value="#ffffff" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
-        </div>
-        <h3 style="margin-top:14px">Itens do kit</h3>
-        <div class="grid2">
-          <label><input type="checkbox" id="kitItem-tag-mochila" checked> Tag de mochila (88 × 34 mm, olhal)</label>
-          <label><input type="checkbox" id="kitItem-chaveiro" checked> Chaveiro com nome (78 × 20 mm, olhal; primeiro nome + inicial)</label>
-          <label><input type="checkbox" id="kitItem-tag-lapis" checked> Tag de lápis/caneta com garra (primeiro nome + inicial) — testar em PETG</label>
-          <label><input type="checkbox" id="kitItem-regua" checked> Régua 15 cm com nome (160 × 30 mm)</label>
-          <label><input type="checkbox" id="kitItem-marcador-livro" checked> Marcador de livro (140 × 34 mm, olhal)</label>
-          <label><input type="checkbox" id="kitItem-plaquinha-estojo" checked> Plaquinha de estojo (84 × 26 mm)</label>
-        </div>
-        <div class="grid2">
-          <div><label for="kitTagMedidaPreset">Tag de lápis/caneta — medida do corpo</label>
-            <select id="kitTagMedidaPreset">
-              <option value="hexagonal|7.2">Lápis comum hexagonal 7,2 mm (ex.: Faber EcoLápis, Bic Evolution)</option>
-              <option value="redondo|7.2">Lápis redondo/liso 7,2 mm (ex.: Bic Evolution redondo, Faber Presto)</option>
-              <option value="triangular|8">Lápis triangular 8,0 mm (ex.: Faber Colour Grip, Maped Color'Peps)</option>
-              <option value="triangular|10">Lápis jumbo triangular 10,0 mm (ex.: Grip Jumbo)</option>
-              <option value="hexagonal|8.3">Caneta hexagonal 8,3 mm (ex.: Bic Cristal, Compactor 07)</option>
-              <option value="triangular|9">Caneta triangular ≈9,0 mm (ex.: Faber Trilux — medir o seu)</option>
-              <option value="redondo|10.5">Caneta gel redonda 10,5 mm (ex.: Pilot G2)</option>
-              <option value="redondo|8">Hidrocor fina redonda 8,0 mm</option>
-              <option value="redondo|13">Hidrocor jumbo 13,0 mm</option>
-              <option value="redondo|12">Giz de cera jumbo 12,0 mm</option>
-              <option value="universal-p|8.5">Universal P ajustável ≈7–10,5 mm (lápis comum a caneta gel)</option>
-              <option value="universal-g|12">Universal G ajustável ≈10–14 mm (jumbo, hidrocor, giz)</option>
-              <option value="livre">Outra medida (digitar ao lado)</option>
-            </select></div>
-          <div><label for="kitTagMedidaMm">Medida exata do corpo (mm)</label>
-            <input id="kitTagMedidaMm" type="number" min="4" max="16" step="0.1" value="7.2"></div>
-          <div><label for="kitTagFormato">Formato do corpo do lápis/caneta</label>
-            <select id="kitTagFormato">
-              <option value="redondo">Redondo / liso (cilíndrico)</option>
-              <option value="triangular">Triangular — 3 lados</option>
-              <option value="pentagonal">Pentagonal — 5 lados</option>
-              <option value="hexagonal" selected>Hexagonal — 6 lados</option>
-              <option value="universal-p">Universal P ajustável ≈7–10,5 mm</option>
-              <option value="universal-g">Universal G ajustável ≈10–14 mm</option>
-            </select></div>
-          <div><label for="kitTagAcabamento">Acabamento da tag</label>
-            <select id="kitTagAcabamento">
-              <option value="relevo">Nome em relevo</option>
-              <option value="liso">Liso (sem nome, só a cor)</option>
-              <option value="desenho">Nome + estrela</option>
-            </select></div>
-        </div>
-        <div id="kitMsg" style="margin-top:10px"></div>
-        <canvas id="kitPrevia" width="920" height="200" style="width:100%;height:auto;border:1px solid var(--borda);border-radius:10px;background:#f3f4f6"></canvas>
-        <div id="kitResumo" style="margin-top:10px"></div>
-      </div>
-      <div class="card">
-        <h2>Preço do kit</h2>
-        <div class="grid2">
-          <div><label for="kitCustoKg">Filamento (R$/kg)</label><input id="kitCustoKg" type="number" min="0" step="1" value="100"></div>
-          <div><label for="kitTempo">Tempo de impressão por kit (min, estimativa editável)</label><input id="kitTempo" type="number" min="0" step="1" value="45"></div>
-          <div><label for="kitMao">Mão de obra por kit (min: colar, conferir, embalar)</label><input id="kitMao" type="number" min="0" step="1" value="6"></div>
-          <div><label for="kitTipoPreco">Preço usado no orçamento e no WhatsApp</label>
-            <select id="kitTipoPreco"><option value="feira">Feira ×2,0</option><option value="atacado">Atacado ×1,7</option><option value="encomenda">Encomenda ×2,4</option></select></div>
-        </div>
-        <div id="kitPreco" style="margin-top:10px"></div>
-        <div class="grid2">
-          <div><label for="kitClienteNome">Cliente do orçamento (opcional)</label><input id="kitClienteNome" placeholder="Ex.: Escola / mãe do aluno"></div>
-          <div><label for="kitClienteTelefone">Telefone / WhatsApp (opcional)</label><input id="kitClienteTelefone" placeholder="(62) 99999-9999" inputmode="tel"></div>
-        </div>
+        <h2>NVPrint3d Personalizados</h2>
+        <p class="sub">Kit Escolar com nome (tag de mochila, chaveiro, tag de lápis/caneta, régua 15 cm, marcador de livro, plaquinha de estojo), visor mockup com PNG para o cliente aprovar, ZIP de STLs por cor e preço na conta padrão. Sem login, dados só no aparelho. Próximos na fila: QR útil, aniversário com topo de bolo, casa e quarto, empresa e evento.</p>
         <div class="linha">
-          <button class="btn" id="kitBaixarZip">Baixar ZIP com os STLs</button>
-          <button class="btn teal" id="kitCriarOrcamento">Criar orçamento do kit</button>
-          <a class="btn sec" id="kitWhatsApp" href="#" target="_blank" rel="noopener">Texto pronto no WhatsApp</a>
+          <a class="btn" href="https://nvprint3d.github.io/meus-apps/personalizados/" target="_blank" rel="noopener">Abrir o app Personalizados</a>
+          <a class="btn sec" href="https://nvprint3d.github.io/meus-apps/personalizados/manual.html" target="_blank" rel="noopener">Manual dos Personalizados</a>
         </div>
-        <p class="sub" style="margin-top:10px">O WhatsApp só abre com o texto pronto ao tocar no botão — nada é enviado sozinho. Próximos personalizados na fila: QR útil (Pix/Instagram, tag de pet) e aniversário com topo de bolo.</p>
+        <p class="sub" style="margin-top:10px">Link direto: https://nvprint3d.github.io/meus-apps/personalizados/</p>
       </div>
     </div>
 
@@ -822,6 +749,5 @@
 <footer>NVPrint3d Gestão — versão independente (PWA). Seus dados ficam no seu aparelho e, se conectar, no seu Google Drive. <a href="manual.html">Manual de uso</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a></footer>
 <script src="drive-sync.js"></script>
 <script src="app.js"></script>
-<script src="kit-escolar.js"></script>
 </body>
 </html>

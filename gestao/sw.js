@@ -1,14 +1,14 @@
 /* Service worker: app abre offline e atualiza sozinho ao sair/entrar.
    Versão nova assume na hora (skipWaiting + clients.claim); a página
    recarrega uma vez ao trocar de controlador (ver app.js). */
-const CACHE = 'nvprint3d-gestao-v3';
-const ARQUIVOS = ['./', './index.html', './styles.css', './app.js', './kit-escolar.js', './drive-sync.js', './manifest.json', './icon.svg', './sobre.html', './privacidade.html', './termos.html', './manual.html'];
+const CACHE = 'nvprint3d-gestao-v4';
+const ARQUIVOS = ['./', './index.html', './styles.css', './app.js', './drive-sync.js', './manifest.json', './icon.svg', './sobre.html', './privacidade.html', './termos.html', './manual.html'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE && k.indexOf('nvprint3d-gestao-') === 0).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
