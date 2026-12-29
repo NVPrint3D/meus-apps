@@ -364,6 +364,21 @@
     if (idx < 3) return { x: 4 + idx * 40, y: 2 };
     return { x: 4 + (idx - 3) * 40, y: 54 };
   }
+  /* Identificador: furo circular precisa passar os CANTOS do corpo
+     (hexagonal 7,2 entre faces = Ø8,31 nos cantos). Disco cresce com
+     o furo (parede >=2,2) e ponte liga disco ao nome (nome curto). */
+  function geoIdentificador(item) {
+    var lados = item.formato === 'triangular' ? 3
+      : item.formato === 'pentagonal' ? 5
+      : item.formato === 'hexagonal' ? 6 : 0;
+    var med = item.medidaMm || 7.2;
+    var diam = (lados ? med / Math.cos(Math.PI / lados) : med) + 0.3;
+    var raioFuro = diam / 2;
+    var raioDisco = Math.max(7.5, raioFuro + 2.2);
+    var cx = raioDisco + 0.5;
+    return { diam: diam, raioFuro: raioFuro, raioDisco: raioDisco, cx: cx,
+      textoX: cx + raioDisco - 1 };
+  }
   function mascaraBase(item, nome) {
     var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
     var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
@@ -398,18 +413,21 @@
       var primeiroNome = (nome || 'Ana').trim().split(/\s+/)[0].toUpperCase();
       /* nome deslocado à direita: à esquerda fica o furo do lápis
          (referência 7,8 mm; nosso = medida do corpo +0,3 de folga) */
+      var geoId = geoIdentificador(item);
       var tmId = mascaraDeTexto(primeiroNome, item.W, item.H, item.fonteId || 'forte',
-        { x: 15, y: 5, w: item.W - 20, h: 20 });
+        { x: geoId.textoX, y: 5, w: item.W - geoId.textoX - 5, h: 20 });
       var baseId = dilatarMascara(tmId.mascara, cols, rows, 2.6);
-      /* disco de apoio do furo, fundido ao contorno das letras */
+      /* disco de apoio + ponte até o nome: peça única mesmo nome curto */
       for (var jy0 = 0; jy0 < rows; jy0++) for (var ix0 = 0; ix0 < cols; ix0++) {
-        var ddx0 = ix0 * RES + RES / 2 - 8, ddy0 = jy0 * RES + RES / 2 - item.H / 2;
-        if (ddx0 * ddx0 + ddy0 * ddy0 < 7.5 * 7.5) baseId[jy0 * cols + ix0] = 1;
+        var px0 = ix0 * RES + RES / 2, py0 = jy0 * RES + RES / 2;
+        var ddx0 = px0 - geoId.cx, ddy0 = py0 - item.H / 2;
+        if (ddx0 * ddx0 + ddy0 * ddy0 < geoId.raioDisco * geoId.raioDisco) baseId[jy0 * cols + ix0] = 1;
+        if (px0 >= geoId.cx && px0 <= item.W - 4 &&
+            py0 >= item.H / 2 - 3 && py0 <= item.H / 2 + 3) baseId[jy0 * cols + ix0] = 1;
       }
-      var raioFuroId = ((item.medidaMm || 7.2) + 0.3) / 2;
       for (var jy = 0; jy < rows; jy++) for (var ix = 0; ix < cols; ix++) {
-        var ddx = ix * RES + RES / 2 - 8, ddy = jy * RES + RES / 2 - item.H / 2;
-        if (ddx * ddx + ddy * ddy < raioFuroId * raioFuroId) baseId[jy * cols + ix] = 0;
+        var ddx = ix * RES + RES / 2 - geoId.cx, ddy = jy * RES + RES / 2 - item.H / 2;
+        if (ddx * ddx + ddy * ddy < geoId.raioFuro * geoId.raioFuro) baseId[jy * cols + ix] = 0;
       }
       return baseId;
     }
@@ -656,7 +674,8 @@
     } else if (item.id === 'identificador-vazado') {
       var primeiroId = (nome || 'Ana').trim().split(/\s+/)[0].toUpperCase();
       /* mesma caixa da base: letra não tampa o furo do lápis */
-      fonteMm = textoNaCaixa(ctx, primeiroId, { x: 15, y: 5, w: item.W - 20, h: 20 });
+      var geoIdL = geoIdentificador(item);
+      fonteMm = textoNaCaixa(ctx, primeiroId, { x: geoIdL.textoX, y: 5, w: item.W - geoIdL.textoX - 5, h: 20 });
     } else { /* plaquinha-estojo: nome em duas linhas p/ letra grossa */
       var partes = nome.trim().split(/\s+/);
       var largNomeE = item.W - 10 - (item.figura ? 25 : 0);
@@ -1932,7 +1951,7 @@
     var inicial = ($('kitInicial') ? $('kitInicial').value : '').trim().charAt(0).toUpperCase();
     var escola = ($('kitEscola') ? $('kitEscola').value : '').trim();
     var materias = nomesDaLista($('kitMaterias') ? $('kitMaterias').value : '')
-      .slice(0, 12);
+      .slice(0, 9);
     if (!materias.length) materias = ['Português', 'Matemática', 'Ciências',
       'História', 'Geografia', 'Inglês', 'Artes', 'Educação Física', 'Ensino Religioso'];
     var nfc = $('kitNfc') ? $('kitNfc').checked : false;
@@ -1959,7 +1978,7 @@
       clone.tema = tema; clone.escola = escola; clone.materias = materias; clone.inicial = inicial;
       clone.nfc = nfc; clone.textoRegua = textoRegua;
       if (it.id === 'marcadores-materias') { clone.W = 248; clone.H = 104; }
-      if (it.id === 'identificador-vazado') clone.medidaMm = medidaMm;
+      if (it.id === 'identificador-vazado') { clone.medidaMm = medidaMm; clone.formato = formato; }
       if (it.id === 'regua' || it.id === 'regua-janela') {
         clone.W = reguaComp * 10 + 20;
         clone.H = 38;
@@ -2203,6 +2222,10 @@
       return;
     }
     if (!t.itens.length) avisos.push('Nenhum item ligado: marque pelo menos um item do kit.');
+    if (t.reguaComp >= 20 && t.itens.some(function (i) { return i.id === 'clipes-tematicos'; }))
+      avisos.push('Régua de 20 cm na mesa completa sobrepõe os clipes: use régua 15 cm na mesa completa ou desligue os clipes / baixe 1 item por mesa.');
+    if (t.nomes.some(function (n) { return n.length > 14; }))
+      avisos.push('Nome com mais de 14 caracteres: a mesa completa pode estourar/sobrepor e a letra encolhe. Confira a prévia; se estourar, use só o primeiro nome ou baixe 1 item por mesa.');
     if (!t.letraAuto && t.letraTamanhoPct > 100)
       avisos.push('Tamanho da letra em ' + t.letraTamanhoPct + '%: o automático já é o maior que cabe na peça, então a letra fica no tamanho automático (não estoura). P/ letra maior, só peça maior ou nome mais curto.');
     var primeiro = t.nomes[0];
