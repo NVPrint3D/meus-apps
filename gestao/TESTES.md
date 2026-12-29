@@ -18,13 +18,16 @@ lote simulado de 30, STLs conferidos por verificador independente
 conta de preço conferida à mão, orçamento criado local com total
 certo, estado vazio, reload e capturas celular/PC. Evidências em
 ~/workspace/nvprint3d/app-gestao-evidencias-2026-12-28/kit-escolar/.
-Pendente físico: garra da tag de lápis em PETG e um kit completo
-impresso antes de vender lote.
+Pendente físico: ponteira de lápis/caneta em PETG e um kit completo
+impresso antes de vender lote (ponteira no app Personalizados v2
+desde 28/12/2026,
+com modelos alternativos de régua/ponteira e figura SVG de contorno
+simples; card e manual da Gestão atualizados na v5).
 
 Personalizados separado (28/12/2026): gerador do Kit Escolar removido
 da Gestão e publicado como app próprio com visor mockup
 (https://nvprint3d.github.io/meus-apps/personalizados/, testes em
 ~/workspace/nvprint3d/app-personalizados-evidencias-2026-12-28/).
 Na Gestão, aba Personalizados virou link; orçamento, filamento e
-financeiro conferidos sem regressão após a remoção; cache v4 só apaga
+financeiro conferidos sem regressão após a remoção; cache v5 só apaga
 cache da própria Gestão (não o dos Personalizados, mesma origem).
