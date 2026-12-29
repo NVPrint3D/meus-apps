@@ -768,9 +768,9 @@
       figuraEfetivaMm: let_.figuraEfetivaMm || 0,
       figuraEfetivaMm: topo && item.figura ? 18 : 0,
       par: par,
-      stlBase: function () { return stlBinario(corpo.tris); },
-      stlLetras: function () {
-        /* letras (1,0 mm) + topo (2,4 mm) lado a lado no mesmo STL */
+      trisBase: function () { return corpo.tris; },
+      trisLetras: function () {
+        /* letras + topo (2,4 mm) lado a lado, deitados p/ colar */
         var largTotal = topo ? 62 : item.W;
         var altTotal = Math.max(item.H, topo ? 20 : item.H);
         var cCols = Math.round(largTotal / RES), cRows = Math.round(altTotal / RES);
@@ -785,8 +785,10 @@
             if (topo.mascara[j2 * topo.cols + i2])
               h[(j2 + dyTopo) * cCols + i2 + dxTopo] = 2.4;
         }
-        return stlBinario(malha(h, cCols, cRows));
-      }
+        return malha(h, cCols, cRows);
+      },
+      stlBase: function () { return stlBinario(this.trisBase()); },
+      stlLetras: function () { return stlBinario(this.trisLetras()); }
     };
   }
 
@@ -818,8 +820,10 @@
       escalaM: escalaM,
       fonteMm: let_.fonteMm, volumeMm3: volumeMm3,
       traco: estimarTraco(letrasM, cols, rows),
-      stlBase: function () { return stlBinario(malha(hBase, cols, rows)); },
-      stlLetras: function () { return stlBinario(malha(hLetras, cols, rows)); }
+      trisBase: function () { return malha(hBase, cols, rows); },
+      trisLetras: function () { return malha(hLetras, cols, rows); },
+      stlBase: function () { return stlBinario(this.trisBase()); },
+      stlLetras: function () { return stlBinario(this.trisLetras()); }
     };
   }
 
@@ -891,6 +895,349 @@
       fim.setUint32(16, desloc, true);
       return new Blob(partes.concat(central, [new Uint8Array(fim.buffer)]), { type: 'application/zip' });
     });
+  }
+
+  /* ---------- projeto 3MF: 1 item por mesa, 2 cores (AMS/BMCU) ----------
+     Marco, 28/12/2026 23:00: "criar um projeto só com cada item em uma
+     mesa" + "pode ser para ams ou bmcu, devo imprimir em 2 cores".
+     Formato conferido em projeto real multi-mesa Bambu/Orca: objetos em
+     3D/Objects/object_N.model, componentes e build em 3D/3dmodel.model,
+     Metadata/model_settings.config com object/extruder e <plate> por
+     mesa (plater_name + model_instance), mesas numa grade de 3 colunas
+     com passo = mesa × 1,2 (256 → 307,2 mm), linhas p/ Y negativo.
+     Itens planos: letras MONTADAS sobre a base (Z = topo da base) —
+     no ZIP por cor elas saem em Z=0 p/ mesa separada e, abertas junto
+     da base, o nome fica enterrado dentro dela (foi o que o Marco viu).
+     Ponteira: tubo em pé + letras/topo deitados ao lado, mesma mesa. */
+  function escXml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function uuid3mf(n, tag) {
+    var h = ('00000000' + n.toString(16)).slice(-8);
+    return h + '-' + tag + '-4c4c-8c4c-4e565052494e';
+  }
+  function limitesTris(tris) {
+    var min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (var i = 0; i < tris.length; i++) {
+      var a = i % 3;
+      if (tris[i] < min[a]) min[a] = tris[i];
+      if (tris[i] > max[a]) max[a] = tris[i];
+    }
+    return { min: min, max: max };
+  }
+  function modeloObjeto3mf(id, tris, pintarAPartirDe) {
+    var mapa = new Map(), verts = [], faces = [];
+    function fmt(n) {
+      var v = n.toFixed(6);
+      return v.charAt(0) === '-' && parseFloat(v) === 0 ? v.slice(1) : v;
+    }
+    function vid(x, y, z) {
+      var fx = fmt(x), fy = fmt(y), fz = fmt(z);
+      var k = fx + ',' + fy + ',' + fz;
+      var v = mapa.get(k);
+      if (v === undefined) {
+        v = verts.length; mapa.set(k, v);
+        verts.push('<vertex x="' + fx + '" y="' + fy + '" z="' + fz + '"/>');
+      }
+      return v;
+    }
+    for (var t = 0; t < tris.length; t += 9) {
+      /* paint_color="8" = filamento 2 (codificacao Bambu/Orca) */
+      var pintura = pintarAPartirDe != null && t / 9 >= pintarAPartirDe
+        ? ' paint_color="8"' : '';
+      faces.push('<triangle v1="' + vid(tris[t], tris[t + 1], tris[t + 2]) +
+        '" v2="' + vid(tris[t + 3], tris[t + 4], tris[t + 5]) +
+        '" v3="' + vid(tris[t + 6], tris[t + 7], tris[t + 8]) + '"' + pintura + '/>');
+    }
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<model unit="millimeter" xml:lang="pt-BR" ' +
+      'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" ' +
+      'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" ' +
+      'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" ' +
+      'requiredextensions="p">\n <metadata name="BambuStudio:3mfVersion">1</metadata>\n' +
+      ' <resources>\n  <object id="' + id + '" p:UUID="' + uuid3mf(id, '81cb') +
+      '" type="model">\n   <mesh>\n    <vertices>\n' + verts.join('\n') +
+      '\n    </vertices>\n    <triangles>\n' + faces.join('\n') +
+      '\n    </triangles>\n   </mesh>\n  </object>\n </resources>\n' +
+      ' <build p:UUID="' + uuid3mf(id, 'b1ec') + '"/>\n</model>\n';
+  }
+  /* mesas: [{nome, objetos:[{nome, extruder, tris, dx, dy, dz}]}]
+     dx/dy/dz já incluem a origem da mesa na grade. */
+  function montarProjeto3mf(mesas, t) {
+    var cod = new TextEncoder();
+    /* 1 objeto montado por item, 2 partes: base filamento 1, letras
+       filamento 2 — mesma estrutura dos projetos multipartes do
+       MakerWorld (cacto/Jessie). Letras planas embutidas 0,2 mm na
+       base, nome visível acima dela. */
+    var arquivos = [], partes = [];
+    mesas.forEach(function (mesa, i) {
+      mesa.id = 500 + i; mesa.identify = 100 + i;
+      mesa.partes.forEach(function (parte) {
+        parte.partId = partes.length + 1;
+        parte.faces = parte.tris.length / 9;
+        partes.push(parte);
+        arquivos.push({
+          nome: '3D/Objects/object_' + parte.partId + '.model',
+          dados: cod.encode(modeloObjeto3mf(parte.partId, parte.tris))
+        });
+      });
+    });
+    var relsObjetos = partes.map(function (ob, i) {
+      return ' <Relationship Target="/3D/Objects/object_' + ob.partId +
+        '.model" Id="rel-' + (i + 1) +
+        '" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>';
+    }).join('\n');
+    var componentes = mesas.map(function (mesa) {
+      var comps = mesa.partes.map(function (parte) {
+        return '    <component p:path="/3D/Objects/object_' + parte.partId +
+          '.model" objectid="' + parte.partId + '" p:UUID="' +
+          uuid3mf(parte.partId, 'b206') +
+          '" transform="1 0 0 0 1 0 0 0 1 ' + parte.dx.toFixed(4) + ' ' +
+          parte.dy.toFixed(4) + ' ' + parte.dz.toFixed(4) + '"/>';
+      }).join('\n');
+      return '  <object id="' + mesa.id + '" p:UUID="' + uuid3mf(mesa.id, '61cb') +
+        '" type="model">\n   <components>\n' + comps +
+        '\n   </components>\n  </object>';
+    }).join('\n');
+    var build = mesas.map(function (mesa) {
+      return '  <item objectid="' + mesa.id + '" p:UUID="' + uuid3mf(mesa.id, 'b1ec') +
+        '" transform="1 0 0 0 1 0 0 0 1 ' + mesa.dx.toFixed(4) + ' ' +
+        mesa.dy.toFixed(4) + ' 0" printable="1"/>';
+    }).join('\n');
+    var modelo = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" ' +
+      'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" ' +
+      'unit="millimeter" xml:lang="pt-BR" requiredextensions="p" ' +
+      'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">\n' +
+      ' <metadata name="Application">NVPrint3d Personalizados</metadata>\n' +
+      ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n' +
+      ' <metadata name="Title">Kit Escolar NVPrint3d' +
+      (t.turma ? ' — turma ' + escXml(t.turma) : '') + '</metadata>\n' +
+      ' <resources>\n' + componentes + '\n </resources>\n' +
+      ' <build p:UUID="' + uuid3mf(9999, '22b5') + '">\n' + build +
+      '\n </build>\n</model>\n';
+    var cfgObjetos = mesas.map(function (mesa) {
+      var facesTotal = mesa.partes.reduce(function (a, parte) {
+        return a + parte.faces;
+      }, 0);
+      var cfgPartes = mesa.partes.map(function (parte, pi) {
+        return '    <part id="' + parte.partId + '" subtype="normal_part" uuid="' +
+          uuid3mf(parte.partId, '3813') + '">\n' +
+          '      <metadata key="name" value="' + escXml(parte.nome) + '"/>\n' +
+          '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n' +
+          '      <metadata key="source_object_id" value="0"/>\n' +
+          '      <metadata key="source_volume_id" value="' + pi + '"/>\n' +
+          '      <metadata key="source_offset_x" value="0"/>\n' +
+          '      <metadata key="source_offset_y" value="0"/>\n' +
+          '      <metadata key="source_offset_z" value="0"/>\n' +
+          (pi === 1 ? '      <metadata key="extruder" value="2"/>\n' : '') +
+          '      <mesh_stat face_count="' + parte.faces +
+          '" edges_fixed="0" degenerate_facets="0" facets_removed="0" ' +
+          'facets_reversed="0" backwards_edges="0"/>\n    </part>';
+      }).join('\n');
+      return '  <object id="' + mesa.id + '">\n' +
+        '    <metadata key="name" value="' + escXml(mesa.nome) + '"/>\n' +
+        '    <metadata key="extruder" value="1"/>\n' +
+        '    <metadata face_count="' + facesTotal + '"/>\n' +
+        cfgPartes + '\n  </object>';
+    }).join('\n');
+    var cfgMesas = mesas.map(function (mesa, i) {
+      var inst = '    <model_instance>\n' +
+        '      <metadata key="object_id" value="' + mesa.id + '"/>\n' +
+        '      <metadata key="instance_id" value="0"/>\n' +
+        '      <metadata key="identify_id" value="' + mesa.identify + '"/>\n' +
+        '    </model_instance>';
+      return '  <plate>\n' +
+        '    <metadata key="plater_id" value="' + (i + 1) + '"/>\n' +
+        '    <metadata key="plater_name" value="' + escXml(mesa.nome) + '"/>\n' +
+        '    <metadata key="locked" value="false"/>\n' +
+        '    <metadata key="filament_map_mode" value="Auto For Flush"/>\n' +
+        '    <metadata key="filament_maps" value="1 1"/>\n' +
+        '    <metadata key="filament_volume_maps" value="0 0"/>\n' +
+        inst + '\n  </plate>';
+    }).join('\n');
+    var assemble = mesas.map(function (mesa) {
+      var vols = mesa.partes.map(function (parte, pi) {
+        return '   <assemble_item object_id="' + mesa.id +
+          '" volume_id="' + pi + '" transform="1 0 0 0 1 0 0 0 1 ' +
+          (mesa.dx + parte.dx).toFixed(4) + ' ' +
+          (mesa.dy + parte.dy).toFixed(4) + ' ' + parte.dz.toFixed(4) + '"/>';
+      }).join('\n');
+      return '   <assemble_item object_id="' + mesa.id +
+        '" instance_id="0" transform="1 0 0 0 1 0 0 0 1 0 0 0" offset="0 0 0"/>\n' + vols;
+    }).join('\n');
+    var modelSettings = '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n' +
+      cfgObjetos + '\n' + cfgMesas + '\n  <assemble>\n' + assemble +
+      '\n  </assemble>\n</config>\n';
+    /* Perfil de referência do Marco (camada 0,20, 3 paredes, 5% giroide,
+       PEI texturizada; PLA 65 °C). Só chaves genéricas de processo —
+       conferir impressora/perfil ao abrir no Orca antes de fatiar. */
+    var petg = t.material === 'PETG';
+    var projeto = {
+      name: 'project_settings',
+      printer_model: 'Bambu Lab A1',
+      printer_settings_id: 'Bambu Lab A1 0.4 nozzle',
+      printer_variant: '0.4',
+      nozzle_diameter: ['0.4'],
+      printable_area: ['0x0', '256x0', '256x256', '0x256'],
+      printable_height: '256',
+      curr_bed_type: 'Textured PEI Plate',
+      print_settings_id: '0.20mm Standard @BBL A1',
+      layer_height: '0.2',
+      initial_layer_print_height: '0.2',
+      wall_loops: '3',
+      sparse_infill_density: '5%',
+      sparse_infill_pattern: 'gyroid',
+      enable_support: '0',
+      enable_prime_tower: '1',
+      prime_tower_width: '35',
+      wipe_tower_x: ['15'],
+      wipe_tower_y: ['200'],
+      single_extruder_multi_material: '1',
+      filament_map_mode: 'Auto For Flush',
+      filament_colour: [t.corBaseHex, t.corLetrasHex],
+      filament_type: [t.material, t.material],
+      filament_settings_id: [
+        'Generic ' + t.material + ' @BBL A1',
+        'Generic ' + t.material + ' @BBL A1'
+      ],
+      filament_diameter: ['1.75', '1.75'],
+      nozzle_temperature: petg ? ['255', '255'] : ['220', '220'],
+      nozzle_temperature_initial_layer: petg ? ['255', '255'] : ['220', '220'],
+      textured_plate_temp: petg ? ['80', '80'] : ['65', '65'],
+      textured_plate_temp_initial_layer: petg ? ['80', '80'] : ['65', '65'],
+      hot_plate_temp: petg ? ['80', '80'] : ['65', '65'],
+      hot_plate_temp_initial_layer: petg ? ['80', '80'] : ['65', '65']
+    };
+    var seq = {};
+    mesas.forEach(function (mesa, i) {
+      seq['plate_' + (i + 1)] = { nozzle_sequence: [], optimal_assignment: [], sequence: [] };
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      mesa.partes.forEach(function (parte) {
+        var lim = limitesTris(parte.tris);
+        minX = Math.min(minX, lim.min[0] + mesa.dx + parte.dx);
+        minY = Math.min(minY, lim.min[1] + mesa.dy + parte.dy);
+        maxX = Math.max(maxX, lim.max[0] + mesa.dx + parte.dx);
+        maxY = Math.max(maxY, lim.max[1] + mesa.dy + parte.dy);
+      });
+      var objsJson = [{
+        area: (maxX - minX) * (maxY - minY), bbox: [minX, minY, maxX, maxY],
+        id: mesa.identify, layer_height: 0.2, name: mesa.nome
+      }];
+      arquivos.push({
+        nome: 'Metadata/plate_' + (i + 1) + '.json',
+        dados: cod.encode(JSON.stringify({
+          bbox_all: [minX, minY, maxX, maxY], bbox_objects: objsJson,
+          bed_type: 'textured_plate',
+          filament_colors: [t.corBaseHex, t.corLetrasHex], filament_ids: [],
+          first_extruder: 0, first_layer_time: 0, is_seq_print: false,
+          nozzle_diameter: 0.4, version: 2
+        }))
+      });
+    });
+    var cut = '<?xml version="1.0" encoding="utf-8"?>\n<objects>\n' +
+      partes.map(function (ob) {
+        return ' <object id="' + ob.partId + '">\n' +
+          '  <cut_id id="0" check_sum="1" connectors_cnt="0"/>\n </object>';
+      }).join('\n') + '\n</objects>\n';
+    arquivos.push(
+      { nome: '[Content_Types].xml', dados: cod.encode(
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n' +
+        ' <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n' +
+        ' <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n' +
+        ' <Default Extension="png" ContentType="image/png"/>\n' +
+        ' <Default Extension="gcode" ContentType="text/x.gcode"/>\n</Types>\n') },
+      { nome: '_rels/.rels', dados: cod.encode(
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n' +
+        ' <Relationship Target="/3D/3dmodel.model" Id="rel-1" ' +
+        'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n' +
+        '</Relationships>\n') },
+      { nome: '3D/3dmodel.model', dados: cod.encode(modelo) },
+      { nome: '3D/_rels/3dmodel.model.rels', dados: cod.encode(
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n' +
+        relsObjetos + '\n</Relationships>\n') },
+      { nome: 'Metadata/model_settings.config', dados: cod.encode(modelSettings) },
+      { nome: 'Metadata/project_settings.config', dados: cod.encode(JSON.stringify(projeto, null, 4)) },
+      { nome: 'Metadata/cut_information.xml', dados: cod.encode(cut) },
+      { nome: 'Metadata/slice_info.config', dados: cod.encode(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <header>\n' +
+        '    <header_item key="X-BBL-Client-Type" value="slicer"/>\n' +
+        '  </header>\n</config>\n') },
+      { nome: 'Metadata/filament_sequence.json', dados: cod.encode(JSON.stringify(seq)) }
+    );
+    return montarZip(arquivos);
+  }
+  function baixarProjeto3mf() {
+    var estado = atualizar();
+    if (!estado || !estado.t.nomes.length || !estado.t.itens.length) return;
+    var t = estado.t;
+    var btn = $('kitBaixar3mf');
+    var rotulo = 'Projeto 3MF — 1 item por mesa (2 cores)';
+    if (btn) { btn.disabled = true; btn.textContent = 'Gerando projeto 3MF…'; }
+    var mesas = [], total = t.nomes.length * t.itens.length, feitas = 0;
+    var fila = Promise.resolve();
+    t.nomes.forEach(function (nome) {
+      t.itens.forEach(function (it) {
+        fila = fila.then(function () {
+          return new Promise(function (resolve) { setTimeout(resolve, 0); });
+        }).then(function () {
+          var idx = mesas.length;
+          var ox = (idx % 3) * 307.2, oy = -Math.floor(idx / 3) * 307.2;
+          var g = gerarItem(it, nome, t.turma);
+          var mesaDx, mesaDy, partesMesa;
+          if (it.ponteira) {
+            var trisL = g.trisLetras(), limL = limitesTris(trisL);
+            var largL = limL.max[0] - limL.min[0], altL = limL.max[1] - limL.min[1];
+            mesaDx = ox + 64; mesaDy = oy + 128;
+            partesMesa = [
+              { nome: 'tubo (filamento 1 ' + t.corBaseNome + ')',
+                extruder: 1, tris: g.trisBase(), dx: 0, dy: 0, dz: 0 },
+              { nome: 'letras/topo p/ colar (filamento 2 ' + t.corLetrasNome + ')',
+                extruder: 2, tris: trisL,
+                dx: 160 - largL / 2 - limL.min[0] - 64,
+                dy: -altL / 2 - limL.min[1], dz: 0 }
+            ];
+          } else {
+            mesaDx = ox + 128 - it.W / 2; mesaDy = oy + 128 - it.H / 2;
+            partesMesa = [
+              { nome: 'base (filamento 1 ' + t.corBaseNome + ')',
+                extruder: 1, tris: g.trisBase(), dx: 0, dy: 0, dz: 0 },
+              { nome: 'letras (filamento 2 ' + t.corLetrasNome + ')',
+                extruder: 2, tris: g.trisLetras(), dx: 0, dy: 0, dz: it.base - 0.2 }
+            ];
+          }
+          mesas.push({ nome: nome + ' — ' + it.nome, dx: mesaDx, dy: mesaDy, partes: partesMesa });
+          feitas++;
+          if (btn) btn.textContent = 'Gerando projeto 3MF… ' + feitas + '/' + total;
+        });
+      });
+    });
+    fila.then(function () { return montarProjeto3mf(mesas, t); })
+      .then(function (blob) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'kit-escolar' + (t.turma ? '-' + slug(t.turma) : '') +
+          '-projeto.3mf';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        if (btn) { btn.disabled = false; btn.textContent = rotulo; }
+        var msg = $('kitMsg');
+        if (msg) msg.innerHTML = '<div class="ok">Projeto 3MF gerado: ' +
+          mesas.length + ' mesa(s), 1 item por mesa, base no filamento 1 (' +
+          t.corBaseNome + ') e letras no filamento 2 (' + t.corLetrasNome +
+          '), nome montado sobre a base. Abra no OrcaSlicer/Bambu Studio, ' +
+          'confira impressora e perfil e fatie mesa por mesa.</div>';
+      }).catch(function (e) {
+        if (btn) { btn.disabled = false; btn.textContent = rotulo; }
+        var msg = $('kitMsg');
+        if (msg) msg.innerHTML = '<div class="erro">Não consegui gerar o ' +
+          'projeto 3MF: ' + String(e && e.message || e).replace(/</g, '&lt;') +
+          '. Tente com menos nomes por vez.</div>';
+      });
   }
 
   /* ---------- tela ---------- */
@@ -1265,9 +1612,15 @@
       arquivos.push({ nome: 'conferencia.csv', dados: cod.encode('﻿' + linhasCsv.join('\r\n')) });
       arquivos.push({ nome: 'conferencia.txt', dados: cod.encode(linhasTxt.join('\n')) });
       arquivos.push({ nome: 'LEIA-ME.txt', dados: cod.encode(
-        'KIT ESCOLAR NVPrint3d — como imprimir\n\n' +
+        'KIT ESCOLAR NVPrint3d — como imprimir (ZIP por cor, sem AMS)\n\n' +
+        'ATENÇÃO: neste ZIP as letras saem apoiadas em Z=0, p/ imprimir em\n' +
+        'MESA SEPARADA da base. Se abrir base + letras juntas na mesma mesa\n' +
+        'do fatiador, o nome fica DENTRO da base e não aparece — não é erro\n' +
+        'do arquivo, é a rota de colagem. Para imprimir já montado em 2 cores\n' +
+        '(AMS/BMCU ou troca manual), use o botão "Projeto 3MF — 1 item por\n' +
+        'mesa (2 cores)" do app: lá o nome já vem sobre a base.\n\n' +
         '1. Pasta cor-base-*: imprima todas as bases juntas, placa por placa.\n' +
-        '2. Pasta cor-letras-*: imprima as letras na outra cor.\n' +
+        '2. Pasta cor-letras-*: imprima as letras na outra cor, em mesa separada.\n' +
         '3. Cole as letras sobre a base (cola instantânea), alinhando pelo contorno.\n' +
         '4. Confira aluno por aluno na lista conferencia.txt antes de entregar.\n\n' +
         'PONTEIRA: imprima o tubo em pé, extremo fechado apoiado na mesa (Z=0)\n' +
@@ -1603,6 +1956,7 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-copiar-nome]'),
       function (b) { b.addEventListener('click', copiarNomeMakerWorld); });
+    if ($('kitBaixar3mf')) $('kitBaixar3mf').addEventListener('click', baixarProjeto3mf);
     if ($('kitBaixarZip')) $('kitBaixarZip').addEventListener('click', baixarZip);
     if ($('kitCopiarOrcamento')) $('kitCopiarOrcamento').addEventListener('click', copiarOrcamentoKit);
     var rotTam = $('figTamanhoValor');

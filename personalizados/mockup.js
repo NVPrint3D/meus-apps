@@ -1,13 +1,14 @@
-/* NVPrint3d Personalizados — visor mockup do Kit Escolar.
-   Desenha como a peça vai ficar impressa usando as MESMAS máscaras
-   (base/letras) que geram os STLs: forma, cantos, olhal, ponteira e nome
-   em relevo fiéis ao arquivo. Contextos (mochila, chaveiro, lápis com ponteira,
-   caderno, livro, estojo) são desenhos próprios em canvas, sem imagem
-   de terceiro. É prévia para aprovação — não é foto da peça. */
+/* NVPrint3d Personalizados — visor 3D do Kit Escolar.
+   Marco, 28/12/2026 23:04: "já ver o que vai sair, e não algo parecido".
+   Renderiza em WebGL a GEOMETRIA EXATA gerada (trisBase/trisLetras, as
+   mesmas malhas do projeto 3MF/STL), letras montadas sobre a base, nas
+   cores escolhidas, atualizando ao digitar. Só fundo/sombra são cenário.
+   Sem WebGL no aparelho, cai p/ vista de cima reserva, declarada na tela.
+   Não é foto da peça impressa. */
 (function () {
   'use strict';
   var LARG = 1200, ALT = 800;
-  var estado = { alunoIdx: 0, itemId: 'tag-mochila', fundo: 'claro', zoom: 1, giro: 0, inclina: 18 };
+  var estado = { alunoIdx: 0, itemId: 'tag-mochila', fundo: 'claro', zoom: 1, giro: 0, inclina: 34 };
   try {
     var salvo = JSON.parse(localStorage.getItem('nvprint3d_personalizados_visor') || 'null');
     if (salvo && salvo.fundo) estado.fundo = salvo.fundo;
@@ -641,6 +642,191 @@
     if (selo) selo.style.display = d.exemplo ? '' : 'none';
   }
 
+  /* ---------- visor 3D da geometria exata (Marco, 28/12/2026 23:04) ----------
+     "já ver o que vai sair, e não algo parecido": renderiza as MESMAS
+     malhas (trisBase/trisLetras) que vão p/ o projeto 3MF/STL, letras
+     montadas sobre a base, nas cores escolhidas. Só fundo/sombra são
+     cenário. Ponteira: tubo real com letras na face plana e topo no
+     extremo fechado, como monta depois de colar. */
+  var glCanvas = null, gl = null, glProg = null, glFalhou = false;
+  function iniciarGL() {
+    if (gl || glFalhou) return gl;
+    try {
+      glCanvas = document.createElement('canvas');
+      gl = glCanvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true }) ||
+           glCanvas.getContext('experimental-webgl', { preserveDrawingBuffer: true });
+      if (!gl) { glFalhou = true; return null; }
+      function shader(tipo, fonte) {
+        var s = gl.createShader(tipo);
+        gl.shaderSource(s, fonte); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+          throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      }
+      glProg = gl.createProgram();
+      gl.attachShader(glProg, shader(gl.VERTEX_SHADER,
+        'attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCor;' +
+        'uniform mat4 uMvp; uniform mat3 uNor; varying vec3 vNor; varying vec3 vCor;' +
+        'void main(){ vNor = uNor * aNor; vCor = aCor;' +
+        ' gl_Position = uMvp * vec4(aPos, 1.0); }'));
+      gl.attachShader(glProg, shader(gl.FRAGMENT_SHADER,
+        'precision mediump float; varying vec3 vNor; varying vec3 vCor;' +
+        'uniform float uAlfa; uniform vec3 uCorFixa;' +
+        'void main(){ vec3 n = normalize(vNor);' +
+        ' vec3 luz = normalize(vec3(-0.45, 0.75, 0.85));' +
+        ' float dif = max(dot(n, luz), 0.0);' +
+        ' vec3 cor = uCorFixa.r >= 0.0 ? uCorFixa : vCor * (0.42 + 0.68 * dif);' +
+        ' gl_FragColor = vec4(cor, uAlfa); }'));
+      gl.linkProgram(glProg);
+      if (!gl.getProgramParameter(glProg, gl.LINK_STATUS))
+        throw new Error('link WebGL');
+      gl.useProgram(glProg);
+    } catch (e) { gl = null; glFalhou = true; }
+    return gl;
+  }
+  /* partes: [{tris, rgb, mapa(x,y,z)->[x,y,z]}] -> buffers pos/nor/cor */
+  function geometriaPeca(g, t) {
+    var item = g.item;
+    var rgbBase = hexRgb(t.corBaseHex), rgbLetras = hexRgb(t.corLetrasHex);
+    if (item.ponteira) {
+      var par = g.par, trisL = g.trisLetras();
+      var temTopo = false;
+      for (var i = 0; i < trisL.length; i += 3) if (trisL[i] > 40) temTopo = true;
+      var centroY = temTopo ? 10 : item.H / 2;
+      return [
+        { tris: g.trisBase(), rgb: rgbBase,
+          mapa: function (x, y, z) { return [z - 19, x, y]; } },
+        { tris: trisL, rgb: rgbLetras, mapa: function (x, y, z) {
+            if (x > 40) /* topo/estrela no extremo fechado, como colado */
+              return [-19 - z, (x - 52) * 0.62, (y - 10) * 0.62];
+            return [x - 19, y - centroY, par.yFace + z];
+          } }
+      ];
+    }
+    return [
+      { tris: g.trisBase(), rgb: rgbBase,
+        mapa: function (x, y, z) { return [x - item.W / 2, y - item.H / 2, z]; } },
+      { tris: g.trisLetras(), rgb: rgbLetras,
+        mapa: function (x, y, z) {
+          return [x - item.W / 2, y - item.H / 2, item.base + z];
+        } }
+    ];
+  }
+  function buffersPeca(partes) {
+    var total = 0;
+    partes.forEach(function (p) { total += p.tris.length / 9; });
+    var pos = new Float32Array(total * 9), nor = new Float32Array(total * 9),
+        cor = new Float32Array(total * 9);
+    var o = 0, min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+    partes.forEach(function (p) {
+      var rgb = [p.rgb[0] / 255, p.rgb[1] / 255, p.rgb[2] / 255];
+      for (var t = 0; t < p.tris.length; t += 9) {
+        var v = [];
+        for (var k = 0; k < 3; k++) {
+          v.push(p.mapa(p.tris[t + k * 3], p.tris[t + k * 3 + 1], p.tris[t + k * 3 + 2]));
+          for (var a = 0; a < 3; a++) {
+            if (v[k][a] < min[a]) min[a] = v[k][a];
+            if (v[k][a] > max[a]) max[a] = v[k][a];
+          }
+        }
+        var ux = v[1][0] - v[0][0], uy = v[1][1] - v[0][1], uz = v[1][2] - v[0][2];
+        var vx = v[2][0] - v[0][0], vy = v[2][1] - v[0][1], vz = v[2][2] - v[0][2];
+        var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        var m = Math.hypot(nx, ny, nz) || 1;
+        for (var k2 = 0; k2 < 3; k2++) {
+          pos[o] = v[k2][0]; pos[o + 1] = v[k2][1]; pos[o + 2] = v[k2][2];
+          nor[o] = nx / m; nor[o + 1] = ny / m; nor[o + 2] = nz / m;
+          cor[o] = rgb[0]; cor[o + 1] = rgb[1]; cor[o + 2] = rgb[2];
+          o += 3;
+        }
+      }
+    });
+    return { pos: pos, nor: nor, cor: cor, min: min, max: max, tris: total };
+  }
+  function rotacionar(p, az, el) {
+    var ca = Math.cos(az), sa = Math.sin(az);
+    var x = p[0] * ca - p[1] * sa, y = p[0] * sa + p[1] * ca, z = p[2];
+    var th = -(90 - el) * Math.PI / 180, ct = Math.cos(th), st = Math.sin(th);
+    return [x, y * ct - z * st, y * st + z * ct];
+  }
+  /* Desenha a peça exata no retângulo (x,y,w,h) do ctx 2D. */
+  function desenhar3D(ctx, x, y, w, h, g, t, azGraus, elGraus, zoom, escuro) {
+    if (!iniciarGL()) return false;
+    var buf = buffersPeca(geometriaPeca(g, t));
+    var az = azGraus * Math.PI / 180;
+    /* enquadra pelos cantos projetados da caixa da peça */
+    var cantos = [];
+    [buf.min[0], buf.max[0]].forEach(function (cx) {
+      [buf.min[1], buf.max[1]].forEach(function (cy) {
+        [buf.min[2], buf.max[2]].forEach(function (cz) {
+          cantos.push(rotacionar([cx, cy, cz], az, elGraus));
+        });
+      });
+    });
+    var pMin = [1e9, 1e9], pMax = [-1e9, -1e9];
+    cantos.forEach(function (c) {
+      pMin[0] = Math.min(pMin[0], c[0]); pMax[0] = Math.max(pMax[0], c[0]);
+      pMin[1] = Math.min(pMin[1], c[1]); pMax[1] = Math.max(pMax[1], c[1]);
+    });
+    var escala = Math.min(w * 0.88 / (pMax[0] - pMin[0]),
+                          h * 0.78 / (pMax[1] - pMin[1])) * zoom;
+    var centro = [(pMin[0] + pMax[0]) / 2, (pMin[1] + pMax[1]) / 2];
+    glCanvas.width = Math.round(w); glCanvas.height = Math.round(h);
+    gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    function bufferGL(dados, nome) {
+      var b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, dados, gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(glProg, nome);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+      return b;
+    }
+    var bPos = bufferGL(buf.pos, 'aPos'), bNor = bufferGL(buf.nor, 'aNor'),
+        bCor = bufferGL(buf.cor, 'aCor');
+    /* matriz: Rz(az) depois Rx(-(90-el)), escala e centro em clip */
+    var ca = Math.cos(az), sa = Math.sin(az);
+    var th = -(90 - elGraus) * Math.PI / 180, ct = Math.cos(th), st = Math.sin(th);
+    /* R = Rx * Rz (colunas) */
+    var R = [
+      ca, ct * sa, st * sa,
+      -sa, ct * ca, st * ca,
+      0, -st, ct
+    ];
+    var sx = 2 * escala / w, sy = 2 * escala / h;
+    var mvp = new Float32Array([
+      R[0] * sx, R[1] * sy, -0.001 * R[2], 0,
+      R[3] * sx, R[4] * sy, -0.001 * R[5], 0,
+      R[6] * sx, R[7] * sy, -0.001 * R[8], 0,
+      -centro[0] * sx, -centro[1] * sy, 0, 1
+    ]);
+    var norMat = new Float32Array([R[0], R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8]]);
+    gl.uniformMatrix4fv(gl.getUniformLocation(glProg, 'uMvp'), false, mvp);
+    gl.uniformMatrix3fv(gl.getUniformLocation(glProg, 'uNor'), false, norMat);
+    /* sombra leve no chão (cenário): mesma malha achatada em z=mínimo */
+    var sombra = new Float32Array(buf.pos);
+    for (var i = 2; i < sombra.length; i += 3) sombra[i] = buf.min[2];
+    var bSombra = bufferGL(sombra, 'aPos');
+    gl.uniform1f(gl.getUniformLocation(glProg, 'uAlfa'), escuro ? 0.45 : 0.20);
+    gl.uniform3f(gl.getUniformLocation(glProg, 'uCorFixa'), 0.05, 0.08, 0.14);
+    gl.depthMask(false);
+    gl.drawArrays(gl.TRIANGLES, 0, buf.tris * 3);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    bufferGL(buf.pos, 'aPos');
+    gl.uniform1f(gl.getUniformLocation(glProg, 'uAlfa'), 1);
+    gl.uniform3f(gl.getUniformLocation(glProg, 'uCorFixa'), -1, -1, -1);
+    gl.drawArrays(gl.TRIANGLES, 0, buf.tris * 3);
+    [bPos, bNor, bCor, bSombra].forEach(function (b) { gl.deleteBuffer(b); });
+    ctx.drawImage(glCanvas, x, y, w, h);
+    return true;
+  }
+
   function renderizar() {
     var cv = $('mockCanvas');
     if (!cv || !window.KitEscolar) return;
@@ -681,76 +867,23 @@
     }
     ctx.fillText(subtitulo, 44, 96);
 
-    /* posição da peça por item */
-    var pos = {
-      'tag-mochila': { cx: 625, cy: 548, maxW: 720, maxH: 250 },
-      'chaveiro': { cx: 695, cy: 478, maxW: 730, maxH: 300 },
-      'ponteira-lapis': { cx: 600, cy: 452, maxW: 660, maxH: 320 },
-      'regua': { cx: 600, cy: 438, maxW: 930, maxH: 300 },
-      'marcador-livro': { cx: 615, cy: 452, maxW: 900, maxH: 300 },
-      'plaquinha-estojo': { cx: 600, cy: 498, maxW: 740, maxH: 300 }
-    }[item.id] || { cx: 600, cy: 450, maxW: 820, maxH: 320 };
-    var pw = Math.min(pos.maxW, pos.maxH * item.W / item.H) * estado.zoom;
-    pw = Math.min(pw, 1010);
-    var giroBase = item.id === 'tag-mochila' ? -3 : item.id === 'marcador-livro' ? -5 : 0;
-    var giro = giroBase + estado.giro;
-
-    /* contexto atrás da peça */
-    var extra = null;
-    if (item.id === 'tag-mochila') extra = contextoMochila(ctx, escuro);
-    else if (item.id === 'chaveiro') extra = contextoChaveiro(ctx, escuro);
-    else if (item.id === 'regua') contextoCaderno(ctx, escuro);
-    else if (item.id === 'marcador-livro') contextoLivro(ctx, escuro);
-    else if (item.id === 'plaquinha-estojo') contextoEstojo(ctx, escuro);
-
-    if (item.id === 'ponteira-lapis') {
-      cenaPonteira(ctx, d, escuro);
-    } else {
-    var retPrev = {
-      x: pos.cx - pw / 2, y: pos.cy - (item.H * pw / item.W) / 2,
-      w: pw, h: item.H * pw / item.W, escala: pw / item.W,
-      escalaY: 1 - (estado.inclina / 60) * 0.22,
-      giro: giro * Math.PI / 180, cx: pos.cx, cy: pos.cy
-    };
-
-    /* cordão até o olhal vai atrás da peça p/ não cruzar o nome */
-    var olhal = null;
-    if (extra && extra.pendura && item.olhal) {
-      var olhalPx = {
-        x: retPrev.x + item.olhal.cx * retPrev.escala,
-        y: retPrev.y + item.olhal.cy * retPrev.escala
-      };
-      olhal = pontoTransformado(olhalPx.x, olhalPx.y, retPrev.cx, retPrev.cy, retPrev.giro, retPrev.escalaY);
-      cordao(ctx, extra.pendura, olhal, escuro);
-    }
-    var ret = desenharPeca(ctx, peca, g, pos.cx, pos.cy, pw, giro, estado.inclina);
-    if (olhal) {
-      ctx.save();
-      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(olhal.x, olhal.y, 13, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-    }
-    if (item.id === 'marcador-livro' && item.olhal) {
-      var oPx = { x: ret.x + item.olhal.cx * ret.escala, y: ret.y + item.olhal.cy * ret.escala };
-      var o = pontoTransformado(oPx.x, oPx.y, ret.cx, ret.cy, ret.giro, ret.escalaY);
-      ctx.save();
-      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      for (var f = -2; f <= 2; f++) {
-        ctx.beginPath();
-        ctx.moveTo(o.x, o.y);
-        ctx.quadraticCurveTo(o.x - 70 + f * 14, o.y - 90, o.x - 96 + f * 22, o.y - 168);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    cotas(ctx, ret, g, escuro);
+    /* geometria exata da peça (mesma malha do 3MF/STL), fundo neutro */
+    var desenhado3D = desenhar3D(ctx, 44, 116, LARG - 88, ALT - 116 - 64,
+      g, t, (item.ponteira ? -42 : -18) + estado.giro, estado.inclina, estado.zoom, escuro);
+    if (!desenhado3D) {
+      /* reserva sem WebGL: vista de cima das máscaras (declarado) */
+      desenharPeca(ctx, peca, g, 600, 450,
+        Math.min(920, 330 * item.W / item.H) * estado.zoom, 0, 18);
+      ctx.fillStyle = escuro ? '#fca5a5' : '#b91c1c';
+      ctx.font = '600 22px Arial, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Este aparelho não abriu o visor 3D: vista de cima reserva.',
+        600, 150);
     }
     /* rodapé */
     ctx.fillStyle = escuro ? '#94a3b8' : '#64748b';
     ctx.font = '500 21px Arial, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('NVPrint3d Personalizados — prévia mockup (desenho da peça, não é foto)', 44, ALT - 28);
+    ctx.fillText('NVPrint3d Personalizados — geometria exata do arquivo (não é foto da peça impressa)', 44, ALT - 28);
     if (d.exemplo) {
       ctx.textAlign = 'right';
       ctx.fillText('nomes de exemplo', LARG - 44, ALT - 28);
@@ -802,20 +935,7 @@
       if (escuro) { grad.addColorStop(0, '#1f2937'); grad.addColorStop(1, '#111827'); }
       else { grad.addColorStop(0, '#f8fafc'); grad.addColorStop(1, '#e2e8f0'); }
       ctx.fillStyle = grad; ctx.fillRect(0, 0, 360, 190);
-      var pw = Math.min(316, 128 * item.W / item.H);
-      desenharPeca(ctx, peca, g, 180, 92, pw, 0, 14);
-      if (item.id === 'ponteira-lapis' &&
-          (item.figura || (item.modelo && item.modelo !== 'classica'))) {
-        var rgbL = hexRgb(t.corLetrasHex);
-        if (item.figura) {
-          var fc = figuraTingida(item, rgbL);
-          var fw2 = 62, fh2 = 62 / item.figura.aspecto;
-          if (fh2 > 62) { fh2 = 62; fw2 = 62 * item.figura.aspecto; }
-          ctx.drawImage(fc, 180 - pw / 2 - 30 - fw2 / 2, 92 - fh2 / 2, fw2, fh2);
-        } else {
-          formaTopo(ctx, item.modelo, 180 - pw / 2 - 30, 92, 62, rgbL);
-        }
-      }
+      desenhar3D(ctx, 6, 4, 348, 182, g, t, item.ponteira ? -42 : -18, 34, 1, escuro);
       btn.appendChild(cv);
       var nomeEl = document.createElement('span');
       nomeEl.className = 'mock-mini-nome';
@@ -899,10 +1019,10 @@
     });
     var btnCentro = $('mockRecentrar');
     if (btnCentro) btnCentro.addEventListener('click', function () {
-      estado.zoom = 1; estado.giro = 0; estado.inclina = 18;
+      estado.zoom = 1; estado.giro = 0; estado.inclina = 34;
       if (zoom) zoom.value = 100;
       if (giro) giro.value = 0;
-      if (inclina) inclina.value = 18;
+      if (inclina) inclina.value = 34;
       agendar();
     });
     var btnPng = $('mockBaixarPng');
@@ -917,8 +1037,8 @@
       if (!arrastando) return;
       var dx = e.clientX - arrastando.x, dy = e.clientY - arrastando.y;
       arrastando = { x: e.clientX, y: e.clientY };
-      estado.giro = Math.max(-18, Math.min(18, estado.giro + dx * 0.09));
-      estado.inclina = Math.max(0, Math.min(60, estado.inclina + dy * 0.18));
+      estado.giro = Math.max(-180, Math.min(180, estado.giro + dx * 0.45));
+      estado.inclina = Math.max(5, Math.min(80, estado.inclina + dy * 0.30));
       if (giro) giro.value = Math.round(estado.giro);
       if (inclina) inclina.value = Math.round(estado.inclina);
       agendar();
@@ -926,6 +1046,27 @@
     ['pointerup', 'pointercancel'].forEach(function (ev) {
       cv.addEventListener(ev, function () { arrastando = null; });
     });
+    cv.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      estado.zoom = Math.max(0.6, Math.min(1.6,
+        estado.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+      if (zoom) zoom.value = Math.round(estado.zoom * 100);
+      agendar();
+    }, { passive: false });
+    var pinca = null;
+    cv.addEventListener('touchmove', function (e) {
+      if (e.touches.length !== 2) return;
+      e.preventDefault();
+      var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                         e.touches[0].clientY - e.touches[1].clientY);
+      if (pinca) {
+        estado.zoom = Math.max(0.6, Math.min(1.6, estado.zoom * d / pinca));
+        if (zoom) zoom.value = Math.round(estado.zoom * 100);
+        agendar();
+      }
+      pinca = d;
+    }, { passive: false });
+    cv.addEventListener('touchend', function () { pinca = null; });
     window.addEventListener('kit-atualizado', agendar);
     renderizar();
   }

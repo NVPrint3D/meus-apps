@@ -58,7 +58,7 @@
   <!-- VISOR MOCKUP -->
   <div class="card visor-card" id="visorCard">
     <div class="linha visor-titulo">
-      <h2 style="margin:0">2. Visor — como vai ficar</h2>
+      <h2 style="margin:0">2. Visor 3D — a peça que vai sair</h2>
       <span class="badge ativo" id="visorExemplo" style="display:none">exemplo</span>
     </div>
     <div class="grid2 visor-seletores">
@@ -72,16 +72,16 @@
       <div class="visor-slider"><label for="mockZoom">Zoom</label>
         <input id="mockZoom" type="range" min="60" max="160" value="100"></div>
       <div class="visor-slider"><label for="mockGiro">Girar</label>
-        <input id="mockGiro" type="range" min="-18" max="18" value="0"></div>
+        <input id="mockGiro" type="range" min="-180" max="180" value="0"></div>
       <div class="visor-slider"><label for="mockInclina">Inclinar</label>
-        <input id="mockInclina" type="range" min="0" max="60" value="18"></div>
+        <input id="mockInclina" type="range" min="5" max="80" value="34"></div>
     </div>
     <div class="linha">
       <button class="btn" id="mockBaixarPng">Baixar PNG do mockup</button>
       <button class="btn sec" id="mockFundo">Fundo escuro</button>
       <button class="btn sec" id="mockRecentrar">Recentrar</button>
     </div>
-    <p class="meta">Arraste sobre a imagem para girar/inclinar. O PNG serve para o cliente aprovar nome e cores antes de imprimir — é prévia desenhada, não foto da peça.</p>
+    <p class="meta">Arraste sobre a imagem para girar a peça (zoom nos controles ou pinça). O visor mostra a <strong>geometria exata</strong> que sai no projeto 3MF/STL — nome em relevo sobre a base, nas cores escolhidas — atualizando ao digitar. O PNG serve para o cliente aprovar nome e cores antes de imprimir.</p>
     <h3 style="margin-top:14px">Todos os itens deste aluno</h3>
     <div class="mock-grade" id="mockGrade"></div>
   </div>
@@ -251,10 +251,12 @@
       <div><label for="kitClienteNome">Cliente do orçamento (opcional)</label><input id="kitClienteNome" placeholder="Ex.: Escola / mãe do aluno"></div>
     </div>
     <div class="linha">
-      <button class="btn" id="kitBaixarZip">Baixar ZIP com os STLs</button>
+      <button class="btn" id="kitBaixar3mf">Projeto 3MF — 1 item por mesa (2 cores)</button>
+      <button class="btn sec" id="kitBaixarZip">Baixar ZIP com os STLs</button>
       <button class="btn teal" id="kitCopiarOrcamento">Copiar texto do orçamento</button>
       <a class="btn sec" id="kitWhatsApp" href="#" target="_blank" rel="noopener">Texto pronto no WhatsApp</a>
     </div>
+    <p class="sub" style="margin-top:10px"><strong>Projeto 3MF (rota principal, 2 cores):</strong> um arquivo só p/ OrcaSlicer/Bambu Studio, <strong>1 item por mesa</strong> nomeada (aluno — item), base no <strong>filamento 1</strong> e letras no <strong>filamento 2</strong>, nome já montado sobre a base — imprimir com AMS/BMCU ou troca manual. Na ponteira, o tubo vai em pé e as letras/topo deitados ao lado na mesma mesa, p/ colar. <strong>ZIP com STLs (alternativa sem AMS):</strong> bases e letras em pastas por cor p/ imprimir em mesas separadas e colar — abrindo base + letras juntas, o nome fica dentro da base e não aparece.</p>
     <p class="sub" style="margin-top:10px">O WhatsApp só abre com o texto pronto ao tocar no botão — nada é enviado sozinho e nenhum número vai embutido: você escolhe o contato. Próximos personalizados na fila: QR útil (Pix/Instagram, tag de pet), aniversário com topo de bolo, casa e quarto, empresa e evento.</p>
   </div>
 </main>

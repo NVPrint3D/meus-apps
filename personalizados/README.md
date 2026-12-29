@@ -56,3 +56,8 @@ Uso particular, sem planos e sem limites.
 
 Regra: toda alteração no programa atualiza o manual junto. Nada de
 copiar código/marca/assets de terceiro.
+
+v5 (28/12/2026): projeto 3MF 1 item por mesa em 2 cores (rota
+principal AMS/BMCU), ZIP por cor como alternativa com aviso no
+LEIA-ME, visor 3D da geometria exata que vai sair. Detalhe em
+TESTES.md.

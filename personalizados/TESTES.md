@@ -52,3 +52,26 @@ de 0,6 mm na base (traço solto na cor das letras não dava p/ colar).
 Cobertura em teste_v4_comparacao_makerworld.py nas evidências
 (7/7: fenda vazia, traço, escala fora das letras, ZIP 24 STLs
 watertight Z=0, sem erro).
+
+Rodada v5 (28/12/2026 noite, arquivo real do Marco kit-escolar-8-a.zip:
+nome existia mas ficava enterrado na base ao abrir base+letras juntos):
+botão "Projeto 3MF — 1 item por mesa (2 cores)" gera .3mf Orca/Bambu
+com 1 mesa nomeada por aluno+item, objeto montado base filamento 1 /
+letras filamento 2 (letras planas embutidas 0,2 mm, nome acima da
+base; ponteira tubo em pé + letras/topo ao lado sem sobrepor), perfil
+de referência 0,20/3 paredes/5% giroide, PEI texturizada PLA 65 °C;
+ZIP por cor mantido com LEIA-ME avisando mesa separada. Visor refeito:
+WebGL da geometria exata (mesmas malhas do 3MF/STL), atualiza ao
+digitar, arrastar gira/inclina, pinça/roda zoom, grade com geometria
+real, PNG da vista; fundo/sombra são cenário, fallback sem WebGL
+avisado na tela. Cobertura em teste_v5_projeto_3mf.py nas evidências
+(11/11: dados exatos Ana Flávia 8º A, 6 mesas nomeadas, limites por
+mesa, watertight, nome sobre a base, ponteira sem sobrepor, perfil,
+LEIA-ME, visor atualiza ao digitar, sem erro de página) + capturas
+v5-visor3d-*.png conferidas. OrcaSlicer 2.5.5 CLI no PC do Marco
+(--arrange 0, sem --no-check): 6/6 mesas fatiam, ponteira 2 filamentos
+(1421/327 mm); itens planos no CLI saem 1 filamento mesmo com
+metadado base/letras preservado na reexportação do próprio Orca e
+estrutura igual à dos multipartes MakerWorld — limitação do CLI a
+confirmar na GUI antes de imprimir (cores por mesa). Projetos reais
+MakerWorld (trenó/cacto) também falham no CLI (-24), GUI é a prova.
