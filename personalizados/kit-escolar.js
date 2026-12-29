@@ -396,13 +396,20 @@
     if (item.id === 'identificador-vazado') {
       /* nome em letras grandes com contorno seguindo as letras */
       var primeiroNome = (nome || 'Ana').trim().split(/\s+/)[0].toUpperCase();
+      /* nome deslocado à direita: à esquerda fica o furo do lápis
+         (referência 7,8 mm; nosso = medida do corpo +0,3 de folga) */
       var tmId = mascaraDeTexto(primeiroNome, item.W, item.H, item.fonteId || 'forte',
-        { x: 5, y: 5, w: item.W - 10, h: 20 });
+        { x: 15, y: 5, w: item.W - 20, h: 20 });
       var baseId = dilatarMascara(tmId.mascara, cols, rows, 2.6);
-      /* furo p/ o lápis na ponta esquerda do contorno */
+      /* disco de apoio do furo, fundido ao contorno das letras */
+      for (var jy0 = 0; jy0 < rows; jy0++) for (var ix0 = 0; ix0 < cols; ix0++) {
+        var ddx0 = ix0 * RES + RES / 2 - 8, ddy0 = jy0 * RES + RES / 2 - item.H / 2;
+        if (ddx0 * ddx0 + ddy0 * ddy0 < 7.5 * 7.5) baseId[jy0 * cols + ix0] = 1;
+      }
+      var raioFuroId = ((item.medidaMm || 7.2) + 0.3) / 2;
       for (var jy = 0; jy < rows; jy++) for (var ix = 0; ix < cols; ix++) {
-        var ddx = ix * RES + RES / 2 - 6, ddy = jy * RES + RES / 2 - item.H / 2;
-        if (ddx * ddx + ddy * ddy < 2.5 * 2.5) baseId[jy * cols + ix] = 0;
+        var ddx = ix * RES + RES / 2 - 8, ddy = jy * RES + RES / 2 - item.H / 2;
+        if (ddx * ddx + ddy * ddy < raioFuroId * raioFuroId) baseId[jy * cols + ix] = 0;
       }
       return baseId;
     }
@@ -648,7 +655,8 @@
       fonteMm = 10;
     } else if (item.id === 'identificador-vazado') {
       var primeiroId = (nome || 'Ana').trim().split(/\s+/)[0].toUpperCase();
-      fonteMm = textoNaCaixa(ctx, primeiroId, { x: 5, y: 5, w: item.W - 10, h: 20 });
+      /* mesma caixa da base: letra não tampa o furo do lápis */
+      fonteMm = textoNaCaixa(ctx, primeiroId, { x: 15, y: 5, w: item.W - 20, h: 20 });
     } else { /* plaquinha-estojo: nome em duas linhas p/ letra grossa */
       var partes = nome.trim().split(/\s+/);
       var largNomeE = item.W - 10 - (item.figura ? 25 : 0);

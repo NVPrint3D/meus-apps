@@ -77,3 +77,8 @@ v7 (29/12/2026): kit completo padrão (21 peças), prévia grande da mesa
 completa com geometria exata, paleta masculino/feminino, inicial,
 ponteira em T plana, tag mochilinha, marcadores em cartão, clipes
 verticais, saída principal 3MF mesa completa 2 cores, cache v7.
+
+v8 (29/12/2026): rodada 1 Protocolo Cópia Fiel — matriz referência
+3899969 × nosso; furo do identificador vazado corrigido p/ medida do
+corpo +0,3 mm (era Ø5 fixo), ajuda curta nos campos nome/matérias/
+medida, cache v8. Teste 15/15 caso Ana.

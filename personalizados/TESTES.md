@@ -95,3 +95,9 @@ geometria exata, parâmetros agrupados sem seletor duplicado, saída
 principal 3MF mesa completa 2 cores, migração do estado v6.
 Teste: evidências 2026-12-29/teste_v7_mesa_completa.py — 20/20
 (watertight, mesa na placa, 3MF 1 mesa/20 objetos, ZIP 20 STLs, preço).
+
+## v8 (29/12/2026) — cópia fiel rodada 1
+Matriz em evidências 2026-12-29/MATRIZ-COPIA-FIEL.md + lado a lado PNG.
+Correção: furo identificador = medida+0,3, nome deslocado, ajuda curta.
+Teste: teste_v8_copia_fiel.py — 15/15 (watertight todos, furo livre).
+Pendente: tela real do Marco, teste físico ponteira/protetor/identificador.

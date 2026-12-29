@@ -34,6 +34,7 @@
     <h2 style="margin-top:0">1. Digite o nome</h2>
     <label for="kitNomes">Nome do aluno (um por linha p/ a turma toda)</label>
     <textarea id="kitNomes" rows="2" placeholder="Ex.: Ana Flávia Souza&#10;José Miguel"></textarea>
+    <p class="meta">Este nome vai p/ todas as peças do kit: réguas, tag, chaveiros, ponteira e identificador.</p>
     <div class="grid2">
       <div><label for="kitInicial">Inicial (opcional — vazia usa a 1ª letra)</label><input id="kitInicial" maxlength="1" placeholder="A"></div>
       <div><label for="kitTurma">Turma / série (opcional)</label><input id="kitTurma" placeholder="Ex.: 8º A"></div>
@@ -174,6 +175,7 @@
           <option value="gravado">Gravado (sulco na base, 1 cor)</option></select></div>
       <div><label><input type="checkbox" id="kitNfc"> NFC na tag de mochila (cavidade p/ etiqueta, pausa no fatiador)</label></div>
       <div><label for="kitMaterias">Matérias dos marcadores (uma por linha, até 12)</label>
+        <p class="meta">Cada linha vira um marcador; o padrão traz as 9 matérias do kit completo.</p>
         <textarea id="kitMaterias" rows="4">Português
 Matemática
 Ciências
@@ -183,7 +185,8 @@ Inglês
 Artes
 Educação Física
 Ensino Religioso</textarea></div>
-      <div><label for="kitPonteiraMedidaPreset">Ponteira — medida do corpo</label>
+      <div><label for="kitPonteiraMedidaPreset">Ponteira e identificador — medida do corpo</label>
+        <p class="meta">Vale p/ ponteira, protetor e furo do identificador (medida +0,3 mm de folga). Confira no lápis real.</p>
         <select id="kitPonteiraMedidaPreset">
           <option value="hexagonal|7.2">Lápis comum hexagonal 7,2 mm (ex.: Faber EcoLápis, Bic Evolution)</option>
           <option value="redondo|7.2">Lápis redondo/liso 7,2 mm (ex.: Bic Evolution redondo, Faber Presto)</option>
