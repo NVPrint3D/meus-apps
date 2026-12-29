@@ -86,3 +86,12 @@ conferidas (primeira tela, ponteira nome no topo/temática, chaveiro
 cursivo, régua temática). Pendente: tela real do Marco, confirmação
 de cores por mesa na GUI do Orca e teste físico (ponteira nome no
 topo/temática em pé, encaixe, NFC com pausa).
+
+## v7 (29/12/2026) — kit completo / mesa completa
+Marco rejeitou a v6 ("quero daquele jeito igual ao kit 21 peças").
+Referência renderizada (top_1/plate_1 do 3899969) como critério visual.
+Padrão = kit completo 21 peças, prévia grande da mesa completa com
+geometria exata, parâmetros agrupados sem seletor duplicado, saída
+principal 3MF mesa completa 2 cores, migração do estado v6.
+Teste: evidências 2026-12-29/teste_v7_mesa_completa.py — 20/20
+(watertight, mesa na placa, 3MF 1 mesa/20 objetos, ZIP 20 STLs, preço).

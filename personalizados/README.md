@@ -72,3 +72,8 @@ régua temática/janela de leitura 10/15/20 cm relevo/gravado, itens
 novos ligáveis (marcadores de matérias, clipes temáticos, identificador
 vazado, NFC opcional na tag), tela em seções numeradas/recolhíveis.
 Detalhe em TESTES.md.
+
+v7 (29/12/2026): kit completo padrão (21 peças), prévia grande da mesa
+completa com geometria exata, paleta masculino/feminino, inicial,
+ponteira em T plana, tag mochilinha, marcadores em cartão, clipes
+verticais, saída principal 3MF mesa completa 2 cores, cache v7.

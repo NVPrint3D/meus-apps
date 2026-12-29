@@ -7,8 +7,8 @@
    Não é foto da peça impressa. */
 (function () {
   'use strict';
-  var LARG = 1200, ALT = 800;
-  var estado = { alunoIdx: 0, itemId: 'tag-mochila', fundo: 'claro', zoom: 1, giro: 0, inclina: 34 };
+  var LARG = 1200, ALT = 1050;
+  var estado = { alunoIdx: 0, itemId: '__mesa__', fundo: 'claro', zoom: 1, giro: 0, inclina: 52 };
   try {
     var salvo = JSON.parse(localStorage.getItem('nvprint3d_personalizados_visor') || 'null');
     if (salvo && salvo.fundo) estado.fundo = salvo.fundo;
@@ -595,7 +595,8 @@
     var itens = t.itens.length ? t.itens : window.KitEscolar.ITENS;
     var item = null;
     itens.forEach(function (it) { if (it.id === estado.itemId) item = it; });
-    if (!item) { item = itens[0]; estado.itemId = item.id; }
+    if (!item && estado.itemId !== '__mesa__') { item = itens[0]; estado.itemId = item.id; }
+    if (!item) item = { id: '__mesa__', nome: 'Mesa completa', W: 256, H: 256, base: 0, letra: 0 };
     return { t: t, nomes: nomes, nome: nomes[estado.alunoIdx], itens: itens, item: item, exemplo: exemplo };
   }
 
@@ -613,7 +614,8 @@
     var sigI = d.itens.map(function (i) { return i.id + ':' + i.nome; }).join('|');
     if (selItem.dataset.sig !== sigI) {
       selItem.dataset.sig = sigI;
-      selItem.innerHTML = d.itens.map(function (it) {
+      selItem.innerHTML = '<option value="__mesa__">Mesa completa (kit inteiro)</option>' +
+        d.itens.map(function (it) {
         var curto = it.nome.split(' — ')[0];
         return '<option value="' + it.id + '">' + curto + '</option>';
       }).join('');
@@ -776,10 +778,55 @@
     var th = -(90 - el) * Math.PI / 180, ct = Math.cos(th), st = Math.sin(th);
     return [x, y * ct - z * st, y * st + z * ct];
   }
+  /* Mesa completa: geometria exata de todas as peças arranjadas na
+     mesa 256×256, igual à saída 3MF mesa completa. */
+  function geometriaMesa(d) {
+    var t = d.t;
+    var rgbBase = hexRgb(t.corBaseHex), rgbLetras = hexRgb(t.corLetrasHex);
+    var rgbSombra = hexRgb(t.corSombraHex || '#111827');
+    var partes = [];
+    /* placa da mesa (cenário) */
+    partes.push({ tris: [0,0,0, 256,0,0, 256,256,0, 0,0,0, 256,256,0, 0,256,0],
+      rgb: [203, 213, 225], mapa: function (x, y, z) { return [x - 128, y - 128, z - 0.6]; } });
+    var mesa = window.KitEscolar.montarMesa(d.nome, t);
+    mesa.entradas.forEach(function (e) {
+      e.g.partes.forEach(function (parte) {
+        var tris = parte.tris();
+        var rgb = parte.cor === 'base' ? rgbBase
+          : parte.cor === 'sombra' ? rgbSombra : rgbLetras;
+        if (e.item.id === 'protetor-lapis' && parte.aoLado) {
+          var par = e.g.par;
+          partes.push({ tris: tris, rgb: rgb, mapa: function (x, y, z) {
+            return [e.dx + 19 - x - 128, e.dy - par.yFace - z - 128, y + 10];
+          } });
+        } else if (e.item.id === 'protetor-lapis') {
+          partes.push({ tris: tris, rgb: rgb, mapa: function (x, y, z) {
+            return [e.dx - x - 128, e.dy - y - 128, z];
+          } });
+        } else {
+          var dz = parte.dz || 0;
+          partes.push({ tris: tris, rgb: rgb, mapa: function (x, y, z) {
+            return [e.dx + x - 128, e.dy + y - 128, z + dz];
+          } });
+        }
+      });
+    });
+    return partes;
+  }
+  function contarPecas(t) {
+    return t.itens.reduce(function (soma, it) {
+      if (it.id === 'marcadores-materias') return soma + (it.materias || []).length;
+      if (it.id === 'clipes-tematicos') return soma + 4;
+      return soma + 1;
+    }, 0);
+  }
   /* Desenha a peça exata no retângulo (x,y,w,h) do ctx 2D. */
   function desenhar3D(ctx, x, y, w, h, g, t, azGraus, elGraus, zoom, escuro) {
+    return desenhar3DBuf(ctx, x, y, w, h, buffersPeca(geometriaPeca(g, t)),
+      azGraus, elGraus, zoom, escuro);
+  }
+  function desenhar3DBuf(ctx, x, y, w, h, buf, azGraus, elGraus, zoom, escuro) {
     if (!iniciarGL()) return false;
-    var buf = buffersPeca(geometriaPeca(g, t));
     var az = azGraus * Math.PI / 180;
     /* enquadra pelos cantos projetados da caixa da peça */
     var cantos = [];
@@ -795,8 +842,8 @@
       pMin[0] = Math.min(pMin[0], c[0]); pMax[0] = Math.max(pMax[0], c[0]);
       pMin[1] = Math.min(pMin[1], c[1]); pMax[1] = Math.max(pMax[1], c[1]);
     });
-    var escala = Math.min(w * 0.88 / (pMax[0] - pMin[0]),
-                          h * 0.78 / (pMax[1] - pMin[1])) * zoom;
+    var escala = Math.min(w * 0.97 / (pMax[0] - pMin[0]),
+                          h * 0.94 / (pMax[1] - pMin[1])) * zoom;
     var centro = [(pMin[0] + pMax[0]) / 2, (pMin[1] + pMax[1]) / 2];
     glCanvas.width = Math.round(w); glCanvas.height = Math.round(h);
     gl.viewport(0, 0, glCanvas.width, glCanvas.height);
@@ -861,8 +908,11 @@
     sincronizarSeletores(d);
     ultimo = d;
     var t = d.t, item = d.item;
-    var g = window.KitEscolar.gerarItem(item, d.nome, t.turma);
-    var peca = montarPeca(g, t);
+    var g = item.id === '__mesa__'
+      ? { item: item, cols: 4, rows: 4, baseM: new Uint8Array(16),
+          letrasM: new Uint8Array(16), fonteMm: 0 }
+      : window.KitEscolar.gerarItem(item, d.nome, t.turma);
+    var peca = item.id === '__mesa__' ? null : montarPeca(g, t);
     var ctx = cv.getContext('2d');
     var escuro = estado.fundo === 'escuro';
     /* fundo */
@@ -875,7 +925,8 @@
     ctx.fillStyle = escuro ? '#f8fafc' : '#111827';
     ctx.font = '800 40px Arial, sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    var titulo = item.id === 'ponteira-lapis' ? 'Ponteira de lápis/caneta'
+    var titulo = item.id === '__mesa__' ? 'Kit completo na mesa'
+      : item.id === 'ponteira-lapis' ? 'Ponteira em T com nome'
       : item.nome.split(' — ')[0];
     ctx.fillText(titulo, 44, 58);
     ctx.font = '500 25px Arial, sans-serif';
@@ -885,9 +936,13 @@
     var modeloTxt = item.modelo && window.KitEscolar.MODELOS[item.id] &&
       !(item.id === 'ponteira-lapis' && (item.tipo === 'nome-topo' || item.tipo === 'tematica'))
       ? ' · ' + window.KitEscolar.modeloNome(item.id, item.modelo) : '';
-    subtitulo = d.nome + (t.turma ? ' · ' + t.turma : '') + modeloTxt +
-      ' · ' + (item.dimensoesTexto || mm(item.W) + ' × ' + mm(item.H) + ' × ' + espessura + ' mm') +
-      ' · base ' + t.corBaseNome + ' / letras ' + t.corLetrasNome + ' · ' + t.material;
+    subtitulo = item.id === '__mesa__'
+      ? d.nome + (t.turma ? ' · ' + t.turma : '') + ' · ' + contarPecas(t) +
+        ' peças · base ' + t.corBaseNome + ' / letras ' + t.corLetrasNome +
+        ' · tema ' + window.KitEscolar.temaValido(t.tema).nome + ' · ' + t.material
+      : d.nome + (t.turma ? ' · ' + t.turma : '') + modeloTxt +
+        ' · ' + (item.dimensoesTexto || mm(item.W) + ' × ' + mm(item.H) + ' × ' + espessura + ' mm') +
+        ' · base ' + t.corBaseNome + ' / letras ' + t.corLetrasNome + ' · ' + t.material;
     var fonteSub = 25;
     while (ctx.measureText(subtitulo).width > LARG - 88 && fonteSub > 15) {
       fonteSub -= 1;
@@ -895,9 +950,14 @@
     }
     ctx.fillText(subtitulo, 44, 96);
 
-    /* geometria exata da peça (mesma malha do 3MF/STL), fundo neutro */
-    var desenhado3D = desenhar3D(ctx, 44, 116, LARG - 88, ALT - 116 - 64,
-      g, t, (item.ponteira && item.tipo !== 'nome-topo' && item.tipo !== 'tematica' ? -42 : -18) + estado.giro, estado.inclina, estado.zoom, escuro);
+    /* geometria exata (mesma malha do 3MF/STL), fundo neutro */
+    var ehMesa = item.id === '__mesa__';
+    var desenhado3D = ehMesa
+      ? desenhar3DBuf(ctx, 24, 110, LARG - 48, ALT - 110 - 56,
+          buffersPeca(geometriaMesa(d)), -16 + estado.giro, Math.max(estado.inclina, 58),
+          estado.zoom * 1.06, escuro)
+      : desenhar3D(ctx, 44, 116, LARG - 88, ALT - 116 - 64,
+          g, t, (item.ponteira && item.tipo !== 'nome-topo' && item.tipo !== 'tematica' ? -42 : -18) + estado.giro, estado.inclina, estado.zoom, escuro);
     if (!desenhado3D) {
       /* reserva sem WebGL: vista de cima das máscaras (declarado) */
       desenharPeca(ctx, peca, g, 600, 450,
@@ -918,7 +978,13 @@
     }
 
     var legenda = $('mockLegenda');
-    if (legenda) {
+    if (legenda && item.id === '__mesa__') {
+      legenda.textContent = 'Kit completo de ' + d.nome + ': ' + contarPecas(t) +
+        ' peças arranjadas na mesa 256 × 256, base ' + t.corBaseNome +
+        ', letras ' + t.corLetrasNome + ', tema ' +
+        window.KitEscolar.temaValido(t.tema).nome + '. É esta mesa que sai no ' +
+        'projeto 3MF mesa completa (2 cores AMS/BMCU). Arraste para girar.';
+    } else if (legenda) {
       legenda.textContent = titulo + ' de ' + d.nome + ': ' +
         (item.dimensoesTexto || mm(item.W) + ' × ' + mm(item.H) + ' × ' + espessura + ' mm') +
         ', base ' + t.corBaseNome + ', letras ' + t.corLetrasNome + ' em relevo' +
@@ -943,7 +1009,7 @@
     var infoMm = $('letraTamanhoMm');
     if (infoMm) infoMm.textContent = '— neste item do visor: letra de ' +
       mm(g.fonteMm) + ' mm de altura';
-    renderizarGrade(d);
+    /* grade removida na v7: a mesa completa é a prévia */
   }
 
   function renderizarGrade(d) {
@@ -1055,10 +1121,10 @@
     });
     var btnCentro = $('mockRecentrar');
     if (btnCentro) btnCentro.addEventListener('click', function () {
-      estado.zoom = 1; estado.giro = 0; estado.inclina = 34;
+      estado.zoom = 1; estado.giro = 0; estado.inclina = 52;
       if (zoom) zoom.value = 100;
       if (giro) giro.value = 0;
-      if (inclina) inclina.value = 34;
+      if (inclina) inclina.value = 52;
       agendar();
     });
     var btnPng = $('mockBaixarPng');

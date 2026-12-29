@@ -27,7 +27,7 @@
 
 <main>
   <h1>Kit Escolar Volta às Aulas</h1>
-  <p class="sub">Digite o nome, escolha a fonte e o tamanho da letra e veja no visor como a peça vai ficar. Sem login: tudo fica só neste aparelho.</p>
+  <p class="sub">Kit completo igual mesa de impressão: digite o nome e veja o kit inteiro arranjado na mesa, do jeito que vai sair. Sem login: tudo fica só neste aparelho.</p>
 
   <!-- 1. NOME, FONTE E TAMANHO (primeira tela, sem rolar) -->
   <div class="card nome-card" id="nomeCard">
@@ -35,7 +35,8 @@
     <label for="kitNomes">Nome do aluno (um por linha p/ a turma toda)</label>
     <textarea id="kitNomes" rows="2" placeholder="Ex.: Ana Flávia Souza&#10;José Miguel"></textarea>
     <div class="grid2">
-      <div><label for="kitTurma">Turma / série (opcional, vai na tag de mochila)</label><input id="kitTurma" placeholder="Ex.: 3º ano B"></div>
+      <div><label for="kitInicial">Inicial (opcional — vazia usa a 1ª letra)</label><input id="kitInicial" maxlength="1" placeholder="A"></div>
+      <div><label for="kitTurma">Turma / série (opcional)</label><input id="kitTurma" placeholder="Ex.: 8º A"></div>
     </div>
     <label>Fonte da letra</label>
     <div class="fonte-opcoes" id="fonteOpcoes" role="group" aria-label="Fonte da letra">
@@ -59,22 +60,14 @@
   <!-- VISOR MOCKUP -->
   <div class="card visor-card" id="visorCard">
     <div class="linha visor-titulo">
-      <h2 style="margin:0">2. Visor 3D — a peça que vai sair</h2>
+      <h2 style="margin:0">2. Mesa completa — o kit que vai sair</h2>
       <span class="badge ativo" id="visorExemplo" style="display:none">exemplo</span>
     </div>
     <div class="grid2 visor-seletores">
       <div><label for="mockAluno">Aluno</label><select id="mockAluno"></select></div>
       <div><label for="mockItem">Item</label><select id="mockItem"></select></div>
-      <div id="mockModeloCaixa" style="display:none"><label for="mockModelo">Modelo</label><select id="mockModelo"></select></div>
-      <div id="mockTipoCaixa" style="display:none"><label for="mockTipo">Tipo de ponteira</label>
-        <select id="mockTipo">
-          <option value="tubo">Tubo com nome na frente</option>
-          <option value="nome-topo">Nome no topo com contorno</option>
-          <option value="tematica">Temática (tema + placa com nome)</option>
-          <option value="protetora">Protetora da ponta</option>
-        </select></div>
     </div>
-    <canvas id="mockCanvas" width="1200" height="800" aria-label="Prévia mockup da peça personalizada"></canvas>
+    <canvas id="mockCanvas" width="1200" height="1050" aria-label="Prévia da mesa completa do kit"></canvas>
     <p class="meta" id="mockLegenda"></p>
     <div class="visor-controles">
       <div class="visor-slider"><label for="mockZoom">Zoom</label>
@@ -82,7 +75,7 @@
       <div class="visor-slider"><label for="mockGiro">Girar</label>
         <input id="mockGiro" type="range" min="-180" max="180" value="0"></div>
       <div class="visor-slider"><label for="mockInclina">Inclinar</label>
-        <input id="mockInclina" type="range" min="5" max="80" value="34"></div>
+        <input id="mockInclina" type="range" min="5" max="80" value="52"></div>
     </div>
     <div class="linha">
       <button class="btn" id="mockBaixarPng">Baixar PNG do mockup</button>
@@ -90,8 +83,7 @@
       <button class="btn sec" id="mockRecentrar">Recentrar</button>
     </div>
     <p class="meta">Arraste sobre a imagem para girar a peça (zoom nos controles ou pinça). O visor mostra a <strong>geometria exata</strong> que sai no projeto 3MF/STL — nome em relevo sobre a base, nas cores escolhidas — atualizando ao digitar. O PNG serve para o cliente aprovar nome e cores antes de imprimir.</p>
-    <h3 style="margin-top:14px">Todos os itens deste aluno</h3>
-    <div class="mock-grade" id="mockGrade"></div>
+    <div class="mock-grade" id="mockGrade" style="display:none"></div>
   </div>
 
   <!-- CORES, MATERIAL E ITENS -->
@@ -102,9 +94,15 @@
         <select id="kitMaterial"><option>PLA</option><option>PETG</option></select></div>
       <div><label for="kitCorBaseNome">Cor da base</label>
         <span class="linha" style="gap:6px"><input id="kitCorBaseNome" value="azul" style="flex:1"><input id="kitCorBaseHex" type="color" value="#2563eb" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
-      <div><label for="kitTema">Tema do kit (ponteira/régua temática, marcadores, clipes)</label>
+      <div><label for="kitPaleta">Paleta do kit</label>
+        <select id="kitPaleta">
+          <option value="masculino">Masculino · azul e branco</option>
+          <option value="feminino">Feminino · rosa e branco</option>
+          <option value="personalizada">Personalizada (cores abaixo)</option>
+        </select></div>
+      <div><label for="kitTema">Tema do kit (réguas, clipes, ponteira temática)</label>
         <select id="kitTema">
-          <option value="capivara">Capivara</option><option value="dinossauro">Dinossauro</option>
+          <option value="dinossauro" selected>Dinossauro</option><option value="capivara">Capivara</option>
           <option value="gato">Gato</option><option value="coelho">Coelho</option>
           <option value="urso">Urso</option><option value="borboleta">Borboleta</option>
           <option value="foguete">Foguete</option><option value="estrela">Estrela</option>
@@ -118,21 +116,24 @@
     </div>
     <h2 style="margin-top:18px">4. Itens e tipos</h2>
     <div class="grid2">
-      <label><input type="checkbox" id="kitItem-tag-mochila" checked> Tag de mochila (88 × 34 mm, olhal ou fenda p/ alça)</label>
-      <label><input type="checkbox" id="kitItem-chaveiro" checked> Chaveiro com nome (78 × 20 mm, olhal; primeiro nome + inicial)</label>
-      <label><input type="checkbox" id="kitItem-ponteira-lapis" checked> Ponteira de lápis/caneta com nome (38 mm, primeiro nome + inicial) — testar em PETG</label>
-      <label><input type="checkbox" id="kitItem-regua" checked> Régua 15 cm com nome (160 × 30 mm)</label>
-      <label><input type="checkbox" id="kitItem-marcador-livro" checked> Marcador de livro (140 × 34 mm, olhal)</label>
-      <label><input type="checkbox" id="kitItem-plaquinha-estojo" checked> Plaquinha de estojo (84 × 26 mm)</label>
-      <label><input type="checkbox" id="kitItem-marcadores-materias"> Marcadores de matérias (lista abaixo, 1 mesa)</label>
-      <label><input type="checkbox" id="kitItem-clipes-tematicos"> Clipes temáticos (4, com o tema do kit)</label>
-      <label><input type="checkbox" id="kitItem-identificador-vazado"> Identificador vazado p/ lápis (inicial + nome)</label>
+      <label><input type="checkbox" id="kitItem-regua" checked> Régua 15 cm — formas p/ desenhar</label>
+      <label><input type="checkbox" id="kitItem-regua-janela" checked> Régua 15 cm — janela de leitura</label>
+      <label><input type="checkbox" id="kitItem-marcadores-materias" checked> Marcadores de matérias (9)</label>
+      <label><input type="checkbox" id="kitItem-clipes-tematicos" checked> Clipes temáticos (4)</label>
+      <label><input type="checkbox" id="kitItem-chaveiro" checked> Chaveiro com nome</label>
+      <label><input type="checkbox" id="kitItem-chaveiro-inicial" checked> Chaveiro inicial + nome</label>
+      <label><input type="checkbox" id="kitItem-tag-mochila" checked> Tag de mochila (inicial + nome)</label>
+      <label><input type="checkbox" id="kitItem-protetor-lapis" checked> Protetor de lápis</label>
+      <label><input type="checkbox" id="kitItem-ponteira-lapis" checked> Ponteira em T com nome</label>
+      <label><input type="checkbox" id="kitItem-identificador-vazado" checked> Identificador vazado p/ lápis</label>
+      <label><input type="checkbox" id="kitItem-marcador-livro"> Marcador de livro (extra)</label>
+      <label><input type="checkbox" id="kitItem-plaquinha-estojo"> Plaquinha de estojo (extra)</label>
     </div>
     <div class="grid2">
       <div><label for="kitModelo-chaveiro">Modelo do chaveiro</label>
         <select id="kitModelo-chaveiro">
           <option value="placa">Placa com nome</option>
-          <option value="cursivo-coracao">Cursivo com coração</option>
+          <option value="cursivo-coracao" selected>Cursivo com coração</option>
           <option value="anime-camadas">Anime em camadas (3 cores)</option>
         </select></div>
       <div><label for="kitModelo-tag-mochila">Fixação da tag de mochila</label>
@@ -142,6 +143,7 @@
         </select></div>
       <div><label for="kitModelo-regua">Modelo da régua 15 cm</label>
         <select id="kitModelo-regua">
+          <option value="formas" selected>Formas p/ desenhar (stencil)</option>
           <option value="classica">Clássica reta com nome</option>
           <option value="tematica">Temática (tema + stencil p/ desenhar)</option>
           <option value="janela-leitura">Janela de leitura</option>
@@ -150,7 +152,7 @@
           <option value="desenho-coracao">Com coração em relevo</option>
           <option value="olhal">Com olhal p/ pendurar</option>
         </select></div>
-      <div><label for="kitModelo-ponteira-lapis">Modelo da ponteira</label>
+      <div><label for="kitModelo-ponteira-lapis">Topo da ponteira tubo (se usar tubo)</label>
         <select id="kitModelo-ponteira-lapis">
           <option value="classica">Clássica tubo com nome</option>
           <option value="topo-estrela">Topo estrela</option>
@@ -159,8 +161,8 @@
         </select></div>
       <div><label for="kitPonteiraTipo">Tipo de ponteira</label>
         <select id="kitPonteiraTipo">
+          <option value="nome-topo" selected>Em T com nome (kit completo)</option>
           <option value="tubo">Tubo com nome na frente (encaixa no fundo do lápis)</option>
-          <option value="nome-topo">Nome no topo com contorno</option>
           <option value="tematica">Temática (tema + placa oval com nome)</option>
           <option value="protetora">Protetora da ponta (cobre o grafite/caneta)</option>
         </select></div>
@@ -290,8 +292,8 @@ Ensino Religioso</textarea></div>
     <summary><h2 style="display:inline">6. Preço e saída (3MF / ZIP)</h2></summary>
     <div class="grid2">
       <div><label for="kitCustoKg">Filamento (R$/kg)</label><input id="kitCustoKg" type="number" min="0" step="1" value="100"></div>
-      <div><label for="kitTempo">Tempo de impressão por kit (min, estimativa editável)</label><input id="kitTempo" type="number" min="0" step="1" value="45"></div>
-      <div><label for="kitMao">Mão de obra por kit (min: colar, conferir, embalar)</label><input id="kitMao" type="number" min="0" step="1" value="6"></div>
+      <div><label for="kitTempo">Tempo de impressão por kit (min, estimativa editável)</label><input id="kitTempo" type="number" min="0" step="1" value="170"></div>
+      <div><label for="kitMao">Mão de obra por kit (min: colar, conferir, embalar)</label><input id="kitMao" type="number" min="0" step="1" value="12"></div>
       <div><label for="kitTipoPreco">Preço usado no orçamento e no WhatsApp</label>
         <select id="kitTipoPreco"><option value="feira">Feira ×2,0</option><option value="atacado">Atacado ×1,7</option><option value="encomenda">Encomenda ×2,4</option></select></div>
     </div>
@@ -300,12 +302,13 @@ Ensino Religioso</textarea></div>
       <div><label for="kitClienteNome">Cliente do orçamento (opcional)</label><input id="kitClienteNome" placeholder="Ex.: Escola / mãe do aluno"></div>
     </div>
     <div class="linha">
-      <button class="btn" id="kitBaixar3mf">Projeto 3MF — 1 item por mesa (2–3 cores)</button>
+      <button class="btn" id="kitBaixarMesa">Projeto 3MF — mesa completa (kit inteiro)</button>
+      <button class="btn sec" id="kitBaixar3mf">Projeto 3MF — 1 item por mesa</button>
       <button class="btn sec" id="kitBaixarZip">Baixar ZIP com os STLs</button>
       <button class="btn teal" id="kitCopiarOrcamento">Copiar texto do orçamento</button>
       <a class="btn sec" id="kitWhatsApp" href="#" target="_blank" rel="noopener">Texto pronto no WhatsApp</a>
     </div>
-    <p class="sub" style="margin-top:10px"><strong>Projeto 3MF (rota principal, 2 cores):</strong> um arquivo só p/ OrcaSlicer/Bambu Studio, <strong>1 item por mesa</strong> nomeada (aluno — item), base no <strong>filamento 1</strong> e letras no <strong>filamento 2</strong>, nome já montado sobre a base — imprimir com AMS/BMCU ou troca manual. Na ponteira, o tubo vai em pé e as letras/topo deitados ao lado na mesma mesa, p/ colar. <strong>ZIP com STLs (alternativa sem AMS):</strong> bases e letras em pastas por cor p/ imprimir em mesas separadas e colar — abrindo base + letras juntas, o nome fica dentro da base e não aparece.</p>
+    <p class="sub" style="margin-top:10px"><strong>Mesa completa (rota principal, 2 cores):</strong> o kit inteiro arranjado numa mesa só, igual à prévia, base no <strong>filamento 1</strong> e letras no <strong>filamento 2</strong> — imprimir com AMS/BMCU. <strong>1 item por mesa</strong> e <strong>ZIP por cor</strong> ficam como alternativas.</p>
     <p class="sub" style="margin-top:10px">O WhatsApp só abre com o texto pronto ao tocar no botão — nada é enviado sozinho e nenhum número vai embutido: você escolhe o contato. Próximos personalizados na fila: QR útil (Pix/Instagram, tag de pet), aniversário com topo de bolo, casa e quarto, empresa e evento.</p>
   </details>
 </main>
