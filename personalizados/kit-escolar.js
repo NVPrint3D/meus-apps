@@ -37,7 +37,7 @@
   var ITENS = [
     { id: 'tag-mochila', nome: 'Tag de mochila', W: 88, H: 34, base: 2.6, letra: 1.2, olhal: { cx: 6.5, cy: 17, r: 6.5 } },
     { id: 'chaveiro', nome: 'Chaveiro com nome', W: 78, H: 20, base: 2.4, letra: 1.2, olhal: { cx: 5.5, cy: 10, r: 5.5 } },
-    { id: 'ponteira-lapis', nome: 'Ponteira de lápis/caneta', W: 38, H: 13, base: 1.8, letra: 1.0, ponteira: true, medidaMm: 7.2, formato: 'hexagonal', tipo: 'traseira', modelo: 'classica' },
+    { id: 'ponteira-lapis', nome: 'Ponteira de lápis/caneta', W: 38, H: 13, base: 1.8, letra: 1.4, ponteira: true, medidaMm: 7.2, formato: 'hexagonal', tipo: 'traseira', modelo: 'classica' },
     { id: 'regua', nome: 'Régua 15 cm com nome', W: 160, H: 30, base: 2.4, letra: 1.0 },
     { id: 'marcador-livro', nome: 'Marcador de livro', W: 140, H: 34, base: 1.8, letra: 0.9, olhal: { cx: 6, cy: 17, r: 6 } },
     { id: 'plaquinha-estojo', nome: 'Plaquinha de estojo', W: 84, H: 26, base: 2.4, letra: 1.2 }
@@ -48,6 +48,10 @@
      aqui e no gerador do item. O seletor aparece nas opções do kit e
      no visor; trocar modelo muda mockup, grade, PNG, STL e preço. */
   var MODELOS = {
+    'tag-mochila': [
+      { id: 'olhal', nome: 'Olhal p/ argola/cordão' },
+      { id: 'fenda-alca', nome: 'Fenda p/ alça da mochila (20 × 4 mm)' }
+    ],
     'regua': [
       { id: 'classica', nome: 'Clássica reta' },
       { id: 'ondulada', nome: 'Borda superior ondulada' },
@@ -175,6 +179,15 @@
         ctx.fill();
         ctx.globalCompositeOperation = 'source-over';
       }
+      if (item.id === 'tag-mochila' && item.modelo === 'fenda-alca') {
+        /* Fenda vertical 20 × 4 mm p/ passar a alça da mochila
+           (medida genérica conferida em referência de mercado);
+           parede ao redor ≥ 5 mm nas laterais da placa. */
+        ctx.globalCompositeOperation = 'destination-out';
+        retArredondado(ctx, 6 / RES, 7 / RES, 4 / RES, 20 / RES, 2 / RES);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
     }
     return lerMascara(c, cols, rows);
   }
@@ -212,7 +225,7 @@
     var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
     var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
     ctx.fillStyle = '#000';
-    var fonteMm = 0, figuraEfetivaMm = 0;
+    var fonteMm = 0, figuraEfetivaMm = 0, escalaM = null;
     if (item.id === 'tag-mochila') {
       var largNomeM = item.W - 21 - (item.figura ? 26 : 0);
       if (turma) {
@@ -230,7 +243,7 @@
       /* Nome na face plana da ponteira: caixa ao longo do comprimento
          (38 mm), altura 9,6 mm centrada. Primeiro nome + inicial. */
       fonteMm = textoNaCaixa(ctx, nomeCurto(nome),
-        { x: 5.5, y: (item.H - 9.6) / 2, w: 27, h: 9.6 });
+        { x: 3.5, y: (item.H - 11.5) / 2, w: 31, h: 11.5 });
     } else if (item.id === 'regua') {
       /* Escala de 0 a 15 cm: traço a cada mm, maior a cada 5 mm e a
          cada cm, número a cada cm — exata em todos os modelos.
@@ -239,18 +252,25 @@
          escala p/ depois do furo. */
       var xEscala = item.modelo === 'olhal' ? 17 : 5;
       var embaixo = item.modelo === 'ondulada';
+      /* Escala em canvas próprio: vira SULCO de 0,6 mm na base, não
+         peça solta na cor das letras — traço de 0,6 mm solto não dá
+         p/ colar um a um. Sulco lê na sombra e aceita caneta de
+         pintura se quiser contraste. */
+      var cEsc = novoCanvas(cols, rows), ctxEsc = cEsc.getContext('2d');
+      ctxEsc.fillStyle = '#000';
       for (var mm = 0; mm <= 150; mm++) {
         var comp = mm % 10 === 0 ? 7 : (mm % 5 === 0 ? 5 : 3);
-        var larg = mm % 10 === 0 ? 0.7 : 0.5;
-        ctx.fillRect((xEscala + mm - larg / 2) / RES,
+        var larg = mm % 10 === 0 ? 0.8 : 0.6;
+        ctxEsc.fillRect((xEscala + mm - larg / 2) / RES,
           (embaixo ? item.H - comp : 0) / RES, larg / RES, comp / RES);
       }
       for (var cm = 0; cm <= 15; cm++) {
-        ctx.font = fonteCanvas(4.6 / RES);
-        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(String(cm), (xEscala + cm * 10) / RES,
+        ctxEsc.font = fonteCanvas(4.6 / RES);
+        ctxEsc.textAlign = 'center'; ctxEsc.textBaseline = 'alphabetic';
+        ctxEsc.fillText(String(cm), (xEscala + cm * 10) / RES,
           (embaixo ? item.H - 8.6 : 12.4) / RES);
       }
+      escalaM = lerMascara(cEsc, cols, rows);
       if (embaixo) {
         fonteMm = textoNaCaixa(ctx, nome, { x: 8, y: 6.5, w: item.W - 16, h: 9 });
       } else if (item.figura) {
@@ -286,7 +306,7 @@
       }
       if (item.figura) figuraEfetivaMm = desenharFigura(ctx, item, item.W - 14, item.H / 2, 22, 21);
     }
-    return { mascara: lerMascara(c, cols, rows), fonteMm: fonteMm, figuraEfetivaMm: figuraEfetivaMm };
+    return { mascara: lerMascara(c, cols, rows), fonteMm: fonteMm, figuraEfetivaMm: figuraEfetivaMm, escalaM: escalaM };
   }
 
   function desenharEstrela(ctx, cxMm, cyMm, rMm) {
@@ -512,8 +532,8 @@
     var parede = 1.8;
     var apotemaFora = apotema + parede;
     var rForaMax = lados ? apotemaFora / Math.cos(Math.PI / lados) : apotemaFora;
-    var yFace = apotemaFora + 0.9; /* face plana saliente p/ o nome */
-    var meiaFace = Math.max(5.5, Math.min(8, rForaMax * 0.95));
+    var yFace = apotemaFora + 1.4; /* face plana saliente p/ o nome */
+    var meiaFace = Math.max(6.5, Math.min(10, rForaMax * 1.15));
     var larguraExt = Math.max(2 * rForaMax, 2 * meiaFace);
     var profundidadeExt = rForaMax + yFace;
     var tipo = item.tipo === 'protetora' ? 'protetora' : 'traseira';
@@ -783,13 +803,19 @@
     for (var k = 0; k < cols * rows; k++) if (!baseM[k]) letrasM[k] = 0;
     limparMascara(letrasM, cols, rows);
     for (var k2 = 0; k2 < cols * rows; k2++) if (!baseM[k2]) letrasM[k2] = 0;
+    var escalaM = let_.escalaM || null, celEscala = 0;
     for (var k3 = 0; k3 < cols * rows; k3++) {
       if (baseM[k3]) { hBase[k3] = item.base; celBase++; }
+      if (escalaM && escalaM[k3] && baseM[k3]) {
+        hBase[k3] = Math.max(0.8, item.base - 0.6); celEscala++;
+      }
       if (letrasM[k3]) { hLetras[k3] = item.letra; celLetras++; }
     }
-    var volumeMm3 = (celBase * item.base + celLetras * item.letra) * RES * RES;
+    var volumeMm3 = (celBase * item.base - celEscala * 0.6 +
+      celLetras * item.letra) * RES * RES;
     return {
       item: item, cols: cols, rows: rows, baseM: baseM, letrasM: letrasM,
+      escalaM: escalaM,
       fonteMm: let_.fonteMm, volumeMm3: volumeMm3,
       traco: estimarTraco(letrasM, cols, rows),
       stlBase: function () { return stlBinario(malha(hBase, cols, rows)); },
@@ -921,6 +947,8 @@
         if (clone.modelo !== MODELOS[it.id][0].id)
           clone.nome = it.nome + ' — ' + modeloNome(it.id, clone.modelo).toLowerCase();
       }
+      if (it.id === 'tag-mochila' && clone.modelo === 'fenda-alca')
+        delete clone.olhal;
       if (it.id === 'regua' && clone.modelo === 'olhal') {
         clone.W = 172;
         clone.olhal = { cx: 6.5, cy: 15, r: 6.5 };

@@ -91,6 +91,12 @@
     ctx.fillStyle = 'rgba(0,0,0,0.05)';
     for (var y = 0; y < h; y += Math.max(3, pxMm * 0.8)) ctx.fillRect(0, y, w, 1);
     ctx.globalCompositeOperation = 'source-over';
+    /* sulco da escala da régua: escurecido p/ ler como gravado */
+    if (g.escalaM) {
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(tingir(g.escalaM, g.cols, g.rows, escurecer(rgbBase, 0.35)), 0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
     /* letras em relevo: sombra deslocada + topo claro */
     ctx.globalAlpha = 0.45;
     ctx.drawImage(sombraLetras, pxMm * 0.28, pxMm * 0.34, w, h);

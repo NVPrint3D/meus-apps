@@ -42,3 +42,13 @@ teste_v3_nome_fonte_makerworld.py nas evidências (18/18: primeira tela
 390×844, digitar atualiza visor, fonte muda máscara, slider 60%/teto
 120%, persistência, links exatos, copiar nome, ZIP 24 STLs watertight
 Z=0, sem erro celular/PC).
+
+Rodada v4 (28/12/2026 noite, comparação com 5 exemplos MakerWorld
+baixados p/ estudo — medidas/parâmetros, sem copiar arquivo/código/
+desenho): tag de mochila ganhou fenda de alça 20×4 mm como opção de
+fixação; placa do nome da ponteira maior (traço do exemplo "Ana S."
+de ≈1,21 p/ 1,91 mm) e letras de 1,4 mm; escala da régua virou sulco
+de 0,6 mm na base (traço solto na cor das letras não dava p/ colar).
+Cobertura em teste_v4_comparacao_makerworld.py nas evidências
+(7/7: fenda vazia, traço, escala fora das letras, ZIP 24 STLs
+watertight Z=0, sem erro).
