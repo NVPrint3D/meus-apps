@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#111827">
 <title>Manual — NVPrint3d Personalizados</title>
+<link rel="stylesheet" href="fontes.css">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
@@ -18,7 +19,18 @@
   <p class="sub">App separado da Gestão e do Comercial, sem login. Os dados (nomes, cores, escolhas) ficam só neste aparelho, na chave local <code>nvprint3d_personalizados_*</code> — nada é enviado para servidor. Toda alteração no app atualiza este manual junto.</p>
 
   <div class="card">
-    <h2>Visor — como vai ficar (mockup)</h2>
+    <h2>1. Digite o nome, escolha a fonte e o tamanho</h2>
+    <p class="sub">Logo no topo do app, sem rolar a tela:</p>
+    <ul class="sub" style="margin-left:18px;line-height:1.7">
+      <li><strong>Nome do aluno</strong>: digite um nome por linha (aceita acento e nome composto) — turma toda de uma vez. A <strong>turma/série</strong> é opcional e vai na tag de mochila. O visor logo abaixo atualiza enquanto você digita, sem apertar botão.</li>
+      <li><strong>Fonte da letra</strong>: toque numa das 5 opções — <strong>Forte</strong>, <strong>Moderna</strong>, <strong>Larga</strong>, <strong>Clássica</strong> e <strong>Estreita</strong> — cada uma mostrando a prévia com o nome digitado. São fontes livres embutidas no app, então a mesma fonte vale no visor, na peça e no STL do ZIP, em qualquer aparelho. Nome comprido em peça pequena: a <strong>Estreita</strong> costuma caber melhor; traço abaixo de 1,5 mm gera aviso.</li>
+      <li><strong>Tamanho da letra</strong>: no <strong>automático</strong>, a letra sai no maior tamanho que cabe em cada peça. Desmarque o automático e arraste o controle p/ deixar a letra menor (50% a 120% do automático); acima de 100% ela é limitada ao que cabe, sem estourar a peça, e o app avisa. Ao lado do controle aparece a altura da letra em mm no item que está no visor. Letra abaixo de 4,5 mm de altura gera aviso de leitura difícil.</li>
+    </ul>
+    <p class="sub">Fonte e tamanho valem p/ todos os itens do kit e ficam salvos neste aparelho.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Visor — como vai ficar (mockup)</h2>
     <p class="sub">O visor desenha a peça do jeito que ela sai impressa: mesma forma, cantos arredondados, olhal, ponteira e nome em relevo do arquivo STL, nas cores escolhidas, com as dimensões em mm na tela e no desenho (cotas de largura e altura; a espessura vai no título).</p>
     <ul class="sub" style="margin-left:18px;line-height:1.7">
       <li><strong>Aluno e Item</strong>: escolha quem e qual peça ver. A grade “Todos os itens deste aluno” mostra o kit inteiro; tocar num item abre ele no visor grande.</li>
@@ -30,8 +42,8 @@
   </div>
 
   <div class="card">
-    <h2>Kit Escolar Volta às Aulas</h2>
-    <p class="sub">Cole a lista de nomes da turma (um por linha, aceita acento e nome composto), turma opcional (vai na tag de mochila), cor da base e das letras (nome da cor + cor da prévia), material PLA ou PETG e os itens ligados:</p>
+    <h2>3. Kit Escolar Volta às Aulas</h2>
+    <p class="sub">Com nome, fonte e tamanho definidos no passo 1, escolha cor da base e das letras (nome da cor + cor da prévia), material PLA ou PETG e os itens ligados:</p>
     <ul class="sub" style="margin-left:18px;line-height:1.7">
       <li>Tag de mochila 88 × 34 × 3,8 mm, olhal de 3 mm (parede ≥ 1,8 mm).</li>
       <li>Chaveiro com nome 78 × 20 × 3,6 mm, olhal; primeiro nome + inicial do sobrenome.</li>
@@ -54,6 +66,13 @@
     <p class="sub">Limites honestos: <strong>só contorno simples</strong> — uma única silhueta fechada (um path fechado, polígono, círculo, elipse ou retângulo), sem detalhes internos, sem várias cores, sem foto e sem texto. <strong>Serve</strong>: estrela, coração, bicho ou objeto em silhueta de uma cor só. <strong>Não serve</strong>: desenho com muitos caminhos, detalhe dentro da figura (olho, linha interna, furo), várias cores, contorno aberto ou foto — o app recusa com aviso e não gera peça ruim. Script, link externo e imagem embutida são removidos antes de usar, e nada sai do aparelho (a figura fica só na sessão, não é salva). O relevo é a silhueta preenchida a partir do contorno. Se a figura não couber na área do item, ela é reduzida automaticamente com aviso; detalhe/traço abaixo de 1,5 mm no tamanho escolhido pode sair frágil ou sumir — confira no visor e prove uma peça antes do lote.</p>
     <h3>ZIP com os STLs</h3>
     <p class="sub">“Baixar ZIP com os STLs” gera um STL por aluno/item/cor, em pastas <code>cor-base-*</code> e <code>cor-letras-*</code> (multipartes por cor, sem AMS: imprime as bases juntas, as letras juntas e cola), malhas fechadas (watertight) apoiadas em Z=0, mais <code>conferencia.csv</code>, <code>conferencia.txt</code> e <code>LEIA-ME.txt</code> com o passo a passo de impressão.</p>
+  </div>
+
+  <div class="card">
+    <h2>Modelos prontos no MakerWorld</h2>
+    <p class="sub">Na seção “Modelos prontos no MakerWorld” do app ficam atalhos p/ projetos editáveis de outros autores, um por item do kit: tag de mochila/chaveiro, ponteira com nome (duas opções), régua e marcador de livro + régua. Cada cartão diz o que dá p/ editar lá (nome, fonte, ícone, medida).</p>
+    <p class="sub"><strong>Passo a passo:</strong> 1) toque em <strong>Copiar nome</strong> no cartão (copia o aluno escolhido no visor); 2) toque em <strong>Abrir no MakerWorld</strong> (abre em nova aba); 3) lá, toque em <strong>Customize/Personalize</strong>; 4) cole o nome e confira fonte e medida; 5) baixe o 3MF/STL lá mesmo.</p>
+    <p class="sub"><strong>Licença — atenção antes de vender:</strong> são modelos de terceiros e a licença é de cada autor. Antes de vender peça impressa de um modelo desses, confira a licença na página dele — alguns só permitem venda com licença comercial paga do autor (tiers mensais/membership). Nenhum arquivo deles é baixado ou redistribuído dentro do nosso ZIP; aqui é só link + nome copiado. P/ vender sem depender de terceiro, o caminho é o nosso gerador próprio do Kit Escolar.</p>
   </div>
 
   <div class="card">

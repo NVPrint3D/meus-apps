@@ -28,3 +28,17 @@ Pendente físico (antes de vender lote): ponteira em PETG em cada
 formato/medida usado (traseira e protetora), retenção da universal
 P/G, topo/figura colados e um kit completo impresso e colado
 conferindo letras, peso e tempo para calibrar o preço.
+
+Rodada v3 (28/12/2026 21:41, Marco na tela real: "Não achei onde
+digitar nome, fonte, tamanho fonte..."): bloco "1. Digite o nome" no
+topo, antes do visor (nome/turma, fonte, tamanho na primeira tela do
+celular sem rolar); 5 fontes livres embutidas com prévia do nome
+(Forte/Moderna/Larga/Clássica/Estreita), mesma fonte no visor, na
+máscara e no STL; tamanho da letra automático ou manual em % limitado
+ao que cabe, com mm no item do visor; seção "Modelos prontos no
+MakerWorld" (5 links conferidos, nova aba, copiar nome do aluno do
+visor, aviso de licença, nada de terceiro no ZIP). Cobertura em
+teste_v3_nome_fonte_makerworld.py nas evidências (18/18: primeira tela
+390×844, digitar atualiza visor, fonte muda máscara, slider 60%/teto
+120%, persistência, links exatos, copiar nome, ZIP 24 STLs watertight
+Z=0, sem erro celular/PC).

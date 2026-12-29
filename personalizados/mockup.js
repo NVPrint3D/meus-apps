@@ -411,12 +411,16 @@
     ctx.strokeStyle = cor(escurecer(rgbBase, 0.4)); ctx.lineWidth = 2.5;
     rr(ctx, faceX, faceY, faceLarg, faceAlt, 16); ctx.stroke();
     var nomeCurto = window.KitEscolar.nomeCurto(d.nome);
+    /* mesma fonte embutida e mesmo tamanho % da máscara/STL */
+    var familia = window.KitEscolar.fonteValida(item.fonteId).familia;
     var fonte = faceAlt * 0.62;
-    ctx.font = '800 ' + fonte + 'px Arial, sans-serif';
+    ctx.font = fonte + 'px ' + familia;
     while (ctx.measureText(nomeCurto).width > faceLarg - 26 && fonte > 18) {
       fonte -= 3;
-      ctx.font = '800 ' + fonte + 'px Arial, sans-serif';
+      ctx.font = fonte + 'px ' + familia;
     }
+    fonte = fonte * Math.min(item.tamanhoPct || 100, 100) / 100;
+    ctx.font = fonte + 'px ' + familia;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = cor(escurecer(rgbBase, 0.5), 0.55);
     ctx.fillText(nomeCurto, 600 + 3, cy + 4);
@@ -760,8 +764,15 @@
             ' — encaixe só com teste físico no material do aluno.'
           : '.') +
         (item.figura ? ' Figura SVG aplicada em relevo.' : '') +
-        (d.exemplo ? ' Digite os nomes abaixo para ver a turma de verdade.' : '');
+        ' Fonte ' + window.KitEscolar.fonteNome(item.fonteId) +
+        ', letra com ' + mm(g.fonteMm) + ' mm de altura neste item' +
+        (t.letraAuto ? ' (tamanho automático).'
+          : ' (' + t.letraTamanhoPct + '% do automático).') +
+        (d.exemplo ? ' Digite o nome no passo 1 para ver a turma de verdade.' : '');
     }
+    var infoMm = $('letraTamanhoMm');
+    if (infoMm) infoMm.textContent = '— neste item do visor: letra de ' +
+      mm(g.fonteMm) + ' mm de altura';
     renderizarGrade(d);
   }
 

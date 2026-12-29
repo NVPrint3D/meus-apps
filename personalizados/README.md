@@ -11,7 +11,7 @@ Uso particular, sem planos e sem limites.
   `personalizados/` do repo `NVPrint3D/meus-apps` (staging em
   `~/workspace/nvprint3d-personalizados-publicar/`), mesmo caminho da Gestão.
 - Sem login e sem servidor: dados só neste aparelho, chave local
-  `nvprint3d_personalizados_*`, cache `nvprint3d-personalizados-v1`,
+  `nvprint3d_personalizados_*`, cache `nvprint3d-personalizados-v3`,
   ícone/manifest próprios. Um app nunca lê nem sobrescreve o outro
   (Gestão e Comercial intactos; a Gestão só ganhou um link para cá).
 
@@ -20,9 +20,11 @@ Uso particular, sem planos e sem limites.
 1. **Kit Escolar Volta às Aulas** — lógica provada reaproveitada
    integralmente do gerador que estava na Gestão (`kit-escolar.js`):
    lista de nomes com acento/composto, turma, cor base/letras, PLA/PETG,
-   6 itens ligáveis (tag mochila, chaveiro, tag lápis/caneta, régua
-   15 cm, marcador de livro, plaquinha de estojo), presets/formato/
-   medida da tag (redondo, triangular 3, pentagonal 5, hexagonal 6),
+   6 itens ligáveis (tag mochila, chaveiro, ponteira de lápis/caneta
+   traseira/protetora, régua 15 cm, marcador de livro, plaquinha de
+   estojo), presets/formato/medida da ponteira (redondo, triangular 3,
+   pentagonal 5, hexagonal 6), modelos alternativos de régua/ponteira,
+   figura SVG de contorno simples,
    universal P/G com avisos honestos, acabamentos, ZIP de STLs
    aluno/item/cor watertight em Z=0 + lista de conferência, preço no
    padrão Marco com a conta mostrada. Sem dependência da Gestão:
@@ -36,7 +38,19 @@ Uso particular, sem planos e sem limites.
    zoom/girar/inclinar (controles e arrastar), fundo claro/escuro,
    grade com todos os itens do aluno e **PNG 1200×800** para o cliente
    aprovar. Desenhos próprios em canvas, sem imagem de terceiro.
-3. **Fila aprovada, só estrutura “em breve”**: QR útil; Aniversário
+3. **Nome, fonte e tamanho na primeira tela** (v3, 28/12/2026 21:41):
+   bloco "1. Digite o nome" no topo, antes do visor; 5 fontes livres
+   embutidas (`fontes.css`, subset latino base64: Forte=Noto Sans
+   Black, Moderna=Liberation Sans Bold, Larga=DejaVu Sans Bold,
+   Clássica=Liberation Serif Bold, Estreita=Noto Sans Condensed Black;
+   Noto/Liberation SIL OFL 1.1, DejaVu licença permissiva) com prévia
+   do nome — mesma fonte no visor, na máscara e no STL; tamanho da
+   letra automático (maior que cabe) ou manual em % limitado ao que
+   cabe, com altura em mm no item do visor.
+4. **Modelos prontos no MakerWorld** (v3): seção de atalhos p/ projetos
+   editáveis de terceiros (só link em nova aba + copiar nome do aluno
+   do visor + aviso de licença); nenhum arquivo deles no nosso ZIP.
+5. **Fila aprovada, só estrutura “em breve”**: QR útil; Aniversário
    (topo de bolo); Casa e quarto; Empresa e evento — entram depois,
    um por vez.
 

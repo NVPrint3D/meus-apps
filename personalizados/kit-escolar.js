@@ -16,6 +16,24 @@
      letras onde aplicada; substitui desenho/topo padrão do item. */
   var figuraAtual = null;
 
+  /* Fontes da letra (Marco, 28/12/2026): livres e EMBUTIDAS no app
+     (fontes.css, subset latino) p/ a mesma fonte valer no visor, na
+     máscara das letras e no STL, em qualquer aparelho. */
+  var FONTES = [
+    { id: 'forte', nome: 'Forte', familia: "'NV Forte', Arial, sans-serif" },
+    { id: 'moderna', nome: 'Moderna', familia: "'NV Moderna', Arial, sans-serif" },
+    { id: 'larga', nome: 'Larga', familia: "'NV Larga', Arial, sans-serif" },
+    { id: 'classica', nome: 'Clássica', familia: "'NV Classica', Georgia, serif" },
+    { id: 'estreita', nome: 'Estreita', familia: "'NV Estreita', Arial, sans-serif" }
+  ];
+  function fonteValida(id) {
+    for (var i = 0; i < FONTES.length; i++) if (FONTES[i].id === id) return FONTES[i];
+    return FONTES[0];
+  }
+  function fonteNome(id) { return fonteValida(id).nome; }
+  /* Fonte/tamanho do item em geração (máscara é síncrona). */
+  var letraAtual = { fonteId: 'forte', tamanhoPct: 100 };
+
   var ITENS = [
     { id: 'tag-mochila', nome: 'Tag de mochila', W: 88, H: 34, base: 2.6, letra: 1.2, olhal: { cx: 6.5, cy: 17, r: 6.5 } },
     { id: 'chaveiro', nome: 'Chaveiro com nome', W: 78, H: 20, base: 2.4, letra: 1.2, olhal: { cx: 5.5, cy: 10, r: 5.5 } },
@@ -100,18 +118,24 @@
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
   }
-  var FONTE = '700 %px Arial, Helvetica, sans-serif';
-  /* Desenha texto cabendo na caixa (mm). Devolve a altura da fonte em mm. */
+  function fonteCanvas(px) {
+    return px + 'px ' + fonteValida(letraAtual.fonteId).familia;
+  }
+  /* Desenha texto cabendo na caixa (mm) na fonte escolhida.
+     Automático = maior que cabe; manual = % do automático, limitado
+     ao que cabe (nunca estoura a peça). Devolve a altura em mm. */
   function textoNaCaixa(ctx, texto, caixa, alinhamento) {
     var med = document.createElement('canvas').getContext('2d');
-    med.font = FONTE.replace('%', 100);
+    med.font = fonteCanvas(100);
     var m = med.measureText(texto);
     var larg100 = Math.max(m.width, 1);
     var subida100 = m.actualBoundingBoxAscent || 72;
     var descida100 = m.actualBoundingBoxDescent || 0;
     var escala = Math.min(caixa.w / larg100, caixa.h / Math.max(subida100 + descida100, 1));
+    var pct = Math.min(letraAtual.tamanhoPct || 100, 100);
+    escala = escala * pct / 100;
     var fonteMm = 100 * escala;
-    ctx.font = FONTE.replace('%', fonteMm / RES);
+    ctx.font = fonteCanvas(fonteMm / RES);
     ctx.textAlign = alinhamento || 'center';
     ctx.textBaseline = 'alphabetic';
     var x = alinhamento === 'left' ? caixa.x / RES : (caixa.x + caixa.w / 2) / RES;
@@ -181,6 +205,10 @@
   }
 
   function mascaraLetras(item, nome, turma) {
+    letraAtual = {
+      fonteId: fonteValida(item.fonteId).id,
+      tamanhoPct: item.tamanhoPct || 100
+    };
     var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
     var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
     ctx.fillStyle = '#000';
@@ -218,7 +246,7 @@
           (embaixo ? item.H - comp : 0) / RES, larg / RES, comp / RES);
       }
       for (var cm = 0; cm <= 15; cm++) {
-        ctx.font = FONTE.replace('%', 4.6 / RES);
+        ctx.font = fonteCanvas(4.6 / RES);
         ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
         ctx.fillText(String(cm), (xEscala + cm * 10) / RES,
           (embaixo ? item.H - 8.6 : 12.4) / RES);
@@ -871,6 +899,11 @@
     var tipo = $('kitPonteiraTipo') ? $('kitPonteiraTipo').value : 'traseira';
     var modelos = lerModelos();
     var figCfg = lerFiguraConfig();
+    var fonteSel = document.querySelector('.fonte-opcao.selecionada');
+    var fonteLetra = fonteValida(fonteSel ? fonteSel.getAttribute('data-fonte') : 'forte').id;
+    var letraAuto = $('letraAuto') ? $('letraAuto').checked : true;
+    var letraTamanhoPct = letraAuto ? 100
+      : Math.min(120, Math.max(50, parseFloat($('letraTamanho') ? $('letraTamanho').value : '100') || 100));
     var rotuloFormato = formato === 'universal-p' ? 'universal P ajustável ≈7–10,5 mm'
       : formato === 'universal-g' ? 'universal G ajustável ≈10–14 mm'
       : formato === 'triangular' ? 'triangular 3 lados'
@@ -881,6 +914,8 @@
       return cx && cx.checked;
     }).map(function (it) {
       var clone = Object.assign({}, it);
+      clone.fonteId = fonteLetra;
+      clone.tamanhoPct = letraTamanhoPct;
       if (MODELOS[it.id]) {
         clone.modelo = modelos[it.id];
         if (clone.modelo !== MODELOS[it.id][0].id)
@@ -926,7 +961,9 @@
       tempoMin: parseFloat(String($('kitTempo') ? $('kitTempo').value : '').replace(',', '.')) || 0,
       maoMin: parseFloat(String($('kitMao') ? $('kitMao').value : '').replace(',', '.')) || 0,
       itens: itens, medidaMm: medidaMm, formato: formato, tipo: tipo,
-      modelos: modelos, figura: figuraAtual ? {
+      modelos: modelos, fonteLetra: fonteLetra,
+      letraAuto: letraAuto, letraTamanhoPct: letraTamanhoPct,
+      figura: figuraAtual ? {
         nome: figuraAtual.nome, aplicar: figCfg.aplicar,
         tamanhoMm: figCfg.tamanhoMm, posicao: figCfg.posicao
       } : null
@@ -944,7 +981,8 @@
         material: t.material, custoKg: t.custoKg, tempoMin: t.tempoMin, maoMin: t.maoMin,
         itens: t.itens.map(function (i) { return i.id; }),
         medidaMm: t.medidaMm, formato: t.formato, tipo: t.tipo,
-        modelos: t.modelos,
+        modelos: t.modelos, fonteLetra: t.fonteLetra,
+        letraAuto: t.letraAuto, letraTamanhoPct: t.letraTamanhoPct,
         figuraAplicar: figCfg.aplicar, figuraTamanho: figCfg.tamanhoMm,
         figuraPosicao: figCfg.posicao
       }));
@@ -967,6 +1005,9 @@
       if ($('kitPonteiraMedidaMm') && d.medidaMm) $('kitPonteiraMedidaMm').value = d.medidaMm;
       if ($('kitPonteiraFormato') && d.formato) $('kitPonteiraFormato').value = d.formato;
       if ($('kitPonteiraTipo') && d.tipo) $('kitPonteiraTipo').value = d.tipo;
+      selecionarFonte(fonteValida(d.fonteLetra).id);
+      if ($('letraAuto')) $('letraAuto').checked = d.letraAuto !== false;
+      if ($('letraTamanho') && d.letraTamanhoPct) $('letraTamanho').value = d.letraTamanhoPct;
       if (d.modelos) Object.keys(MODELOS).forEach(function (itemId) {
         var el = $('kitModelo-' + itemId);
         if (el && d.modelos[itemId]) el.value = modeloValido(itemId, d.modelos[itemId]);
@@ -1055,6 +1096,7 @@
   function atualizar() {
     if (!$('kitNomes')) return;
     var t = lerTela();
+    atualizarControlesLetra(t);
     salvarLocal();
     var msg = $('kitMsg'), resumo = $('kitResumo'), precoEl = $('kitPreco');
     var avisos = [];
@@ -1067,6 +1109,8 @@
       return;
     }
     if (!t.itens.length) avisos.push('Nenhum item ligado: marque pelo menos um item do kit.');
+    if (!t.letraAuto && t.letraTamanhoPct > 100)
+      avisos.push('Tamanho da letra em ' + t.letraTamanhoPct + '%: o automático já é o maior que cabe na peça, então a letra fica no tamanho automático (não estoura). P/ letra maior, só peça maior ou nome mais curto.');
     var primeiro = t.nomes[0];
     var gerados = t.itens.map(function (it) { return gerarItem(it, primeiro, t.turma); });
     desenharPrevia(t, gerados);
@@ -1155,7 +1199,9 @@
     var usados = {};
     var linhasCsv = ['aluno;item;cor_base;cor_letras;qtd_base;qtd_letras;dimensoes_mm'];
     var linhasTxt = ['KIT ESCOLAR — LISTA DE CONFERÊNCIA', 'Turma: ' + (t.turma || '-'),
-      'Base: ' + t.corBaseNome + ' · Letras: ' + t.corLetrasNome, ''];
+      'Base: ' + t.corBaseNome + ' · Letras: ' + t.corLetrasNome,
+      'Fonte da letra: ' + fonteNome(t.fonteLetra) + ' · Tamanho: ' +
+      (t.letraAuto ? 'automático (maior que cabe)' : t.letraTamanhoPct + '% do automático'), ''];
     var fila = Promise.resolve();
     t.nomes.forEach(function (nome, idx) {
       fila = fila.then(function () {
@@ -1414,9 +1460,64 @@
     atualizar();
   }
 
+  function selecionarFonte(id) {
+    var botoes = document.querySelectorAll('.fonte-opcao');
+    Array.prototype.forEach.call(botoes, function (b) {
+      var ativa = b.getAttribute('data-fonte') === id;
+      b.classList.toggle('selecionada', ativa);
+      b.setAttribute('aria-pressed', ativa ? 'true' : 'false');
+    });
+  }
+
+  /* Prévia de cada fonte com o nome digitado + rótulo do tamanho. */
+  function atualizarControlesLetra(t) {
+    var nome = (t && t.nomes && t.nomes[0]) || 'Ana Flávia';
+    var curto = nome.length > 18 ? nomeCurto(nome) : nome;
+    Array.prototype.forEach.call(document.querySelectorAll('.fonte-previa'),
+      function (el) { el.textContent = curto; });
+    var rot = $('letraTamanhoValor');
+    if (rot) rot.textContent = t.letraAuto ? 'automático (maior que cabe)'
+      : t.letraTamanhoPct + '% do automático' +
+        (t.letraTamanhoPct > 100 ? ' — limitado ao que cabe' : '');
+    var slider = $('letraTamanho');
+    if (slider) slider.disabled = !!t.letraAuto;
+  }
+
+  /* Copiar o aluno selecionado no visor p/ colar no Customize do
+     MakerWorld (modelos de terceiros, só link — nada deles no ZIP). */
+  function copiarNomeMakerWorld() {
+    var sel = $('mockAluno');
+    var nome = '';
+    if (sel && sel.options.length && sel.selectedIndex >= 0)
+      nome = sel.options[sel.selectedIndex].textContent.trim();
+    if (!nome) {
+      var nomes = nomesDaLista($('kitNomes') ? $('kitNomes').value : '');
+      nome = nomes[0] || '';
+    }
+    var msg = $('mwMsg');
+    function feito() {
+      if (msg) msg.innerHTML = '<div class="ok">Nome "' +
+        nome.replace(/</g, '&lt;') + '" copiado. Abra o modelo, toque em ' +
+        'Customize/Personalize e cole o nome lá.</div>';
+    }
+    if (!nome) {
+      if (msg) msg.innerHTML = '<div class="aviso">Digite o nome do aluno no passo 1 primeiro.</div>';
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(nome).then(feito).catch(function () {
+        if (msg) msg.innerHTML = '<div class="aviso">Não consegui copiar sozinho. Copie: <strong>' +
+          nome.replace(/</g, '&lt;') + '</strong></div>';
+      });
+    else if (msg) msg.innerHTML = '<div class="aviso">Copie o nome: <strong>' +
+      nome.replace(/</g, '&lt;') + '</strong></div>';
+  }
+
   function ligar() {
     if (!$('kitNomes')) return;
     carregarLocal();
+    if (!document.querySelector('.fonte-opcao.selecionada'))
+      selecionarFonte('forte');
     ['kitNomes', 'kitTurma', 'kitCorBaseNome', 'kitCorLetrasNome', 'kitCorBaseHex',
      'kitCorLetrasHex', 'kitMaterial', 'kitCustoKg', 'kitTempo', 'kitMao', 'kitTipoPreco',
      'kitPonteiraMedidaMm', 'kitPonteiraFormato', 'kitPonteiraTipo',
@@ -1461,12 +1562,32 @@
       var rot = $('figTamanhoValor');
       if (rot) rot.textContent = String(figTam.value).replace('.', ',') + ' mm';
     });
+    Array.prototype.forEach.call(document.querySelectorAll('.fonte-opcao'),
+      function (b) {
+        b.addEventListener('click', function () {
+          selecionarFonte(b.getAttribute('data-fonte'));
+          atualizar();
+        });
+      });
+    ['letraAuto', 'letraTamanho'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('input', atualizar);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-copiar-nome]'),
+      function (b) { b.addEventListener('click', copiarNomeMakerWorld); });
     if ($('kitBaixarZip')) $('kitBaixarZip').addEventListener('click', baixarZip);
     if ($('kitCopiarOrcamento')) $('kitCopiarOrcamento').addEventListener('click', copiarOrcamentoKit);
     var rotTam = $('figTamanhoValor');
     if (rotTam && $('figTamanho'))
       rotTam.textContent = String($('figTamanho').value).replace('.', ',') + ' mm';
     atualizar();
+    /* fontes embutidas: quando terminarem de carregar, redesenha
+       máscara/visor com a fonte de verdade (sem divergência) */
+    if (document.fonts && document.fonts.load) {
+      Promise.all(FONTES.map(function (f) {
+        return document.fonts.load('40px ' + f.familia.split(',')[0]);
+      })).then(function () { atualizar(); }).catch(function () {});
+    }
   }
 
   if (typeof document !== 'undefined') {
@@ -1479,6 +1600,7 @@
     gerarItem: gerarItem, montarZip: montarZip, atualizar: atualizar,
     lerTela: lerTela, nomeCurto: nomeCurto, brl: brl, textoOrcamento: textoOrcamento,
     MODELOS: MODELOS, modeloNome: modeloNome, definirModelo: definirModelo,
+    FONTES: FONTES, fonteNome: fonteNome, fonteValida: fonteValida,
     parametrosPonteira: parametrosPonteira,
     figuraAtual: function () { return figuraAtual; }
   };

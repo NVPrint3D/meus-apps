@@ -75,3 +75,25 @@ footer { text-align: center; color: var(--cinza); font-size: 12px; padding: 20px
 .mock-mini canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
 .mock-mini .mock-mini-nome { display: block; font-size: 13px; font-weight: 700; margin-top: 6px; }
 .mock-mini .mock-mini-dim { display: block; font-size: 12px; color: var(--cinza); }
+
+/* nome, fonte e tamanho na primeira tela */
+.nome-card { padding: 14px; }
+.nome-card textarea { font-size: 17px; }
+.fonte-opcoes { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; -webkit-overflow-scrolling: touch; }
+.fonte-opcao { flex: 1 0 118px; background: #fff; border: 2px solid var(--borda); border-radius: 12px; padding: 10px 8px 8px; text-align: center; }
+.fonte-opcao .fonte-previa { display: block; font-size: 20px; line-height: 1.25; white-space: nowrap; overflow: hidden; }
+.fonte-opcao .fonte-nome { display: block; font-size: 12px; font-weight: 700; color: var(--cinza); margin-top: 4px; font-family: system-ui, sans-serif; }
+.fonte-opcao.selecionada { border-color: var(--teal); box-shadow: 0 0 0 2px #0d948833; }
+.fonte-opcao.selecionada .fonte-nome { color: var(--teal); }
+.tamanho-linha { margin-top: 4px; }
+.tamanho-auto { font-size: 14px; }
+.nome-card .visor-slider input[type=range] { width: 100%; padding: 0; border: none; accent-color: var(--teal); }
+.nome-card .visor-slider input[type=range]:disabled { opacity: .4; }
+
+/* modelos prontos no MakerWorld */
+.mw-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+@media (max-width: 600px) { .mw-grade { grid-template-columns: 1fr; } }
+.mw-card { border: 1px solid var(--borda); border-radius: 12px; padding: 12px; }
+.mw-card h3 { margin: 2px 0 6px; }
+.mw-item { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--teal); }
+.mw-card .btn { padding: 10px 14px; font-size: 14px; }

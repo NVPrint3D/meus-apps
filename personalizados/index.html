@@ -7,6 +7,7 @@
 <title>NVPrint3d Personalizados</title>
 <meta name="description" content="Geradores de personalizados da NVPrint3d com visor mockup: Kit Escolar Volta às Aulas com nome, STLs por cor e preço. Sem login, dados só neste aparelho.">
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="fontes.css">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
@@ -26,12 +27,38 @@
 
 <main>
   <h1>Kit Escolar Volta às Aulas</h1>
-  <p class="sub">Cole a lista de nomes da turma, escolha cores e itens e veja no visor como a peça vai ficar impressa. O ZIP vem com os STLs separados por cor (base numa cor, letras em outra, colar depois) e a lista de conferência. Sem login: tudo fica só neste aparelho.</p>
+  <p class="sub">Digite o nome, escolha a fonte e o tamanho da letra e veja no visor como a peça vai ficar. Sem login: tudo fica só neste aparelho.</p>
+
+  <!-- 1. NOME, FONTE E TAMANHO (primeira tela, sem rolar) -->
+  <div class="card nome-card" id="nomeCard">
+    <h2 style="margin-top:0">1. Digite o nome</h2>
+    <label for="kitNomes">Nome do aluno (um por linha p/ a turma toda)</label>
+    <textarea id="kitNomes" rows="2" placeholder="Ex.: Ana Flávia Souza&#10;José Miguel"></textarea>
+    <div class="grid2">
+      <div><label for="kitTurma">Turma / série (opcional, vai na tag de mochila)</label><input id="kitTurma" placeholder="Ex.: 3º ano B"></div>
+    </div>
+    <label>Fonte da letra</label>
+    <div class="fonte-opcoes" id="fonteOpcoes" role="group" aria-label="Fonte da letra">
+      <button type="button" class="fonte-opcao" data-fonte="forte" style="font-family:'NV Forte',sans-serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Forte</span></button>
+      <button type="button" class="fonte-opcao" data-fonte="moderna" style="font-family:'NV Moderna',sans-serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Moderna</span></button>
+      <button type="button" class="fonte-opcao" data-fonte="larga" style="font-family:'NV Larga',sans-serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Larga</span></button>
+      <button type="button" class="fonte-opcao" data-fonte="classica" style="font-family:'NV Classica',serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Clássica</span></button>
+      <button type="button" class="fonte-opcao" data-fonte="estreita" style="font-family:'NV Estreita',sans-serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Estreita</span></button>
+    </div>
+    <div class="linha tamanho-linha">
+      <label class="tamanho-auto"><input type="checkbox" id="letraAuto" checked> Tamanho da letra automático (maior que cabe)</label>
+    </div>
+    <div class="visor-slider">
+      <label for="letraTamanho">Tamanho da letra: <span id="letraTamanhoValor">automático</span> <span class="meta" id="letraTamanhoMm"></span></label>
+      <input id="letraTamanho" type="range" min="50" max="120" step="5" value="100" disabled>
+    </div>
+    <p class="meta">A fonte e o tamanho valem p/ todos os itens, no visor e no STL do ZIP. Desmarque o automático e arraste p/ deixar a letra menor; maior que o automático não passa do que cabe na peça.</p>
+  </div>
 
   <!-- VISOR MOCKUP -->
   <div class="card visor-card" id="visorCard">
     <div class="linha visor-titulo">
-      <h2 style="margin:0">Visor — como vai ficar</h2>
+      <h2 style="margin:0">2. Visor — como vai ficar</h2>
       <span class="badge ativo" id="visorExemplo" style="display:none">exemplo</span>
     </div>
     <div class="grid2 visor-seletores">
@@ -59,13 +86,10 @@
     <div class="mock-grade" id="mockGrade"></div>
   </div>
 
-  <!-- ALUNOS E CORES -->
+  <!-- CORES, MATERIAL E ITENS -->
   <div class="card">
-    <h2>Alunos e cores</h2>
-    <label for="kitNomes">Nomes dos alunos (um por linha)</label>
-    <textarea id="kitNomes" rows="6" placeholder="Ana Flávia Souza&#10;José Miguel&#10;Maria Clara"></textarea>
+    <h2>3. Cores, material e itens</h2>
     <div class="grid2">
-      <div><label for="kitTurma">Turma / série (opcional, vai na tag de mochila)</label><input id="kitTurma" placeholder="Ex.: 3º ano B"></div>
       <div><label for="kitMaterial">Material</label>
         <select id="kitMaterial"><option>PLA</option><option>PETG</option></select></div>
       <div><label for="kitCorBaseNome">Cor da base</label>
@@ -164,6 +188,47 @@
       <label><input type="checkbox" id="figItem-marcador-livro"> Marcador de livro (ao lado do nome)</label>
       <label><input type="checkbox" id="figItem-plaquinha-estojo"> Plaquinha de estojo (ao lado do nome)</label>
     </div>
+  </div>
+
+  <!-- MODELOS PRONTOS NO MAKERWORLD (terceiros, só link) -->
+  <div class="card" id="makerworldCard">
+    <h2 style="margin-top:0">Modelos prontos no MakerWorld</h2>
+    <p class="sub">Projetos editáveis de outros autores, p/ abrir e personalizar lá (Customize). Aqui fica só o atalho com o nome copiado — nenhum arquivo deles entra no nosso ZIP.</p>
+    <p class="meta"><strong>Passo a passo:</strong> 1) toque em “Copiar nome” (copia o aluno escolhido no visor); 2) toque em “Abrir no MakerWorld”; 3) lá, toque em Customize/Personalize; 4) cole o nome e confira fonte e medida; 5) baixe o 3MF/STL lá mesmo.</p>
+    <div class="mw-grade">
+      <div class="mw-card">
+        <p class="mw-item">Tag de mochila / chaveiro</p>
+        <h3>Backpack &amp; Lunchbox Name Tag</h3>
+        <p class="meta">Até 6 nomes, 12 ícones, formas e fontes; fenda p/ alça ou olhal.</p>
+        <div class="linha"><a class="btn" href="https://makerworld.com/en/models/3407932-backpack-lunchbox-name-tag-name-icon" target="_blank" rel="noopener">Abrir no MakerWorld</a><button class="btn sec" type="button" data-copiar-nome>Copiar nome</button></div>
+      </div>
+      <div class="mw-card">
+        <p class="mw-item">Ponteira com nome</p>
+        <h3>Custom Name Gem</h3>
+        <p class="meta">Túnel redondo/hexagonal entre faces, tamanho de fonte em mm, nome em relevo ou gravado.</p>
+        <div class="linha"><a class="btn" href="https://makerworld.com/en/models/3160480-custom-name-gem" target="_blank" rel="noopener">Abrir no MakerWorld</a><button class="btn sec" type="button" data-copiar-nome>Copiar nome</button></div>
+      </div>
+      <div class="mw-card">
+        <p class="mw-item">Ponteira / topper alternativa</p>
+        <h3>Customizable parametric pencil name Toppers</h3>
+        <p class="meta">Até 5 nomes, 10 fontes, diâmetro ajustável, encaixe snap-on.</p>
+        <div class="linha"><a class="btn" href="https://makerworld.com/en/models/3384436-customizable-parametric-pencil-name-toppers-new" target="_blank" rel="noopener">Abrir no MakerWorld</a><button class="btn sec" type="button" data-copiar-nome>Copiar nome</button></div>
+      </div>
+      <div class="mw-card">
+        <p class="mw-item">Régua</p>
+        <h3>Customizable ruler</h3>
+        <p class="meta">Nome, 16 fontes, símbolos, cm/pol, de 10 a 40 cm.</p>
+        <div class="linha"><a class="btn" href="https://makerworld.com/en/models/3526777-customizable-ruler" target="_blank" rel="noopener">Abrir no MakerWorld</a><button class="btn sec" type="button" data-copiar-nome>Copiar nome</button></div>
+      </div>
+      <div class="mw-card">
+        <p class="mw-item">Marcador de livro + régua</p>
+        <h3>Bookmark Ruler — Montessori Reading Guide</h3>
+        <p class="meta">Nome em 1–2 linhas, 6 fontes infantis, 10 desenhos, modo exploded sem AMS.</p>
+        <div class="linha"><a class="btn" href="https://makerworld.com/en/models/3453304-3d-printed-bookmark-ruler-montessori-reading-guide" target="_blank" rel="noopener">Abrir no MakerWorld</a><button class="btn sec" type="button" data-copiar-nome>Copiar nome</button></div>
+      </div>
+    </div>
+    <div id="mwMsg" style="margin-top:10px"></div>
+    <div class="aviso" style="margin-top:10px"><strong>Licença — atenção antes de vender:</strong> são modelos de terceiros e a licença é de cada autor. Antes de <strong>vender</strong> peça impressa de um modelo desses, confira a licença na página dele — alguns só permitem venda com licença comercial paga do autor (tiers/membership). P/ vender sem depender de terceiro, o caminho é o nosso gerador próprio aqui de cima.</div>
   </div>
 
   <!-- PREÇO -->
