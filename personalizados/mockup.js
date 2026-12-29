@@ -610,15 +610,11 @@
       }).join('');
     }
     selAluno.value = String(estado.alunoIdx);
-    var sigI = d.itens.map(function (i) { return i.id; }).join('|');
+    var sigI = d.itens.map(function (i) { return i.id + ':' + i.nome; }).join('|');
     if (selItem.dataset.sig !== sigI) {
       selItem.dataset.sig = sigI;
       selItem.innerHTML = d.itens.map(function (it) {
-        var curto = it.id === 'tag-mochila' ? 'Tag de mochila'
-          : it.id === 'chaveiro' ? 'Chaveiro com nome'
-          : it.id === 'ponteira-lapis' ? 'Ponteira de lápis/caneta'
-          : it.id === 'regua' ? 'Régua 15 cm'
-          : it.id === 'marcador-livro' ? 'Marcador de livro' : 'Plaquinha de estojo';
+        var curto = it.nome.split(' — ')[0];
         return '<option value="' + it.id + '">' + curto + '</option>';
       }).join('');
     }
@@ -637,6 +633,11 @@
         }
         selModelo.value = d.item.modelo || modelosItem[0].id;
       }
+    }
+    var caixaTipo = $('mockTipoCaixa'), selTipo = $('mockTipo');
+    if (caixaTipo && selTipo) {
+      caixaTipo.style.display = d.item.id === 'ponteira-lapis' ? '' : 'none';
+      selTipo.value = d.item.tipo || 'tubo';
     }
     var selo = $('visorExemplo');
     if (selo) selo.style.display = d.exemplo ? '' : 'none';
@@ -688,6 +689,32 @@
   function geometriaPeca(g, t) {
     var item = g.item;
     var rgbBase = hexRgb(t.corBaseHex), rgbLetras = hexRgb(t.corLetrasHex);
+    var rgbSombra = hexRgb(t.corSombraHex || '#111827');
+    if (g.partes && !(item.ponteira && item.tipo !== 'nome-topo' && item.tipo !== 'tematica')) {
+      /* geometria exata das partes (2–3 cores), centrada */
+      var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+      var partesTris = g.partes.map(function (parte) {
+        var tris = parte.tris();
+        for (var i = 0; i < tris.length; i += 3) {
+          var px = tris[i], py = g.topper ? tris[i + 2] : tris[i + 1];
+          if (px < minX) minX = px; if (px > maxX) maxX = px;
+          if (py < minY) minY = py; if (py > maxY) maxY = py;
+        }
+        return { parte: parte, tris: tris };
+      });
+      var cxm = (minX + maxX) / 2, cym = (minY + maxY) / 2;
+      return partesTris.map(function (pt) {
+        var dz = pt.parte.dz || 0;
+        return {
+          tris: pt.tris,
+          rgb: pt.parte.cor === 'base' ? rgbBase
+            : pt.parte.cor === 'sombra' ? rgbSombra : rgbLetras,
+          mapa: g.topper
+            ? function (x, y, z) { return [x - cxm, z - cym, y]; }
+            : function (x, y, z) { return [x - cxm, y - cym, z + dz]; }
+        };
+      });
+    }
     if (item.ponteira) {
       var par = g.par, trisL = g.trisLetras();
       var temTopo = false;
@@ -849,13 +876,14 @@
     ctx.font = '800 40px Arial, sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     var titulo = item.id === 'ponteira-lapis' ? 'Ponteira de lápis/caneta'
-      : item.id === 'regua' ? 'Régua 15 cm com nome' : item.nome;
+      : item.nome.split(' — ')[0];
     ctx.fillText(titulo, 44, 58);
     ctx.font = '500 25px Arial, sans-serif';
     ctx.fillStyle = escuro ? '#cbd5e1' : '#475569';
     var subtitulo = null;
     var espessura = mm(item.base + item.letra);
-    var modeloTxt = item.modelo && window.KitEscolar.MODELOS[item.id]
+    var modeloTxt = item.modelo && window.KitEscolar.MODELOS[item.id] &&
+      !(item.id === 'ponteira-lapis' && (item.tipo === 'nome-topo' || item.tipo === 'tematica'))
       ? ' · ' + window.KitEscolar.modeloNome(item.id, item.modelo) : '';
     subtitulo = d.nome + (t.turma ? ' · ' + t.turma : '') + modeloTxt +
       ' · ' + (item.dimensoesTexto || mm(item.W) + ' × ' + mm(item.H) + ' × ' + espessura + ' mm') +
@@ -869,7 +897,7 @@
 
     /* geometria exata da peça (mesma malha do 3MF/STL), fundo neutro */
     var desenhado3D = desenhar3D(ctx, 44, 116, LARG - 88, ALT - 116 - 64,
-      g, t, (item.ponteira ? -42 : -18) + estado.giro, estado.inclina, estado.zoom, escuro);
+      g, t, (item.ponteira && item.tipo !== 'nome-topo' && item.tipo !== 'tematica' ? -42 : -18) + estado.giro, estado.inclina, estado.zoom, escuro);
     if (!desenhado3D) {
       /* reserva sem WebGL: vista de cima das máscaras (declarado) */
       desenharPeca(ctx, peca, g, 600, 450,
@@ -896,7 +924,10 @@
         ', base ' + t.corBaseNome + ', letras ' + t.corLetrasNome + ' em relevo' +
         modeloTxt +
         (item.id === 'ponteira-lapis'
-          ? ', ' + (t.tipo === 'protetora' ? 'protetora da ponta' : 'traseira com nome') +
+          ? ', ' + (t.tipo === 'protetora' ? 'protetora da ponta'
+              : t.tipo === 'nome-topo' ? 'nome no topo com contorno'
+              : t.tipo === 'tematica' ? 'temática ' + window.KitEscolar.temaValido(t.tema).nome.toLowerCase()
+              : 'tubo traseira com nome') +
             ', cavidade ' + (t.formato.indexOf('universal') === 0
               ? t.formato.replace('universal-p', 'universal P ≈7–10,5 mm').replace('universal-g', 'universal G ≈10–14 mm')
               : t.formato + ' ' + mm(t.medidaMm) + ' mm') +
@@ -935,7 +966,7 @@
       if (escuro) { grad.addColorStop(0, '#1f2937'); grad.addColorStop(1, '#111827'); }
       else { grad.addColorStop(0, '#f8fafc'); grad.addColorStop(1, '#e2e8f0'); }
       ctx.fillStyle = grad; ctx.fillRect(0, 0, 360, 190);
-      desenhar3D(ctx, 6, 4, 348, 182, g, t, item.ponteira ? -42 : -18, 34, 1, escuro);
+      desenhar3D(ctx, 6, 4, 348, 182, g, t, item.ponteira && item.tipo !== 'nome-topo' && item.tipo !== 'tematica' ? -42 : -18, 34, 1, escuro);
       btn.appendChild(cv);
       var nomeEl = document.createElement('span');
       nomeEl.className = 'mock-mini-nome';
@@ -1001,6 +1032,11 @@
     var selModelo = $('mockModelo');
     if (selModelo) selModelo.addEventListener('change', function () {
       window.KitEscolar.definirModelo(estado.itemId, selModelo.value);
+      agendar();
+    });
+    var selTipo = $('mockTipo');
+    if (selTipo) selTipo.addEventListener('change', function () {
+      window.KitEscolar.definirTipoPonteira(selTipo.value);
       agendar();
     });
     var zoom = $('mockZoom'), giro = $('mockGiro'), inclina = $('mockInclina');

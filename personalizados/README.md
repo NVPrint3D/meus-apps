@@ -61,3 +61,14 @@ v5 (28/12/2026): projeto 3MF 1 item por mesa em 2 cores (rota
 principal AMS/BMCU), ZIP por cor como alternativa com aviso no
 LEIA-ME, visor 3D da geometria exata que vai sair. Detalhe em
 TESTES.md.
+
+v6 (29/12/2026): referências MakerWorld que o Marco mandou (ponteiras
+nome no topo/temática, chaveiro cursivo/anime, régua temática, kit 21
+peças, editor de régua) medidas e incorporadas com implementação
+própria — seletor de tipo de ponteira (tubo/nome no topo/temática/
+protetora), temas próprios (9 silhuetas), chaveiro cursivo com coração
+(fonte Cursiva=Pacifico OFL embutida) e anime em camadas 3 cores,
+régua temática/janela de leitura 10/15/20 cm relevo/gravado, itens
+novos ligáveis (marcadores de matérias, clipes temáticos, identificador
+vazado, NFC opcional na tag), tela em seções numeradas/recolhíveis.
+Detalhe em TESTES.md.

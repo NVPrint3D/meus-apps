@@ -75,3 +75,14 @@ metadado base/letras preservado na reexportação do próprio Orca e
 estrutura igual à dos multipartes MakerWorld — limitação do CLI a
 confirmar na GUI antes de imprimir (cores por mesa). Projetos reais
 MakerWorld (trenó/cacto) também falham no CLI (-24), GUI é a prova.
+
+Rodada v6 (29/12/2026, 8 referências medidas em sandbox + ficha):
+teste_v6_referencias.py nas evidências, 37/37 — caso exato Ana Flávia
+8º A com 9 itens, geometria watertight de tipos/modelos novos
+(ponteira tubo watertight provado no trimesh desde a v5; contador JS
+de arestas tem tolerância menor), anime 3 partes/extruders 1-3-2,
+régua gravada 1 parte, 3MF 9 mesas/3 filamentos, capturas v6-*.png
+conferidas (primeira tela, ponteira nome no topo/temática, chaveiro
+cursivo, régua temática). Pendente: tela real do Marco, confirmação
+de cores por mesa na GUI do Orca e teste físico (ponteira nome no
+topo/temática em pé, encaixe, NFC com pausa).

@@ -44,6 +44,7 @@
       <button type="button" class="fonte-opcao" data-fonte="larga" style="font-family:'NV Larga',sans-serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Larga</span></button>
       <button type="button" class="fonte-opcao" data-fonte="classica" style="font-family:'NV Classica',serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Clássica</span></button>
       <button type="button" class="fonte-opcao" data-fonte="estreita" style="font-family:'NV Estreita',sans-serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Estreita</span></button>
+      <button type="button" class="fonte-opcao" data-fonte="cursiva" style="font-family:'NV Cursiva',cursive"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Cursiva</span></button>
     </div>
     <div class="linha tamanho-linha">
       <label class="tamanho-auto"><input type="checkbox" id="letraAuto" checked> Tamanho da letra automático (maior que cabe)</label>
@@ -65,6 +66,13 @@
       <div><label for="mockAluno">Aluno</label><select id="mockAluno"></select></div>
       <div><label for="mockItem">Item</label><select id="mockItem"></select></div>
       <div id="mockModeloCaixa" style="display:none"><label for="mockModelo">Modelo</label><select id="mockModelo"></select></div>
+      <div id="mockTipoCaixa" style="display:none"><label for="mockTipo">Tipo de ponteira</label>
+        <select id="mockTipo">
+          <option value="tubo">Tubo com nome na frente</option>
+          <option value="nome-topo">Nome no topo com contorno</option>
+          <option value="tematica">Temática (tema + placa com nome)</option>
+          <option value="protetora">Protetora da ponta</option>
+        </select></div>
     </div>
     <canvas id="mockCanvas" width="1200" height="800" aria-label="Prévia mockup da peça personalizada"></canvas>
     <p class="meta" id="mockLegenda"></p>
@@ -88,16 +96,27 @@
 
   <!-- CORES, MATERIAL E ITENS -->
   <div class="card">
-    <h2>3. Cores, material e itens</h2>
+    <h2>3. Tema, cores e material</h2>
     <div class="grid2">
       <div><label for="kitMaterial">Material</label>
         <select id="kitMaterial"><option>PLA</option><option>PETG</option></select></div>
       <div><label for="kitCorBaseNome">Cor da base</label>
         <span class="linha" style="gap:6px"><input id="kitCorBaseNome" value="azul" style="flex:1"><input id="kitCorBaseHex" type="color" value="#2563eb" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
+      <div><label for="kitTema">Tema do kit (ponteira/régua temática, marcadores, clipes)</label>
+        <select id="kitTema">
+          <option value="capivara">Capivara</option><option value="dinossauro">Dinossauro</option>
+          <option value="gato">Gato</option><option value="coelho">Coelho</option>
+          <option value="urso">Urso</option><option value="borboleta">Borboleta</option>
+          <option value="foguete">Foguete</option><option value="estrela">Estrela</option>
+          <option value="coracao">Coração</option>
+        </select></div>
+      <div><label for="kitEscola">Escola (opcional, vai na régua)</label><input id="kitEscola" placeholder="Ex.: Escola Municipal"></div>
+      <div><label for="kitCorSombraNome">Cor da sombra (chaveiro anime, 3ª cor)</label>
+        <span class="linha" style="gap:6px"><input id="kitCorSombraNome" value="preto" style="flex:1"><input id="kitCorSombraHex" type="color" value="#111827" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
       <div><label for="kitCorLetrasNome">Cor das letras</label>
         <span class="linha" style="gap:6px"><input id="kitCorLetrasNome" value="branco" style="flex:1"><input id="kitCorLetrasHex" type="color" value="#ffffff" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
     </div>
-    <h3 style="margin-top:14px">Itens do kit</h3>
+    <h2 style="margin-top:18px">4. Itens e tipos</h2>
     <div class="grid2">
       <label><input type="checkbox" id="kitItem-tag-mochila" checked> Tag de mochila (88 × 34 mm, olhal ou fenda p/ alça)</label>
       <label><input type="checkbox" id="kitItem-chaveiro" checked> Chaveiro com nome (78 × 20 mm, olhal; primeiro nome + inicial)</label>
@@ -105,8 +124,17 @@
       <label><input type="checkbox" id="kitItem-regua" checked> Régua 15 cm com nome (160 × 30 mm)</label>
       <label><input type="checkbox" id="kitItem-marcador-livro" checked> Marcador de livro (140 × 34 mm, olhal)</label>
       <label><input type="checkbox" id="kitItem-plaquinha-estojo" checked> Plaquinha de estojo (84 × 26 mm)</label>
+      <label><input type="checkbox" id="kitItem-marcadores-materias"> Marcadores de matérias (lista abaixo, 1 mesa)</label>
+      <label><input type="checkbox" id="kitItem-clipes-tematicos"> Clipes temáticos (4, com o tema do kit)</label>
+      <label><input type="checkbox" id="kitItem-identificador-vazado"> Identificador vazado p/ lápis (inicial + nome)</label>
     </div>
     <div class="grid2">
+      <div><label for="kitModelo-chaveiro">Modelo do chaveiro</label>
+        <select id="kitModelo-chaveiro">
+          <option value="placa">Placa com nome</option>
+          <option value="cursivo-coracao">Cursivo com coração</option>
+          <option value="anime-camadas">Anime em camadas (3 cores)</option>
+        </select></div>
       <div><label for="kitModelo-tag-mochila">Fixação da tag de mochila</label>
         <select id="kitModelo-tag-mochila">
           <option value="olhal">Olhal p/ argola/cordão</option>
@@ -115,6 +143,8 @@
       <div><label for="kitModelo-regua">Modelo da régua 15 cm</label>
         <select id="kitModelo-regua">
           <option value="classica">Clássica reta com nome</option>
+          <option value="tematica">Temática (tema + stencil p/ desenhar)</option>
+          <option value="janela-leitura">Janela de leitura</option>
           <option value="ondulada">Borda superior ondulada (mede pela borda inferior reta)</option>
           <option value="desenho-estrela">Com estrela em relevo</option>
           <option value="desenho-coracao">Com coração em relevo</option>
@@ -129,9 +159,28 @@
         </select></div>
       <div><label for="kitPonteiraTipo">Tipo de ponteira</label>
         <select id="kitPonteiraTipo">
-          <option value="traseira">Traseira com nome (encaixa no fundo do lápis)</option>
+          <option value="tubo">Tubo com nome na frente (encaixa no fundo do lápis)</option>
+          <option value="nome-topo">Nome no topo com contorno</option>
+          <option value="tematica">Temática (tema + placa oval com nome)</option>
           <option value="protetora">Protetora da ponta (cobre o grafite/caneta)</option>
         </select></div>
+      <div><label for="kitReguaComp">Comprimento da régua</label>
+        <select id="kitReguaComp"><option value="10">10 cm</option>
+          <option value="15" selected>15 cm</option><option value="20">20 cm</option></select></div>
+      <div><label for="kitReguaTexto">Texto da régua</label>
+        <select id="kitReguaTexto"><option value="relevo">Em relevo (cor das letras)</option>
+          <option value="gravado">Gravado (sulco na base, 1 cor)</option></select></div>
+      <div><label><input type="checkbox" id="kitNfc"> NFC na tag de mochila (cavidade p/ etiqueta, pausa no fatiador)</label></div>
+      <div><label for="kitMaterias">Matérias dos marcadores (uma por linha, até 12)</label>
+        <textarea id="kitMaterias" rows="4">Português
+Matemática
+Ciências
+História
+Geografia
+Inglês
+Artes
+Educação Física
+Ensino Religioso</textarea></div>
       <div><label for="kitPonteiraMedidaPreset">Ponteira — medida do corpo</label>
         <select id="kitPonteiraMedidaPreset">
           <option value="hexagonal|7.2">Lápis comum hexagonal 7,2 mm (ex.: Faber EcoLápis, Bic Evolution)</option>
@@ -165,8 +214,8 @@
   </div>
 
   <!-- FIGURA SVG -->
-  <div class="card">
-    <h2>Figura SVG (opcional)</h2>
+  <details class="card secao" open>
+    <summary><h2 style="display:inline">5. Figura SVG (opcional)</h2></summary>
     <p class="sub">Coloque uma figura sua em SVG: ela vira relevo na cor das letras, junto do nome — na régua e no topo da ponteira ela substitui o desenho/topo padrão. Tudo local neste aparelho, nada é enviado. <strong>Só contorno simples</strong>: uma única silhueta fechada, sem detalhes internos, sem várias cores e sem foto (serve estrela, coração, bicho em silhueta; não serve desenho com muitos caminhos ou detalhe dentro). Script, link externo e imagem embutida são removidos; arquivo complexo é recusado com aviso.</p>
     <div class="linha">
       <label class="btn" for="figArquivo" style="cursor:pointer">Colocar figura SVG</label>
@@ -193,11 +242,11 @@
       <label><input type="checkbox" id="figItem-marcador-livro"> Marcador de livro (ao lado do nome)</label>
       <label><input type="checkbox" id="figItem-plaquinha-estojo"> Plaquinha de estojo (ao lado do nome)</label>
     </div>
-  </div>
+  </details>
 
   <!-- MODELOS PRONTOS NO MAKERWORLD (terceiros, só link) -->
-  <div class="card" id="makerworldCard">
-    <h2 style="margin-top:0">Modelos prontos no MakerWorld</h2>
+  <details class="card secao" id="makerworldCard">
+    <summary><h2 style="display:inline">Modelos prontos no MakerWorld</h2></summary>
     <p class="sub">Projetos editáveis de outros autores, p/ abrir e personalizar lá (Customize). Aqui fica só o atalho com o nome copiado — nenhum arquivo deles entra no nosso ZIP.</p>
     <p class="meta"><strong>Passo a passo:</strong> 1) toque em “Copiar nome” (copia o aluno escolhido no visor); 2) toque em “Abrir no MakerWorld”; 3) lá, toque em Customize/Personalize; 4) cole o nome e confira fonte e medida; 5) baixe o 3MF/STL lá mesmo.</p>
     <div class="mw-grade">
@@ -234,11 +283,11 @@
     </div>
     <div id="mwMsg" style="margin-top:10px"></div>
     <div class="aviso" style="margin-top:10px"><strong>Licença — atenção antes de vender:</strong> são modelos de terceiros e a licença é de cada autor. Antes de <strong>vender</strong> peça impressa de um modelo desses, confira a licença na página dele — alguns só permitem venda com licença comercial paga do autor (tiers/membership). P/ vender sem depender de terceiro, o caminho é o nosso gerador próprio aqui de cima.</div>
-  </div>
+  </details>
 
   <!-- PREÇO -->
-  <div class="card">
-    <h2>Preço do kit</h2>
+  <details class="card secao" open>
+    <summary><h2 style="display:inline">6. Preço e saída (3MF / ZIP)</h2></summary>
     <div class="grid2">
       <div><label for="kitCustoKg">Filamento (R$/kg)</label><input id="kitCustoKg" type="number" min="0" step="1" value="100"></div>
       <div><label for="kitTempo">Tempo de impressão por kit (min, estimativa editável)</label><input id="kitTempo" type="number" min="0" step="1" value="45"></div>
@@ -251,14 +300,14 @@
       <div><label for="kitClienteNome">Cliente do orçamento (opcional)</label><input id="kitClienteNome" placeholder="Ex.: Escola / mãe do aluno"></div>
     </div>
     <div class="linha">
-      <button class="btn" id="kitBaixar3mf">Projeto 3MF — 1 item por mesa (2 cores)</button>
+      <button class="btn" id="kitBaixar3mf">Projeto 3MF — 1 item por mesa (2–3 cores)</button>
       <button class="btn sec" id="kitBaixarZip">Baixar ZIP com os STLs</button>
       <button class="btn teal" id="kitCopiarOrcamento">Copiar texto do orçamento</button>
       <a class="btn sec" id="kitWhatsApp" href="#" target="_blank" rel="noopener">Texto pronto no WhatsApp</a>
     </div>
     <p class="sub" style="margin-top:10px"><strong>Projeto 3MF (rota principal, 2 cores):</strong> um arquivo só p/ OrcaSlicer/Bambu Studio, <strong>1 item por mesa</strong> nomeada (aluno — item), base no <strong>filamento 1</strong> e letras no <strong>filamento 2</strong>, nome já montado sobre a base — imprimir com AMS/BMCU ou troca manual. Na ponteira, o tubo vai em pé e as letras/topo deitados ao lado na mesma mesa, p/ colar. <strong>ZIP com STLs (alternativa sem AMS):</strong> bases e letras em pastas por cor p/ imprimir em mesas separadas e colar — abrindo base + letras juntas, o nome fica dentro da base e não aparece.</p>
     <p class="sub" style="margin-top:10px">O WhatsApp só abre com o texto pronto ao tocar no botão — nada é enviado sozinho e nenhum número vai embutido: você escolhe o contato. Próximos personalizados na fila: QR útil (Pix/Instagram, tag de pet), aniversário com topo de bolo, casa e quarto, empresa e evento.</p>
-  </div>
+  </details>
 </main>
 
 <footer>

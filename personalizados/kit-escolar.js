@@ -24,8 +24,23 @@
     { id: 'moderna', nome: 'Moderna', familia: "'NV Moderna', Arial, sans-serif" },
     { id: 'larga', nome: 'Larga', familia: "'NV Larga', Arial, sans-serif" },
     { id: 'classica', nome: 'Clássica', familia: "'NV Classica', Georgia, serif" },
-    { id: 'estreita', nome: 'Estreita', familia: "'NV Estreita', Arial, sans-serif" }
+    { id: 'estreita', nome: 'Estreita', familia: "'NV Estreita', Arial, sans-serif" },
+    { id: 'cursiva', nome: 'Cursiva', familia: "'NV Cursiva', 'Comic Sans MS', cursive" }
   ];
+  /* Temas próprios (silhuetas simples desenhadas no app, sem personagem
+     nem marca de terceiro): valem p/ ponteira temática, régua temática,
+     marcadores e clipes do mesmo aluno — kit combinando. */
+  var TEMAS = [
+    { id: 'capivara', nome: 'Capivara' }, { id: 'dinossauro', nome: 'Dinossauro' },
+    { id: 'gato', nome: 'Gato' }, { id: 'coelho', nome: 'Coelho' },
+    { id: 'urso', nome: 'Urso' }, { id: 'borboleta', nome: 'Borboleta' },
+    { id: 'foguete', nome: 'Foguete' }, { id: 'estrela', nome: 'Estrela' },
+    { id: 'coracao', nome: 'Coração' }
+  ];
+  function temaValido(id) {
+    for (var i = 0; i < TEMAS.length; i++) if (TEMAS[i].id === id) return TEMAS[i];
+    return TEMAS[0];
+  }
   function fonteValida(id) {
     for (var i = 0; i < FONTES.length; i++) if (FONTES[i].id === id) return FONTES[i];
     return FONTES[0];
@@ -40,7 +55,10 @@
     { id: 'ponteira-lapis', nome: 'Ponteira de lápis/caneta', W: 38, H: 13, base: 1.8, letra: 1.4, ponteira: true, medidaMm: 7.2, formato: 'hexagonal', tipo: 'traseira', modelo: 'classica' },
     { id: 'regua', nome: 'Régua 15 cm com nome', W: 160, H: 30, base: 2.4, letra: 1.0 },
     { id: 'marcador-livro', nome: 'Marcador de livro', W: 140, H: 34, base: 1.8, letra: 0.9, olhal: { cx: 6, cy: 17, r: 6 } },
-    { id: 'plaquinha-estojo', nome: 'Plaquinha de estojo', W: 84, H: 26, base: 2.4, letra: 1.2 }
+    { id: 'plaquinha-estojo', nome: 'Plaquinha de estojo', W: 84, H: 26, base: 2.4, letra: 1.2 },
+    { id: 'marcadores-materias', nome: 'Marcadores de matérias', W: 150, H: 110, base: 1.8, letra: 0.9 },
+    { id: 'clipes-tematicos', nome: 'Clipes temáticos (4)', W: 116, H: 44, base: 2.0, letra: 1.0 },
+    { id: 'identificador-vazado', nome: 'Identificador vazado p/ lápis', W: 64, H: 32, base: 2.6, letra: 1.2 }
   ];
 
   /* Modelos alternativos por item (Marco, 28/12/2026): estrutura pronta
@@ -52,8 +70,15 @@
       { id: 'olhal', nome: 'Olhal p/ argola/cordão' },
       { id: 'fenda-alca', nome: 'Fenda p/ alça da mochila (20 × 4 mm)' }
     ],
+    'chaveiro': [
+      { id: 'placa', nome: 'Placa com nome' },
+      { id: 'cursivo-coracao', nome: 'Cursivo com coração' },
+      { id: 'anime-camadas', nome: 'Anime em camadas (3 cores)' }
+    ],
     'regua': [
       { id: 'classica', nome: 'Clássica reta' },
+      { id: 'tematica', nome: 'Temática (tema + stencil)' },
+      { id: 'janela-leitura', nome: 'Janela de leitura' },
       { id: 'ondulada', nome: 'Borda superior ondulada' },
       { id: 'desenho-estrela', nome: 'Com estrela em relevo' },
       { id: 'desenho-coracao', nome: 'Com coração em relevo' },
@@ -148,10 +173,226 @@
     return fonteMm;
   }
 
-  function mascaraBase(item) {
+  /* Dilata máscara por raioMm (contorno seguindo a silhueta das letras,
+     como nos toppers/chaveiros de referência: outline 2–3,4 mm). */
+  function dilatarMascara(m, cols, rows, raioMm) {
+    var r = Math.max(1, Math.round(raioMm / RES)), atual = m;
+    for (var passo = 0; passo < r; passo++) {
+      var nova = new Uint8Array(atual);
+      for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
+        if (atual[j * cols + i]) continue;
+        if ((i > 0 && atual[j * cols + i - 1]) || (i < cols - 1 && atual[j * cols + i + 1]) ||
+            (j > 0 && atual[(j - 1) * cols + i]) || (j < rows - 1 && atual[(j + 1) * cols + i]))
+          nova[j * cols + i] = 1;
+      }
+      atual = nova;
+    }
+    limparMascara(atual, cols, rows);
+    return atual;
+  }
+  function larguraTextoMm(texto, alturaMm, fonteId) {
+    var med = document.createElement('canvas').getContext('2d');
+    var salva = letraAtual.fonteId;
+    letraAtual.fonteId = fonteId || salva;
+    med.font = fonteCanvas(100);
+    var m = med.measureText(texto);
+    letraAtual.fonteId = salva;
+    var alt100 = (m.actualBoundingBoxAscent || 72) + (m.actualBoundingBoxDescent || 0);
+    return Math.max(m.width, 1) * alturaMm / Math.max(alt100, 1);
+  }
+  /* Máscara de texto centrado numa caixa W×H mm, na fonte dada. */
+  function mascaraDeTexto(texto, W, H, fonteId, caixa) {
+    var cols = Math.round(W / RES), rows = Math.round(H / RES);
+    var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    var salva = letraAtual.fonteId;
+    letraAtual.fonteId = fonteId;
+    var fonteMm = textoNaCaixa(ctx, texto, caixa || { x: 2, y: 2, w: W - 4, h: H - 4 });
+    letraAtual.fonteId = salva;
+    var m = lerMascara(c, cols, rows);
+    limparMascara(m, cols, rows);
+    return { mascara: m, cols: cols, rows: rows, fonteMm: fonteMm };
+  }
+  function elipse(ctx, cx, cy, rx, ry) {
+    ctx.beginPath();
+    ctx.ellipse(cx / RES, cy / RES, rx / RES, ry / RES, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function triangulo(ctx, x1, y1, x2, y2, x3, y3) {
+    ctx.beginPath();
+    ctx.moveTo(x1 / RES, y1 / RES); ctx.lineTo(x2 / RES, y2 / RES);
+    ctx.lineTo(x3 / RES, y3 / RES); ctx.closePath(); ctx.fill();
+  }
+  /* Tema próprio em silhueta, centrado em (cx,cy) mm, raio rMm.
+     Canvas y p/ baixo: "cima" do desenho = cy menor. Olhos/focinho são
+     furos (destination-out) p/ a cor de baixo aparecer. */
+  function desenharTema(ctx, tema, cx, cy, r) {
+    if (tema === 'estrela') { desenharEstrela(ctx, cx, cy, r); return; }
+    if (tema === 'coracao') { desenharCoracao(ctx, cx, cy, r * 0.92); return; }
+    if (tema === 'gato' || tema === 'urso' || tema === 'coelho') {
+      if (tema === 'gato') {
+        triangulo(ctx, cx - r * 0.85, cy - r * 0.35, cx - r * 0.7, cy - r * 1.05, cx - r * 0.25, cy - r * 0.7);
+        triangulo(ctx, cx + r * 0.85, cy - r * 0.35, cx + r * 0.7, cy - r * 1.05, cx + r * 0.25, cy - r * 0.7);
+      } else if (tema === 'urso') {
+        elipse(ctx, cx - r * 0.62, cy - r * 0.62, r * 0.34, r * 0.34);
+        elipse(ctx, cx + r * 0.62, cy - r * 0.62, r * 0.34, r * 0.34);
+      } else {
+        elipse(ctx, cx - r * 0.38, cy - r * 0.95, r * 0.24, r * 0.62);
+        elipse(ctx, cx + r * 0.38, cy - r * 0.95, r * 0.24, r * 0.62);
+      }
+      elipse(ctx, cx, cy + r * 0.1, r * 0.88, r * 0.8);
+      ctx.globalCompositeOperation = 'destination-out';
+      elipse(ctx, cx - r * 0.34, cy, r * 0.11, r * 0.14);
+      elipse(ctx, cx + r * 0.34, cy, r * 0.11, r * 0.14);
+      elipse(ctx, cx, cy + r * 0.42, r * 0.3, r * 0.2);
+      ctx.globalCompositeOperation = 'source-over';
+      return;
+    }
+    if (tema === 'capivara') {
+      retArredondado(ctx, (cx - r) / RES, (cy - r * 0.55) / RES, 2 * r / RES, r * 1.25 / RES, r * 0.45 / RES);
+      ctx.fill();
+      elipse(ctx, cx - r * 0.55, cy - r * 0.62, r * 0.2, r * 0.2);
+      retArredondado(ctx, (cx + r * 0.45) / RES, (cy - r * 0.15) / RES, r * 0.6 / RES, r * 0.75 / RES, r * 0.25 / RES);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out';
+      elipse(ctx, cx + r * 0.28, cy - r * 0.28, r * 0.1, r * 0.12);
+      elipse(ctx, cx + r * 0.82, cy + r * 0.18, r * 0.09, r * 0.09);
+      ctx.globalCompositeOperation = 'source-over';
+      return;
+    }
+    if (tema === 'dinossauro') {
+      triangulo(ctx, cx - r * 1.05, cy + r * 0.55, cx - r * 0.25, cy - r * 0.25, cx - r * 0.1, cy + r * 0.7);
+      elipse(ctx, cx - r * 0.05, cy + r * 0.25, r * 0.72, r * 0.58);
+      elipse(ctx, cx + r * 0.62, cy - r * 0.5, r * 0.42, r * 0.36);
+      retArredondado(ctx, (cx + r * 0.25) / RES, (cy - r * 0.55) / RES, r * 0.42 / RES, r * 0.8 / RES, r * 0.18 / RES);
+      ctx.fill();
+      for (var k = 0; k < 3; k++)
+        triangulo(ctx, cx - r * (0.55 - k * 0.38), cy - r * 0.28,
+          cx - r * (0.36 - k * 0.38), cy - r * 0.72, cx - r * (0.17 - k * 0.38), cy - r * 0.3);
+      ctx.globalCompositeOperation = 'destination-out';
+      elipse(ctx, cx + r * 0.72, cy - r * 0.58, r * 0.09, r * 0.11);
+      ctx.globalCompositeOperation = 'source-over';
+      return;
+    }
+    if (tema === 'borboleta') {
+      elipse(ctx, cx - r * 0.52, cy - r * 0.42, r * 0.52, r * 0.4);
+      elipse(ctx, cx + r * 0.52, cy - r * 0.42, r * 0.52, r * 0.4);
+      elipse(ctx, cx - r * 0.46, cy + r * 0.42, r * 0.44, r * 0.34);
+      elipse(ctx, cx + r * 0.46, cy + r * 0.42, r * 0.44, r * 0.34);
+      elipse(ctx, cx, cy, r * 0.16, r * 0.72);
+      elipse(ctx, cx, cy - r * 0.82, r * 0.2, r * 0.2);
+      return;
+    }
+    /* foguete */
+    ctx.beginPath();
+    ctx.moveTo(cx / RES, (cy - r * 1.05) / RES);
+    ctx.bezierCurveTo((cx + r * 0.55) / RES, (cy - r * 0.4) / RES,
+      (cx + r * 0.6) / RES, (cy + r * 0.25) / RES, (cx + r * 0.5) / RES, (cy + r * 0.62) / RES);
+    ctx.lineTo((cx + r * 0.95) / RES, (cy + r * 1.0) / RES);
+    ctx.lineTo((cx + r * 0.42) / RES, (cy + r * 0.82) / RES);
+    ctx.lineTo((cx + r * 0.3) / RES, (cy + r * 1.02) / RES);
+    ctx.lineTo((cx - r * 0.3) / RES, (cy + r * 1.02) / RES);
+    ctx.lineTo((cx - r * 0.42) / RES, (cy + r * 0.82) / RES);
+    ctx.lineTo((cx - r * 0.95) / RES, (cy + r * 1.0) / RES);
+    ctx.lineTo((cx - r * 0.5) / RES, (cy + r * 0.62) / RES);
+    ctx.bezierCurveTo((cx - r * 0.6) / RES, (cy + r * 0.25) / RES,
+      (cx - r * 0.55) / RES, (cy - r * 0.4) / RES, cx / RES, (cy - r * 1.05) / RES);
+    ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    elipse(ctx, cx, cy - r * 0.18, r * 0.26, r * 0.26);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  function transformarTris(tris, fn) {
+    var out = new Array(tris.length);
+    for (var i = 0; i < tris.length; i += 3) {
+      var p = fn(tris[i], tris[i + 1], tris[i + 2]);
+      out[i] = p[0]; out[i + 1] = p[1]; out[i + 2] = p[2];
+    }
+    return out;
+  }
+  /* Tubo de encaixe vertical atrás da placa do topper: eixo Z, boca
+     aberta embaixo (Z=0), teto fechado em cima; cavidade segue o
+     formato/medida do lápis com folga +0,3 mm, parede 1,6 mm.
+     Centro em (cx, cyProfundidade). */
+  function tuboEncaixeTris(item, cx, cy, altura) {
+    var par = parametrosPonteira(Object.assign({}, item, { tipo: 'traseira' }));
+    var apDentro = par.apotema, apFora = apDentro + 1.6;
+    var tris = [], PASSOS = 180, zTeto = altura - 2.2;
+    function ponto(theta, r, z) {
+      return [cx + r * Math.sin(theta), cy + r * Math.cos(theta), z];
+    }
+    function tri(a, b, c) { tris.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); }
+    function quad(a, b, c, d) { tri(a, b, c); tri(a, c, d); }
+    for (var i = 0; i < PASSOS; i++) {
+      var t0 = i * 2 * Math.PI / PASSOS, t1 = (i + 1) * 2 * Math.PI / PASSOS;
+      var fo0 = raioPoligono(apFora, par.lados, t0), fo1 = raioPoligono(apFora, par.lados, t1);
+      var fi0 = raioPoligono(apDentro, par.lados, t0), fi1 = raioPoligono(apDentro, par.lados, t1);
+      quad(ponto(t0, fo0, 0), ponto(t0, fo0, altura), ponto(t1, fo1, altura), ponto(t1, fo1, 0));
+      quad(ponto(t0, fi0, 0), ponto(t1, fi1, 0), ponto(t1, fi1, zTeto), ponto(t0, fi0, zTeto));
+      quad(ponto(t0, fo0, 0), ponto(t1, fo1, 0), ponto(t1, fi1, 0), ponto(t0, fi0, 0));
+    }
+    /* teto da cavidade + tampa superior: superfície única fechada */
+    var centro = [cx, cy, zTeto], centroTopo = [cx, cy, altura];
+    for (var k = 0; k < PASSOS; k++) {
+      var a0 = k * 2 * Math.PI / PASSOS, a1 = (k + 1) * 2 * Math.PI / PASSOS;
+      tri(centro, ponto(a1, raioPoligono(apDentro, par.lados, a1), zTeto),
+          ponto(a0, raioPoligono(apDentro, par.lados, a0), zTeto));
+      tri(centroTopo, ponto(a0, raioPoligono(apFora, par.lados, a0), altura),
+          ponto(a1, raioPoligono(apFora, par.lados, a1), altura));
+    }
+    return tris;
+  }
+  function volumeTris(tris) {
+    var v = 0;
+    for (var k = 0; k < tris.length; k += 9) {
+      v += (tris[k] * (tris[k + 4] * tris[k + 8] - tris[k + 5] * tris[k + 7]) -
+            tris[k + 1] * (tris[k + 3] * tris[k + 8] - tris[k + 5] * tris[k + 6]) +
+            tris[k + 2] * (tris[k + 3] * tris[k + 7] - tris[k + 4] * tris[k + 6])) / 6;
+    }
+    return Math.abs(v);
+  }
+
+  function mascaraBase(item, nome) {
     var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
     var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
     ctx.fillStyle = '#000';
+    if (item.id === 'marcadores-materias') {
+      var materias = item.materias && item.materias.length ? item.materias : ['Português'];
+      materias.forEach(function (mat, idx) {
+        var mx = 2 + (idx % 2) * 74, my = 2 + Math.floor(idx / 2) * 22;
+        retArredondado(ctx, mx / RES, my / RES, 72 / RES, 18 / RES, 4 / RES);
+        ctx.fill();
+      });
+      return lerMascara(c, cols, rows);
+    }
+    if (item.id === 'clipes-tematicos') {
+      for (var ci = 0; ci < 4; ci++) {
+        var cx0 = 2 + (ci % 2) * 57, cy0 = 2 + Math.floor(ci / 2) * 21;
+        retArredondado(ctx, cx0 / RES, cy0 / RES, 54 / RES, 18 / RES, 8 / RES);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'destination-out';
+        retArredondado(ctx, (cx0 + 16) / RES, (cy0 + 6.5) / RES, 34 / RES, 5 / RES, 2.5 / RES);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      return lerMascara(c, cols, rows);
+    }
+    if (item.id === 'identificador-vazado') {
+      retArredondado(ctx, 0, 0, cols, rows, 8 / RES);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out';
+      /* furo p/ o lápis (medida + folga) e inicial vazada */
+      ctx.beginPath();
+      ctx.arc(11 / RES, 16 / RES, ((item.medidaMm || 7.2) + 0.3) / 2 / RES, 0, Math.PI * 2);
+      ctx.fill();
+      var inicial = (nome || 'A').trim().charAt(0).toUpperCase();
+      var salvaF = letraAtual.fonteId;
+      letraAtual.fonteId = item.fonteId || 'forte';
+      textoNaCaixa(ctx, inicial, { x: 20, y: 4, w: 18, h: 24 });
+      letraAtual.fonteId = salvaF;
+      ctx.globalCompositeOperation = 'source-over';
+      return lerMascara(c, cols, rows);
+    }
     if (item.id === 'regua' && item.modelo === 'ondulada') {
       /* Borda superior ondulada decorativa; a borda de medir é a
          INFERIOR, reta, com os traços exatos (ver mascaraLetras). */
@@ -177,6 +418,21 @@
         ctx.beginPath(); /* furo do olhal: 3 mm, parede = r - 1,5 ≥ 1,8 */
         ctx.arc(item.olhal.cx / RES, item.olhal.cy / RES, 1.5 / RES, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      if (item.id === 'regua' && (item.modelo === 'tematica' || item.modelo === 'janela-leitura')) {
+        ctx.globalCompositeOperation = 'destination-out';
+        if (item.modelo === 'janela-leitura') {
+          retArredondado(ctx, 18 / RES, 15 / RES, (item.W - 36) / RES, 8.5 / RES, 3 / RES);
+          ctx.fill();
+        } else {
+          /* stencils vazados p/ desenhar: círculo, triângulo, estrela, coração */
+          var sx = item.W - 52, sy = 24.5;
+          ctx.beginPath(); ctx.arc(sx / RES, sy / RES, 4.2 / RES, 0, Math.PI * 2); ctx.fill();
+          triangulo(ctx, sx + 13, sy - 4.6, sx + 8.4, sy + 4.2, sx + 17.6, sy + 4.2);
+          desenharEstrela(ctx, sx + 26, sy, 5);
+          desenharCoracao(ctx, sx + 39, sy, 4.8);
+        }
         ctx.globalCompositeOperation = 'source-over';
       }
       if (item.id === 'tag-mochila' && item.modelo === 'fenda-alca') {
@@ -227,7 +483,7 @@
     ctx.fillStyle = '#000';
     var fonteMm = 0, figuraEfetivaMm = 0, escalaM = null;
     if (item.id === 'tag-mochila') {
-      var largNomeM = item.W - 21 - (item.figura ? 26 : 0);
+      var largNomeM = item.W - 21 - (item.figura ? 26 : 0) - (item.nfc ? 30 : 0);
       if (turma) {
         fonteMm = textoNaCaixa(ctx, nome, { x: 17, y: 2.5, w: largNomeM, h: 18 });
         textoNaCaixa(ctx, turma, { x: 17, y: 22, w: largNomeM, h: 9 });
@@ -258,20 +514,30 @@
          pintura se quiser contraste. */
       var cEsc = novoCanvas(cols, rows), ctxEsc = cEsc.getContext('2d');
       ctxEsc.fillStyle = '#000';
-      for (var mm = 0; mm <= 150; mm++) {
+      var cmMax = Math.floor((item.W - xEscala - 5) / 10);
+      for (var mm = 0; mm <= cmMax * 10; mm++) {
         var comp = mm % 10 === 0 ? 7 : (mm % 5 === 0 ? 5 : 3);
         var larg = mm % 10 === 0 ? 0.8 : 0.6;
         ctxEsc.fillRect((xEscala + mm - larg / 2) / RES,
           (embaixo ? item.H - comp : 0) / RES, larg / RES, comp / RES);
       }
-      for (var cm = 0; cm <= 15; cm++) {
+      for (var cm = 0; cm <= cmMax; cm++) {
         ctxEsc.font = fonteCanvas(4.6 / RES);
         ctxEsc.textAlign = 'center'; ctxEsc.textBaseline = 'alphabetic';
         ctxEsc.fillText(String(cm), (xEscala + cm * 10) / RES,
           (embaixo ? item.H - 8.6 : 12.4) / RES);
       }
       escalaM = lerMascara(cEsc, cols, rows);
-      if (embaixo) {
+      if (item.modelo === 'tematica') {
+        desenharTema(ctx, item.tema || 'capivara', 17, 25, 9);
+        var textoRegua = nome + (turma ? ' · ' + turma : '') +
+          (item.escola ? ' · ' + item.escola : '');
+        fonteMm = textoNaCaixa(ctx, textoRegua, { x: 29, y: 17.5, w: item.W - 86, h: 14 });
+      } else if (item.modelo === 'janela-leitura') {
+        var textoJanela = nome + (turma ? ' · ' + turma : '') +
+          (item.escola ? ' · ' + item.escola : '');
+        fonteMm = textoNaCaixa(ctx, textoJanela, { x: 8, y: 25, w: item.W - 16, h: 11 });
+      } else if (embaixo) {
         fonteMm = textoNaCaixa(ctx, nome, { x: 8, y: 6.5, w: item.W - 16, h: 9 });
       } else if (item.figura) {
         var posFig = item.figura.posicao;
@@ -287,13 +553,30 @@
         if (item.modelo === 'desenho-estrela') desenharEstrela(ctx, item.W - 14, 21.5, 6.2);
         else desenharCoracao(ctx, item.W - 14, 21.5, 6.4);
       } else {
-        fonteMm = textoNaCaixa(ctx, nome,
+        var textoClassica = nome + (turma ? ' · ' + turma : '') +
+          (item.escola ? ' · ' + item.escola : '');
+        fonteMm = textoNaCaixa(ctx, textoClassica,
           { x: xEscala + 3, y: 15, w: item.W - xEscala - 11, h: 12 });
       }
     } else if (item.id === 'marcador-livro') {
       fonteMm = textoNaCaixa(ctx, nome,
         { x: 17, y: 6, w: item.W - 22 - (item.figura ? 27 : 0), h: item.H - 12 });
       if (item.figura) figuraEfetivaMm = desenharFigura(ctx, item, item.W - 15, item.H / 2, 24, 27);
+    } else if (item.id === 'marcadores-materias') {
+      var mats = item.materias && item.materias.length ? item.materias : ['Português'];
+      mats.forEach(function (mat, idx) {
+        var mx = 2 + (idx % 2) * 74, my = 2 + Math.floor(idx / 2) * 22;
+        desenharTema(ctx, item.tema || 'capivara', mx + 9, my + 9, 6.5);
+        fonteMm = textoNaCaixa(ctx, mat, { x: mx + 17, y: my + 3, w: 52, h: 12 });
+      });
+    } else if (item.id === 'clipes-tematicos') {
+      for (var ci2 = 0; ci2 < 4; ci2++) {
+        var cx1 = 2 + (ci2 % 2) * 57, cy1 = 2 + Math.floor(ci2 / 2) * 21;
+        desenharTema(ctx, item.tema || 'capivara', cx1 + 9, cy1 + 9, 6.8);
+      }
+      fonteMm = 10;
+    } else if (item.id === 'identificador-vazado') {
+      fonteMm = textoNaCaixa(ctx, nomeCurto(nome), { x: 38, y: 6, w: 23, h: 20 });
     } else { /* plaquinha-estojo: nome em duas linhas p/ letra grossa */
       var partes = nome.trim().split(/\s+/);
       var largNomeE = item.W - 10 - (item.figura ? 25 : 0);
@@ -761,13 +1044,14 @@
       volumeTopo = celTopo * RES * RES * 2.4;
     }
     var volumeMm3 = corpo.volumeMm3 + celLetras * RES * RES * item.letra + volumeTopo;
-    return {
+    var resultadoP = {
       item: item, cols: cols, rows: rows, baseM: baseM, letrasM: letrasM,
       fonteMm: let_.fonteMm, volumeMm3: volumeMm3,
       traco: estimarTraco(letrasM, cols, rows),
       figuraEfetivaMm: let_.figuraEfetivaMm || 0,
       figuraEfetivaMm: topo && item.figura ? 18 : 0,
       par: par,
+      partes: null, /* preenchido abaixo, após trisLetras */
       trisBase: function () { return corpo.tris; },
       trisLetras: function () {
         /* letras + topo (2,4 mm) lado a lado, deitados p/ colar */
@@ -790,13 +1074,163 @@
       stlBase: function () { return stlBinario(this.trisBase()); },
       stlLetras: function () { return stlBinario(this.trisLetras()); }
     };
+    resultadoP.partes = [
+      { nome: 'tubo', cor: 'base', extruder: 1, aoLado: false,
+        tris: function () { return resultadoP.trisBase(); } },
+      { nome: 'letras/topo p/ colar', cor: 'letras', extruder: 2, aoLado: true,
+        tris: function () { return resultadoP.trisLetras(); } }
+    ];
+    return resultadoP;
+  }
+
+  /* Ponteira nome no topo / temática (referências 2965122, 3344456,
+     3907835 medidas: placa 26–47 mm, outline 2,5–3,4, base ~1–2,
+     letra 1–2,5, túnel atrás). Nossa versão: placa vertical em XZ
+     (imprime em pé apoiada na base da placa + boca do tubo), letras
+     em relevo na frente, tubo de encaixe atrás seguindo formato/
+     medida do lápis. Temática: tema em relevo + placa oval com nome. */
+  function gerarTopper(item, nome) {
+    var tematica = item.tipo === 'tematica';
+    var texto = nomeCurto(nome);
+    var fonteId = item.fonteId || 'forte';
+    var W, H, baseM, letrasM, cols, rows, fonteMm;
+    if (tematica) {
+      W = 52; H = 34;
+      cols = Math.round(W / RES); rows = Math.round(H / RES);
+      var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
+      ctx.fillStyle = '#000';
+      elipse(ctx, W / 2, H / 2, W / 2 - 1, H / 2 - 1);
+      baseM = lerMascara(c, cols, rows);
+      var c2 = novoCanvas(cols, rows), ctx2 = c2.getContext('2d');
+      ctx2.fillStyle = '#000';
+      desenharTema(ctx2, item.tema || 'capivara', 14, H / 2, 10.5);
+      var salva = letraAtual.fonteId; letraAtual.fonteId = fonteId;
+      fonteMm = textoNaCaixa(ctx2, texto, { x: 25, y: 10, w: 24, h: 14 });
+      letraAtual.fonteId = salva;
+      letrasM = lerMascara(c2, cols, rows);
+    } else {
+      var alturaLetra = 13;
+      var largTexto = larguraTextoMm(texto, alturaLetra, fonteId);
+      W = Math.ceil(Math.min(110, Math.max(34, largTexto + 12)));
+      H = 22;
+      var tm = mascaraDeTexto(texto, W, H, fonteId,
+        { x: 6, y: 4.5, w: W - 12, h: alturaLetra });
+      cols = tm.cols; rows = tm.rows; letrasM = tm.mascara; fonteMm = tm.fonteMm;
+      baseM = dilatarMascara(letrasM, cols, rows, 2.8);
+    }
+    for (var k = 0; k < cols * rows; k++) if (!baseM[k]) letrasM[k] = 0;
+    limparMascara(letrasM, cols, rows);
+    var hBase = new Float64Array(cols * rows), hLetras = new Float64Array(cols * rows);
+    for (var k2 = 0; k2 < cols * rows; k2++) {
+      if (baseM[k2]) hBase[k2] = 2.2;
+      if (letrasM[k2]) hLetras[k2] = 1.4;
+    }
+    /* placa vertical: (x, y máscara, z espessura) -> (x, z, y) */
+    function vertical(tris, y0) {
+      return transformarTris(tris, function (x, y, z) { return [x, y0 + z, y]; });
+    }
+    var trisBasePlaca = vertical(malha(hBase, cols, rows), 0);
+    var trisLetrasPlaca = vertical(malha(hLetras, cols, rows), 2.2);
+    var par = parametrosPonteira(Object.assign({}, item, { tipo: 'traseira' }));
+    var tubo = tuboEncaixeTris(item, W / 2, -(par.apotema + 0.4), Math.min(H - 2, 26));
+    var trisBase = trisBasePlaca.concat(tubo);
+    var volumeMm3 = volumeTris(trisBase) + volumeTris(trisLetrasPlaca);
+    return {
+      item: item, cols: cols, rows: rows, baseM: baseM, letrasM: letrasM,
+      fonteMm: fonteMm, volumeMm3: volumeMm3,
+      traco: estimarTraco(letrasM, cols, rows), par: par, topper: true,
+      partes: [
+        { nome: 'placa + tubo de encaixe', cor: 'base', extruder: 1,
+          tris: function () { return trisBase; } },
+        { nome: tematica ? 'tema + nome' : 'nome', cor: 'letras', extruder: 2,
+          tris: function () { return trisLetrasPlaca; } }
+      ],
+      trisBase: function () { return trisBase; },
+      trisLetras: function () { return trisLetrasPlaca; },
+      stlBase: function () { return stlBinario(trisBase); },
+      stlLetras: function () { return stlBinario(trisLetrasPlaca); }
+    };
+  }
+
+  /* Chaveiro cursivo com coração (ref. 2700113: 43×22×4, texto 16,
+     argola integrada) e anime em camadas (ref. 3519698: 26×19×6,
+     outline 2, camadas 1,4–2, furo argola 5). Nossos: contorno
+     seguindo a silhueta, olhal reforçado fundido ao contorno. */
+  function gerarChaveiroEspecial(item, nome) {
+    var anime = item.modelo === 'anime-camadas';
+    var texto = nomeCurto(nome);
+    var fonteId = anime ? 'forte' : 'cursiva';
+    var alturaLetra = anime ? 15 : 14;
+    var largTexto = larguraTextoMm(texto, alturaLetra, fonteId);
+    var W = Math.ceil(Math.min(120, Math.max(46, largTexto + (anime ? 22 : 30))));
+    var H = anime ? 30 : 28;
+    var cols = Math.round(W / RES), rows = Math.round(H / RES);
+    var c = novoCanvas(cols, rows), ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    var salva = letraAtual.fonteId; letraAtual.fonteId = fonteId;
+    var fonteMm = textoNaCaixa(ctx, texto,
+      { x: 14, y: (H - alturaLetra) / 2, w: W - (anime ? 18 : 26), h: alturaLetra });
+    letraAtual.fonteId = salva;
+    if (!anime) desenharCoracao(ctx, W - 8, H / 2, 5.2);
+    var letrasM = lerMascara(c, cols, rows);
+    limparMascara(letrasM, cols, rows);
+    var sombraM = anime ? dilatarMascara(letrasM, cols, rows, 1.6) : null;
+    var baseM = dilatarMascara(anime ? sombraM : letrasM, cols, rows, anime ? 2.0 : 2.6);
+    /* olhal à esquerda fundido ao contorno, furo 5 mm (anime) / 4,5 */
+    var cOlhal = novoCanvas(cols, rows), ctxO = cOlhal.getContext('2d');
+    ctxO.fillStyle = '#000';
+    ctxO.beginPath(); ctxO.arc(7 / RES, (H / 2) / RES, 6.5 / RES, 0, Math.PI * 2); ctxO.fill();
+    var olhalM = lerMascara(cOlhal, cols, rows);
+    for (var k = 0; k < cols * rows; k++) if (olhalM[k]) baseM[k] = 1;
+    limparMascara(baseM, cols, rows);
+    var raioFuro = (anime ? 2.5 : 2.25);
+    for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
+      var dx = i * RES + RES / 2 - 7, dy = j * RES + RES / 2 - H / 2;
+      if (dx * dx + dy * dy < raioFuro * raioFuro) {
+        baseM[j * cols + i] = 0;
+        if (sombraM) sombraM[j * cols + i] = 0;
+        letrasM[j * cols + i] = 0;
+      }
+    }
+    function camada(mascara, altura) {
+      var h = new Float64Array(cols * rows);
+      for (var k2 = 0; k2 < cols * rows; k2++) if (mascara[k2]) h[k2] = altura;
+      return malha(h, cols, rows);
+    }
+    var trisBase = camada(baseM, 2.2);
+    var trisSombra = anime ? transformarTris(camada(sombraM, 1.4),
+      function (x, y, z) { return [x, y, z + 2.2]; }) : null;
+    var trisLetras = transformarTris(camada(letrasM, 1.4),
+      function (x, y, z) { return [x, y, z + (anime ? 3.6 : 2.2)]; });
+    var partes = [
+      { nome: 'contorno', cor: 'base', extruder: 1, tris: function () { return trisBase; } }
+    ];
+    if (anime) partes.push({ nome: 'sombra', cor: 'sombra', extruder: 3,
+      tris: function () { return trisSombra; } });
+    partes.push({ nome: 'nome', cor: 'letras', extruder: 2,
+      tris: function () { return trisLetras; } });
+    var volumeMm3 = partes.reduce(function (s, p) { return s + volumeTris(p.tris()); }, 0);
+    return {
+      item: item, cols: cols, rows: rows, baseM: baseM, letrasM: letrasM,
+      fonteMm: fonteMm, volumeMm3: volumeMm3,
+      traco: estimarTraco(letrasM, cols, rows), partes: partes,
+      trisBase: function () { return trisBase; },
+      trisLetras: function () { return trisLetras; },
+      trisSombra: trisSombra ? function () { return trisSombra; } : null,
+      stlBase: function () { return stlBinario(trisBase); },
+      stlLetras: function () { return stlBinario(trisLetras); }
+    };
   }
 
   /* Gera base + letras de um item p/ um aluno. */
   function gerarItem(item, nome, turma) {
+    if (item.ponteira && (item.tipo === 'nome-topo' || item.tipo === 'tematica'))
+      return gerarTopper(item, nome);
     if (item.ponteira) return gerarPonteira(item, nome);
+    if (item.id === 'chaveiro' && item.modelo && item.modelo !== 'placa')
+      return gerarChaveiroEspecial(item, nome);
     var cols = Math.round(item.W / RES), rows = Math.round(item.H / RES);
-    var baseM = mascaraBase(item);
+    var baseM = mascaraBase(item, nome);
     var let_ = mascaraLetras(item, nome, turma);
     var letrasM = let_.mascara;
     var hBase = new Float64Array(cols * rows);
@@ -806,25 +1240,49 @@
     limparMascara(letrasM, cols, rows);
     for (var k2 = 0; k2 < cols * rows; k2++) if (!baseM[k2]) letrasM[k2] = 0;
     var escalaM = let_.escalaM || null, celEscala = 0;
+    /* texto gravado (régua): nome/tema viram sulco na base, sem peça
+       na cor das letras; NFC na tag: cavidade Ø26,4×1,2 p/ etiqueta,
+       coberta na pausa (instrução no manual/LEIA-ME) */
+    var gravado = item.id === 'regua' && item.textoRegua === 'gravado';
+    var letrasVistaM = letrasM;
     for (var k3 = 0; k3 < cols * rows; k3++) {
       if (baseM[k3]) { hBase[k3] = item.base; celBase++; }
       if (escalaM && escalaM[k3] && baseM[k3]) {
         hBase[k3] = Math.max(0.8, item.base - 0.6); celEscala++;
       }
-      if (letrasM[k3]) { hLetras[k3] = item.letra; celLetras++; }
+      if (gravado && letrasM[k3] && baseM[k3]) {
+        hBase[k3] = Math.max(0.8, item.base - 0.8); celEscala++;
+      }
+      if (item.nfc && item.id === 'tag-mochila' && baseM[k3]) {
+        var nx = (k3 % cols) * RES + RES / 2 - (item.W - 16);
+        var ny = Math.floor(k3 / cols) * RES + RES / 2 - item.H / 2;
+        if (nx * nx + ny * ny < 13.2 * 13.2)
+          hBase[k3] = Math.max(0.8, item.base - 1.2);
+      }
+      if (letrasM[k3] && !gravado) { hLetras[k3] = item.letra; celLetras++; }
     }
+    if (gravado) letrasM = new Uint8Array(cols * rows);
     var volumeMm3 = (celBase * item.base - celEscala * 0.6 +
       celLetras * item.letra) * RES * RES;
-    return {
-      item: item, cols: cols, rows: rows, baseM: baseM, letrasM: letrasM,
-      escalaM: escalaM,
+    var resultado = {
+      item: item, cols: cols, rows: rows, baseM: baseM,
+      letrasM: gravado ? letrasVistaM : letrasM,
+      escalaM: escalaM, gravado: gravado,
       fonteMm: let_.fonteMm, volumeMm3: volumeMm3,
-      traco: estimarTraco(letrasM, cols, rows),
+      traco: estimarTraco(letrasVistaM, cols, rows),
       trisBase: function () { return malha(hBase, cols, rows); },
       trisLetras: function () { return malha(hLetras, cols, rows); },
       stlBase: function () { return stlBinario(this.trisBase()); },
       stlLetras: function () { return stlBinario(this.trisLetras()); }
     };
+    resultado.partes = [
+      { nome: 'base', cor: 'base', extruder: 1,
+        tris: function () { return resultado.trisBase(); }, dz: 0 }
+    ];
+    if (!gravado) resultado.partes.push(
+      { nome: 'letras', cor: 'letras', extruder: 2,
+        tris: function () { return resultado.trisLetras(); }, dz: item.base - 0.2 });
+    return resultado;
   }
 
   /* ---------- ZIP (deflate do navegador, reserva sem compressão) ---------- */
@@ -1031,7 +1489,7 @@
           '      <metadata key="source_offset_x" value="0"/>\n' +
           '      <metadata key="source_offset_y" value="0"/>\n' +
           '      <metadata key="source_offset_z" value="0"/>\n' +
-          (pi === 1 ? '      <metadata key="extruder" value="2"/>\n' : '') +
+          (parte.extruder > 1 ? '      <metadata key="extruder" value="' + parte.extruder + '"/>\n' : '') +
           '      <mesh_stat face_count="' + parte.faces +
           '" edges_fixed="0" degenerate_facets="0" facets_removed="0" ' +
           'facets_reversed="0" backwards_edges="0"/>\n    </part>';
@@ -1053,8 +1511,8 @@
         '    <metadata key="plater_name" value="' + escXml(mesa.nome) + '"/>\n' +
         '    <metadata key="locked" value="false"/>\n' +
         '    <metadata key="filament_map_mode" value="Auto For Flush"/>\n' +
-        '    <metadata key="filament_maps" value="1 1"/>\n' +
-        '    <metadata key="filament_volume_maps" value="0 0"/>\n' +
+        '    <metadata key="filament_maps" value="' + t.coresFilamento.map(function () { return '1'; }).join(' ') + '"/>\n' +
+        '    <metadata key="filament_volume_maps" value="' + t.coresFilamento.map(function () { return '0'; }).join(' ') + '"/>\n' +
         inst + '\n  </plate>';
     }).join('\n');
     var assemble = mesas.map(function (mesa) {
@@ -1096,19 +1554,18 @@
       wipe_tower_y: ['200'],
       single_extruder_multi_material: '1',
       filament_map_mode: 'Auto For Flush',
-      filament_colour: [t.corBaseHex, t.corLetrasHex],
-      filament_type: [t.material, t.material],
-      filament_settings_id: [
-        'Generic ' + t.material + ' @BBL A1',
-        'Generic ' + t.material + ' @BBL A1'
-      ],
-      filament_diameter: ['1.75', '1.75'],
-      nozzle_temperature: petg ? ['255', '255'] : ['220', '220'],
-      nozzle_temperature_initial_layer: petg ? ['255', '255'] : ['220', '220'],
-      textured_plate_temp: petg ? ['80', '80'] : ['65', '65'],
-      textured_plate_temp_initial_layer: petg ? ['80', '80'] : ['65', '65'],
-      hot_plate_temp: petg ? ['80', '80'] : ['65', '65'],
-      hot_plate_temp_initial_layer: petg ? ['80', '80'] : ['65', '65']
+      filament_colour: t.coresFilamento,
+      filament_type: t.coresFilamento.map(function () { return t.material; }),
+      filament_settings_id: t.coresFilamento.map(function () {
+        return 'Generic ' + t.material + ' @BBL A1';
+      }),
+      filament_diameter: t.coresFilamento.map(function () { return '1.75'; }),
+      nozzle_temperature: t.coresFilamento.map(function () { return petg ? '255' : '220'; }),
+      nozzle_temperature_initial_layer: t.coresFilamento.map(function () { return petg ? '255' : '220'; }),
+      textured_plate_temp: t.coresFilamento.map(function () { return petg ? '80' : '65'; }),
+      textured_plate_temp_initial_layer: t.coresFilamento.map(function () { return petg ? '80' : '65'; }),
+      hot_plate_temp: t.coresFilamento.map(function () { return petg ? '80' : '65'; }),
+      hot_plate_temp_initial_layer: t.coresFilamento.map(function () { return petg ? '80' : '65'; })
     };
     var seq = {};
     mesas.forEach(function (mesa, i) {
@@ -1130,7 +1587,7 @@
         dados: cod.encode(JSON.stringify({
           bbox_all: [minX, minY, maxX, maxY], bbox_objects: objsJson,
           bed_type: 'textured_plate',
-          filament_colors: [t.corBaseHex, t.corLetrasHex], filament_ids: [],
+          filament_colors: t.coresFilamento, filament_ids: [],
           first_extruder: 0, first_layer_time: 0, is_seq_print: false,
           nozzle_diameter: 0.4, version: 2
         }))
@@ -1176,7 +1633,7 @@
     if (!estado || !estado.t.nomes.length || !estado.t.itens.length) return;
     var t = estado.t;
     var btn = $('kitBaixar3mf');
-    var rotulo = 'Projeto 3MF — 1 item por mesa (2 cores)';
+    var rotulo = 'Projeto 3MF — 1 item por mesa (2–3 cores)';
     if (btn) { btn.disabled = true; btn.textContent = 'Gerando projeto 3MF…'; }
     var mesas = [], total = t.nomes.length * t.itens.length, feitas = 0;
     var fila = Promise.resolve();
@@ -1188,27 +1645,37 @@
           var idx = mesas.length;
           var ox = (idx % 3) * 307.2, oy = -Math.floor(idx / 3) * 307.2;
           var g = gerarItem(it, nome, t.turma);
+          var partesGeradas = g.partes.map(function (parte) {
+            var tris = parte.tris();
+            return { nome: parte.nome + ' (filamento ' + parte.extruder + ')',
+              extruder: parte.extruder, tris: tris, lim: limitesTris(tris),
+              dz: parte.dz || 0, aoLado: !!parte.aoLado };
+          });
           var mesaDx, mesaDy, partesMesa;
-          if (it.ponteira) {
-            var trisL = g.trisLetras(), limL = limitesTris(trisL);
-            var largL = limL.max[0] - limL.min[0], altL = limL.max[1] - limL.min[1];
-            mesaDx = ox + 64; mesaDy = oy + 128;
-            partesMesa = [
-              { nome: 'tubo (filamento 1 ' + t.corBaseNome + ')',
-                extruder: 1, tris: g.trisBase(), dx: 0, dy: 0, dz: 0 },
-              { nome: 'letras/topo p/ colar (filamento 2 ' + t.corLetrasNome + ')',
-                extruder: 2, tris: trisL,
-                dx: 160 - largL / 2 - limL.min[0] - 64,
-                dy: -altL / 2 - limL.min[1], dz: 0 }
-            ];
+          if (partesGeradas.some(function (p2) { return p2.aoLado; })) {
+            /* tubo em pé + letras ao lado, mesma mesa */
+            mesaDx = ox + 70; mesaDy = oy + 128;
+            partesMesa = partesGeradas.map(function (p2) {
+              if (!p2.aoLado) return { nome: p2.nome, extruder: p2.extruder,
+                tris: p2.tris, dx: 0, dy: 0, dz: 0 };
+              var largL = p2.lim.max[0] - p2.lim.min[0];
+              var altL = p2.lim.max[1] - p2.lim.min[1];
+              return { nome: p2.nome, extruder: p2.extruder, tris: p2.tris,
+                dx: 110 - largL / 2 - p2.lim.min[0],
+                dy: -altL / 2 - p2.lim.min[1], dz: 0 };
+            });
           } else {
-            mesaDx = ox + 128 - it.W / 2; mesaDy = oy + 128 - it.H / 2;
-            partesMesa = [
-              { nome: 'base (filamento 1 ' + t.corBaseNome + ')',
-                extruder: 1, tris: g.trisBase(), dx: 0, dy: 0, dz: 0 },
-              { nome: 'letras (filamento 2 ' + t.corLetrasNome + ')',
-                extruder: 2, tris: g.trisLetras(), dx: 0, dy: 0, dz: it.base - 0.2 }
-            ];
+            var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            partesGeradas.forEach(function (p2) {
+              minX = Math.min(minX, p2.lim.min[0]); minY = Math.min(minY, p2.lim.min[1]);
+              maxX = Math.max(maxX, p2.lim.max[0]); maxY = Math.max(maxY, p2.lim.max[1]);
+            });
+            mesaDx = ox + 128 - (minX + maxX) / 2;
+            mesaDy = oy + 128 - (minY + maxY) / 2;
+            partesMesa = partesGeradas.map(function (p2) {
+              return { nome: p2.nome, extruder: p2.extruder, tris: p2.tris,
+                dx: 0, dy: 0, dz: p2.dz };
+            });
           }
           mesas.push({ nome: nome + ' — ' + it.nome, dx: mesaDx, dy: mesaDy, partes: partesMesa });
           feitas++;
@@ -1269,7 +1736,17 @@
     var medidaMm = Math.min(16, Math.max(4,
       parseFloat(String($('kitPonteiraMedidaMm') ? $('kitPonteiraMedidaMm').value : '7.2').replace(',', '.')) || 7.2));
     var formato = $('kitPonteiraFormato') ? $('kitPonteiraFormato').value : 'hexagonal';
-    var tipo = $('kitPonteiraTipo') ? $('kitPonteiraTipo').value : 'traseira';
+    var tipo = $('kitPonteiraTipo') ? $('kitPonteiraTipo').value : 'tubo';
+    if (tipo === 'traseira') tipo = 'tubo';
+    var tema = temaValido($('kitTema') ? $('kitTema').value : 'capivara').id;
+    var escola = ($('kitEscola') ? $('kitEscola').value : '').trim();
+    var materias = nomesDaLista($('kitMaterias') ? $('kitMaterias').value : '')
+      .slice(0, 12);
+    if (!materias.length) materias = ['Português', 'Matemática', 'Ciências',
+      'História', 'Geografia', 'Inglês', 'Artes', 'Educação Física', 'Ensino Religioso'];
+    var nfc = $('kitNfc') ? $('kitNfc').checked : false;
+    var reguaComp = parseInt($('kitReguaComp') ? $('kitReguaComp').value : '15', 10) || 15;
+    var textoRegua = $('kitReguaTexto') ? $('kitReguaTexto').value : 'relevo';
     var modelos = lerModelos();
     var figCfg = lerFiguraConfig();
     var fonteSel = document.querySelector('.fonte-opcao.selecionada');
@@ -1288,6 +1765,15 @@
     }).map(function (it) {
       var clone = Object.assign({}, it);
       clone.fonteId = fonteLetra;
+      clone.tema = tema; clone.escola = escola; clone.materias = materias;
+      clone.nfc = nfc; clone.textoRegua = textoRegua;
+      if (it.id === 'marcadores-materias')
+        clone.H = Math.ceil(materias.length / 2) * 22 + 2;
+      if (it.id === 'identificador-vazado') clone.medidaMm = medidaMm;
+      if (it.id === 'regua') {
+        clone.W = reguaComp * 10 + 10;
+        clone.nome = 'Régua ' + reguaComp + ' cm com nome';
+      }
       clone.tamanhoPct = letraTamanhoPct;
       if (MODELOS[it.id]) {
         clone.modelo = modelos[it.id];
@@ -1297,22 +1783,33 @@
       if (it.id === 'tag-mochila' && clone.modelo === 'fenda-alca')
         delete clone.olhal;
       if (it.id === 'regua' && clone.modelo === 'olhal') {
-        clone.W = 172;
+        clone.W = reguaComp * 10 + 22;
         clone.olhal = { cx: 6.5, cy: 15, r: 6.5 };
       }
+      if (it.id === 'regua' && clone.modelo && clone.modelo !== 'classica')
+        clone.nome = 'Régua ' + reguaComp + ' cm com nome — ' +
+          modeloNome(it.id, clone.modelo).toLowerCase();
+      if (it.id === 'regua')
+        clone.H = clone.modelo === 'tematica' ? 36
+          : clone.modelo === 'janela-leitura' ? 38 : 30;
+      if (it.id === 'tag-mochila' && nfc) clone.nome += ' + NFC';
       if (it.ponteira) {
         clone.medidaMm = medidaMm; clone.formato = formato; clone.tipo = tipo;
         var par = parametrosPonteira(clone);
         clone.H = Math.ceil(par.larguraExt * 2) / 2;
         clone.nome = 'Ponteira de lápis/caneta ' +
-          (tipo === 'protetora' ? 'protetora da ponta' : 'traseira com nome') + ' ' +
+          (tipo === 'protetora' ? 'protetora da ponta'
+            : tipo === 'nome-topo' ? 'nome no topo'
+            : tipo === 'tematica' ? 'temática ' + temaValido(tema).nome.toLowerCase()
+            : 'tubo traseira com nome') + ' ' +
           rotuloFormato +
           (formato.indexOf('universal') === 0 ? '' :
             ' ' + String(medidaMm).replace('.', ',') + ' mm') +
           (clone.modelo && clone.modelo !== 'classica'
             ? ' — ' + modeloNome(it.id, clone.modelo).toLowerCase() : '');
-        clone.dimensoesTexto = '38 × Ø' +
-          par.larguraExt.toFixed(1).replace('.', ',') + ' mm';
+        clone.dimensoesTexto = (tipo === 'nome-topo' || tipo === 'tematica')
+          ? 'placa + tubo ' + String(medidaMm).replace('.', ',') + ' mm'
+          : '38 × Ø' + par.larguraExt.toFixed(1).replace('.', ',') + ' mm';
       }
       if (figuraAtual && figCfg.aplicar.indexOf(it.id) >= 0) {
         clone.figura = {
@@ -1324,6 +1821,9 @@
       }
       return clone;
     });
+    var usaSombra = itens.some(function (i) {
+      return i.id === 'chaveiro' && i.modelo === 'anime-camadas';
+    });
     return {
       nomes: nomesDaLista($('kitNomes') ? $('kitNomes').value : ''),
       turma: ($('kitTurma') ? $('kitTurma').value : '').trim(),
@@ -1331,6 +1831,10 @@
       corLetrasNome: ($('kitCorLetrasNome') ? $('kitCorLetrasNome').value : '').trim() || 'branco',
       corBaseHex: $('kitCorBaseHex') ? $('kitCorBaseHex').value : '#2563eb',
       corLetrasHex: $('kitCorLetrasHex') ? $('kitCorLetrasHex').value : '#ffffff',
+      corSombraNome: ($('kitCorSombraNome') ? $('kitCorSombraNome').value : '').trim() || 'preto',
+      corSombraHex: $('kitCorSombraHex') ? $('kitCorSombraHex').value : '#111827',
+      tema: tema, escola: escola, materias: materias, nfc: nfc,
+      reguaComp: reguaComp, textoRegua: textoRegua,
       material: $('kitMaterial') ? $('kitMaterial').value : 'PLA',
       custoKg: parseFloat(String($('kitCustoKg') ? $('kitCustoKg').value : '').replace(',', '.')) || 0,
       tempoMin: parseFloat(String($('kitTempo') ? $('kitTempo').value : '').replace(',', '.')) || 0,
@@ -1338,6 +1842,12 @@
       itens: itens, medidaMm: medidaMm, formato: formato, tipo: tipo,
       modelos: modelos, fonteLetra: fonteLetra,
       letraAuto: letraAuto, letraTamanhoPct: letraTamanhoPct,
+      coresFilamento: usaSombra
+        ? [($('kitCorBaseHex') ? $('kitCorBaseHex').value : '#2563eb'),
+           ($('kitCorLetrasHex') ? $('kitCorLetrasHex').value : '#ffffff'),
+           ($('kitCorSombraHex') ? $('kitCorSombraHex').value : '#111827')]
+        : [($('kitCorBaseHex') ? $('kitCorBaseHex').value : '#2563eb'),
+           ($('kitCorLetrasHex') ? $('kitCorLetrasHex').value : '#ffffff')],
       figura: figuraAtual ? {
         nome: figuraAtual.nome, aplicar: figCfg.aplicar,
         tamanhoMm: figCfg.tamanhoMm, posicao: figCfg.posicao
@@ -1357,6 +1867,9 @@
         itens: t.itens.map(function (i) { return i.id; }),
         medidaMm: t.medidaMm, formato: t.formato, tipo: t.tipo,
         modelos: t.modelos, fonteLetra: t.fonteLetra,
+        tema: t.tema, escola: t.escola, materias: t.materias.join('\n'),
+        nfc: t.nfc, reguaComp: t.reguaComp, textoRegua: t.textoRegua,
+        corSombraNome: t.corSombraNome, corSombraHex: t.corSombraHex,
         letraAuto: t.letraAuto, letraTamanhoPct: t.letraTamanhoPct,
         figuraAplicar: figCfg.aplicar, figuraTamanho: figCfg.tamanhoMm,
         figuraPosicao: figCfg.posicao
@@ -1379,7 +1892,16 @@
       if ($('kitMao') && d.maoMin != null) $('kitMao').value = d.maoMin;
       if ($('kitPonteiraMedidaMm') && d.medidaMm) $('kitPonteiraMedidaMm').value = d.medidaMm;
       if ($('kitPonteiraFormato') && d.formato) $('kitPonteiraFormato').value = d.formato;
-      if ($('kitPonteiraTipo') && d.tipo) $('kitPonteiraTipo').value = d.tipo;
+      if ($('kitPonteiraTipo') && d.tipo)
+        $('kitPonteiraTipo').value = d.tipo === 'traseira' ? 'tubo' : d.tipo;
+      if ($('kitTema') && d.tema) $('kitTema').value = temaValido(d.tema).id;
+      if ($('kitEscola') && d.escola) $('kitEscola').value = d.escola;
+      if ($('kitMaterias') && d.materias) $('kitMaterias').value = d.materias;
+      if ($('kitNfc')) $('kitNfc').checked = !!d.nfc;
+      if ($('kitReguaComp') && d.reguaComp) $('kitReguaComp').value = d.reguaComp;
+      if ($('kitReguaTexto') && d.textoRegua) $('kitReguaTexto').value = d.textoRegua;
+      if ($('kitCorSombraNome') && d.corSombraNome) $('kitCorSombraNome').value = d.corSombraNome;
+      if ($('kitCorSombraHex') && d.corSombraHex) $('kitCorSombraHex').value = d.corSombraHex;
       selecionarFonte(fonteValida(d.fonteLetra).id);
       if ($('letraAuto')) $('letraAuto').checked = d.letraAuto !== false;
       if ($('letraTamanho') && d.letraTamanhoPct) $('letraTamanho').value = d.letraTamanhoPct;
@@ -1499,9 +2021,19 @@
     if (t.itens.some(function (i) { return i.id === 'ponteira-lapis'; }) &&
         (t.formato === 'universal-p' || t.formato === 'universal-g'))
       avisos.push('Ponteira universal ajustável: as lâminas internas e as fendas longitudinais compensam formato e diâmetro dentro da faixa, mas retenção real só com teste físico no material do aluno (lápis redondo, hexagonal, triangular e caneta). Um tamanho único de 7 a 14 mm ficaria frouxo no fino ou duro demais no grosso — por isso P e G separados. PETG recomendado pela flexão.');
-    if (t.itens.some(function (i) { return i.id === 'ponteira-lapis'; }))
+    if (t.itens.some(function (i) { return i.id === 'ponteira-lapis'; }) &&
+        (t.tipo === 'nome-topo' || t.tipo === 'tematica'))
+      avisos.push('Ponteira ' + (t.tipo === 'tematica' ? 'temática' : 'nome no topo') +
+        ': placa em pé com nome em relevo e tubo de encaixe atrás (' +
+        String(t.medidaMm).replace('.', ',') + ' mm, folga +0,3 mm). Imprime em pé, ' +
+        'apoiada na base da placa e na boca do tubo, sem suporte no desenho; ' +
+        'prove UMA em PETG/PLA no lápis real antes do lote — retenção não provada.');
+    if (t.itens.some(function (i) { return i.id === 'ponteira-lapis'; }) &&
+        t.tipo !== 'nome-topo' && t.tipo !== 'tematica')
       avisos.push('Ponteira ' + (t.tipo === 'protetora' ? 'protetora da ponta' : 'traseira') +
         ' de ' + String(t.medidaMm).replace('.', ',') + ' mm: cavidade com folga de +0,3 mm no total seguindo o formato, parede de 1,8 mm, comprimento 38 mm. Confira a medida do corpo com paquímetro/régua, imprima UMA de teste em PETG (tubo em pé, extremo fechado na mesa, abertura p/ cima, sem suporte) e prove na mão — encaixar e tirar várias vezes — antes de vender o lote. Retenção ainda não foi provada fisicamente.');
+    if (t.nfc && t.itens.some(function (i) { return i.id === 'tag-mochila'; }))
+      avisos.push('NFC na tag: cavidade Ø26,4 × 1,2 mm na face. Grave e teste a etiqueta antes; no fatiador, programe pausa na camada que cobre a cavidade, encaixe a etiqueta plana e retome. Sem pausa, a cavidade fica aberta.');
     if (t.figura) {
       var reduzida = gerados.some(function (g) {
         return g.item.figura && g.figuraEfetivaMm > 0 &&
@@ -1588,14 +2120,16 @@
         linhasTxt.push((idx + 1) + '. ' + nome);
         t.itens.forEach(function (it) {
           var g = gerarItem(it, nome, t.turma);
-          arquivos.push({
-            nome: 'cor-base-' + slug(t.corBaseNome) + '/' + baseSlug + '_' + it.id + '_base.stl',
-            dados: g.stlBase()
-          });
-          var temLetras = true;
-          if (temLetras) arquivos.push({
-            nome: 'cor-letras-' + slug(t.corLetrasNome) + '/' + baseSlug + '_' + it.id + '_letras.stl',
-            dados: g.stlLetras()
+          /* uma pasta por cor; chaveiro anime tem 3ª cor (sombra);
+             régua gravada não tem peça de letras */
+          g.partes.forEach(function (parte) {
+            var corNome = parte.cor === 'base' ? t.corBaseNome
+              : parte.cor === 'sombra' ? t.corSombraNome : t.corLetrasNome;
+            arquivos.push({
+              nome: 'cor-' + parte.cor + '-' + slug(corNome) + '/' +
+                baseSlug + '_' + it.id + '_' + parte.cor + '.stl',
+              dados: stlBinario(parte.tris())
+            });
           });
           linhasCsv.push([nome, it.nome, t.corBaseNome, t.corLetrasNome, 1, 1,
             it.dimensoesTexto ? it.dimensoesTexto.replace(' × ', 'x').replace(' mm', '')
@@ -1631,7 +2165,13 @@
         'vai no mesmo STL das letras, ao lado: cole no extremo fechado, no mesmo\n' +
         'plano da face do nome. ATENÇÃO: imprima UMA ponteira de teste em PETG e\n' +
         'prove na mão (encaixar e tirar várias vezes) antes de produzir o lote.\n' +
-        'Figura SVG, quando aplicada, sai em relevo na cor das letras junto do nome.\n') });
+        'Figura SVG, quando aplicada, sai em relevo na cor das letras junto do nome.\n\n' +
+        'TIPOS DE PONTEIRA: tubo (letras p/ colar na face), nome no topo e\n' +
+        'temática (placa em pé + tubo atrás, já montados em 2 cores no 3MF;\n' +
+        'no ZIP, base e letras em mesas separadas e colar), protetora da ponta.\n' +
+        'CHAVEIRO ANIME: 3 cores — contorno, sombra e nome, colar nessa ordem.\n' +
+        'NFC NA TAG (se ligado): cavidade Ø26,4×1,2 mm; grave/teste a etiqueta,\n' +
+        'programe pausa na camada que cobre a cavidade, encaixe e retome.\n') });
       return montarZip(arquivos);
     }).then(function (blob) {
       var a = document.createElement('a');
@@ -1835,6 +2375,11 @@
     atualizar();
   }
 
+  function definirTipoPonteira(tipo) {
+    var el = $('kitPonteiraTipo');
+    if (el) el.value = tipo;
+    atualizar();
+  }
   function definirModelo(itemId, modelo) {
     var el = $('kitModelo-' + itemId);
     if (el) el.value = modeloValido(itemId, modelo);
@@ -1902,6 +2447,8 @@
     ['kitNomes', 'kitTurma', 'kitCorBaseNome', 'kitCorLetrasNome', 'kitCorBaseHex',
      'kitCorLetrasHex', 'kitMaterial', 'kitCustoKg', 'kitTempo', 'kitMao', 'kitTipoPreco',
      'kitPonteiraMedidaMm', 'kitPonteiraFormato', 'kitPonteiraTipo',
+     'kitTema', 'kitEscola', 'kitMaterias', 'kitNfc', 'kitReguaComp',
+     'kitReguaTexto', 'kitCorSombraNome', 'kitCorSombraHex',
      'figTamanho', 'figPosicao']
       .forEach(function (id) {
         var el = $(id);
@@ -1982,6 +2529,7 @@
     gerarItem: gerarItem, montarZip: montarZip, atualizar: atualizar,
     lerTela: lerTela, nomeCurto: nomeCurto, brl: brl, textoOrcamento: textoOrcamento,
     MODELOS: MODELOS, modeloNome: modeloNome, definirModelo: definirModelo,
+    TEMAS: TEMAS, temaValido: temaValido, definirTipoPonteira: definirTipoPonteira,
     FONTES: FONTES, fonteNome: fonteNome, fonteValida: fonteValida,
     parametrosPonteira: parametrosPonteira,
     figuraAtual: function () { return figuraAtual; }
