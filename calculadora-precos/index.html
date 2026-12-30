@@ -198,7 +198,43 @@
     .barra .destaque .rot{color:var(--feira)}
     .barra .destaque .val{font-size:1.3rem;color:var(--feira)}
   }
-  @media print{.tabs,.acoes,.limpar,.presets,.barra{display:none}}
+  /* Peças salvas */
+  .salvas{margin-top:14px}
+  .salvas-cab{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;
+    border:0;background:transparent;color:var(--ink);font-weight:800;font-size:1.02rem;min-height:48px;padding:4px 2px;text-align:left}
+  .salvas-cab .seta{color:var(--muted);font-size:1.1rem}
+  .salvas .busca{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--field);padding:10px 12px;font-size:1.05rem;font-weight:600;margin:6px 0 12px}
+  .salvas .vazio{color:var(--muted);font-size:.95rem;margin:8px 2px}
+  .salva{display:flex;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:11px;margin-bottom:10px;align-items:flex-start}
+  .salva img{width:84px;height:84px;object-fit:cover;border-radius:11px;border:1px solid var(--line);flex:0 0 auto;cursor:zoom-in;background:var(--seg)}
+  .salva .sem-foto{width:84px;height:84px;border-radius:11px;border:1px solid var(--line);flex:0 0 auto;background:var(--seg);
+    display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.8rem;font-weight:700;text-align:center;padding:6px}
+  .salva h3{margin:0 0 3px;font-size:1rem;line-height:1.3}
+  .salva .dados{color:var(--muted);font-size:.9rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .salva .dados b{color:var(--feira)}
+  .salva .licenca-curta{font-size:.88rem;font-weight:700}
+  .salva .licenca-curta.nao{color:#c92a2a}
+  @media (prefers-color-scheme: dark){.salva .licenca-curta.nao{color:#ff8787}}
+  .salva .botoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .salva .botoes button,.salva .botoes a{min-height:44px;border-radius:10px;border:1.5px solid var(--line);
+    background:transparent;color:var(--ink);font-weight:700;padding:8px 13px;font-size:.92rem;text-decoration:none;
+    display:inline-flex;align-items:center}
+  .salva .botoes .usar{background:var(--feira-soft);border-color:var(--feira);color:var(--feira)}
+  .salva .botoes .excluir{color:#c92a2a}
+  .mw .salvar-peca{width:100%;min-height:52px;margin-top:12px;border-radius:12px;border:1.5px solid var(--feira);
+    background:var(--feira-soft);color:var(--feira);font-weight:800;font-size:1rem}
+  .mw .peca img{cursor:zoom-in}
+  /* Foto em tela cheia */
+  .foto-cheia{position:fixed;inset:0;z-index:50;background:rgba(8,10,8,.96);display:flex;flex-direction:column}
+  .foto-cheia .topo{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px;color:#fff}
+  .foto-cheia .titulo{flex:1;font-weight:700;line-height:1.35}
+  .foto-cheia .fechar{flex:0 0 auto;width:48px;height:48px;border-radius:12px;border:1.5px solid rgba(255,255,255,.4);
+    background:transparent;color:#fff;font-size:1.35rem;font-weight:800}
+  .foto-cheia .area{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;padding:6px}
+  .foto-cheia img{max-width:100%;max-height:100%;object-fit:contain}
+  @media (max-width:520px){.salva img,.salva .sem-foto{width:70px;height:70px}}
+  @media print{.tabs,.acoes,.limpar,.presets,.barra,.salvas{display:none}}
 </style>
 </head>
 <body>
@@ -237,6 +273,7 @@
               </div>
             </div>
             <div class="perfis" id="mw-perfis" role="group" aria-label="Perfis de impressão do MakerWorld"></div>
+            <button type="button" class="salvar-peca" id="mw-salvar">Salvar peça</button>
             <p class="nota">Toque num perfil para preencher nome, peso, horas e filamento. Peso e tempo são do perfil original do autor: mudar a escala ou fatiar no seu padrão (0,20 / 3 paredes / 5%) muda o valor real.</p>
           </div>
         </div>
@@ -331,6 +368,18 @@
         <p class="feedback" id="feedback-copiar" role="status"></p>
       </div>
     </div>
+
+    <div class="card salvas" id="salvas">
+      <button type="button" class="salvas-cab" id="salvas-cab" aria-expanded="true" aria-controls="salvas-corpo">
+        <span id="salvas-titulo">Peças salvas (0)</span><span class="seta" id="salvas-seta">▾</span>
+      </button>
+      <div id="salvas-corpo">
+        <input type="text" class="busca" id="salvas-busca" autocomplete="off"
+          placeholder="Procurar nas salvas: nome, filamento, licença…" aria-label="Procurar nas peças salvas">
+        <div id="salvas-lista"></div>
+        <p class="vazio" id="salvas-vazio">Nenhuma peça salva ainda. Analise um link do MakerWorld e toque em “Salvar peça” — fica guardada no seu Drive, com foto, para reusar quando precisar.</p>
+      </div>
+    </div>
   </section>
 
   <!-- ======= CONFIGURAÇÃO ======= -->
@@ -373,6 +422,14 @@
   </section>
 </div>
 
+<div class="foto-cheia oculto" id="foto-cheia" role="dialog" aria-modal="true" aria-label="Foto da peça em tela cheia">
+  <div class="topo">
+    <span class="titulo" id="foto-cheia-titulo"></span>
+    <button type="button" class="fechar" id="foto-cheia-fechar" aria-label="Fechar foto">×</button>
+  </div>
+  <div class="area" id="foto-cheia-area"><img id="foto-cheia-img" alt="Foto da peça"></div>
+</div>
+
 <div class="barra" id="barra" aria-hidden="true">
   <div><div class="rot">ATACADO</div><div class="val" id="barra-atacado">R$ 0,00</div></div>
   <div class="destaque"><div class="rot">FEIRA · por peça</div><div class="val" id="barra-feira">R$ 0,00</div></div>
@@ -402,8 +459,10 @@
       estado.pendente = !!estadoSalvo.pendente;
       estado.salvoDriveEm = Number(estadoSalvo.salvoDriveEm) || 0;
       estado.campos = estadoSalvo.campos || null;
+      estado.pecasSalvas = Array.isArray(estadoSalvo.pecasSalvas) ? estadoSalvo.pecasSalvas : [];
     }
   } catch (e) { /* sem armazenamento: segue com o padrao */ }
+  if (!Array.isArray(estado.pecasSalvas)) estado.pecasSalvas = [];
   function gravarEstado(){
     try { window.localStorage.setItem(CHAVE_ESTADO, JSON.stringify(estado)); } catch (e) {}
   }
@@ -492,7 +551,8 @@
   /* estado completo p/ o Drive e p/ aplicar o que baixar de la */
   window.NVCalcEstado = {
     ler: function(){
-      return { versao: 1, config: cfg, campos: lerCampos(), atualizadoEm: estado.atualizadoEm };
+      return { versao: 1, config: cfg, campos: lerCampos(),
+        pecasSalvas: estado.pecasSalvas, atualizadoEm: estado.atualizadoEm };
     },
     aplicar: function(remoto){
       if (!remoto || typeof remoto !== "object") return false;
@@ -502,7 +562,10 @@
         }
         salvarConfig();
       }
+      /* estado antigo sem pecasSalvas: mantem as deste aparelho */
+      if (Array.isArray(remoto.pecasSalvas)) estado.pecasSalvas = remoto.pecasSalvas;
       aplicarCampos(remoto.campos);
+      renderSalvas();
       estado.atualizadoEm = Number(remoto.atualizadoEm) || estado.atualizadoEm;
       estado.pendente = false;
       estado.campos = lerCampos();
@@ -617,7 +680,7 @@
   });
 
   $("limpar").addEventListener("click", function(){
-    mwSalvo = null; mwDados = null;
+    mwSalvo = null; mwDados = null; mwPerfilAtual = null;
     $("mw-link").value = ""; $("mw-resultado").classList.add("oculto");
     mwAviso("", "");
     $("nome").value = ""; $("qtd").value = "1";
@@ -656,6 +719,7 @@
 
   /* ---------- Analisar link do MakerWorld ---------- */
   var mwDados = null; /* ultima resposta da ponte */
+  var mwPerfilAtual = null; /* perfil escolhido (ou padrao/do link) p/ salvar */
   function mwAviso(texto, classe){
     var el = $("mw-aviso");
     el.textContent = texto || "";
@@ -697,6 +761,7 @@
   }
   function aplicarPerfilMW(perfil){
     if (!mwDados || !perfil) return;
+    mwPerfilAtual = perfil;
     $("nome").value = mwDados.titulo || $("nome").value;
     $("peso").value = String(Math.round((Number(perfil.pesoG) || 0) * 10) / 10).replace(".", ",");
     $("horas").value = ((Number(perfil.segundos) || 0) / 3600).toFixed(2).replace(".", ",");
@@ -737,6 +802,11 @@
   function mostrarResultadoMW(dados, profileIdLink){
     mwDados = dados;
     mwDados.profileIdLink = profileIdLink || null;
+    mwPerfilAtual = (dados.perfis || []).filter(function(p){
+      return String(p.id) === String(profileIdLink);
+    })[0] || (dados.perfis || []).filter(function(p){
+      return String(p.id) === String(dados.perfilPadraoId);
+    })[0] || (dados.perfis || [])[0] || null;
     $("mw-titulo").textContent = dados.titulo || "Peça do MakerWorld";
     var v = vereditoLicenca(dados.licenca);
     var elLic = $("mw-licenca");
@@ -748,8 +818,8 @@
       elLic.textContent = v.texto;
     }
     var foto = $("mw-foto");
-    if (dados.foto) {
-      foto.src = dados.foto; foto.classList.remove("oculto");
+    if (dados.fotoDados || dados.foto) {
+      foto.src = dados.fotoDados || dados.foto; foto.classList.remove("oculto");
       foto.onerror = function(){ foto.classList.add("oculto"); };
     } else {
       foto.removeAttribute("src"); foto.classList.add("oculto");
@@ -849,6 +919,243 @@
     mwAviso("Última peça analisada: " + mwSalvo.titulo + ". Toque em Analisar peça para atualizar os perfis.", "");
   }
 
+
+  /* ---------- Peças salvas (local + Drive, com foto e procura) ---------- */
+  function normalizar(t){
+    return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function filamentoDoPerfil(perfil){
+    var fils = ((perfil && perfil.filamentos) || []).slice().sort(function(a, b){
+      return (Number(b.gramas) || 0) - (Number(a.gramas) || 0);
+    });
+    var tipo = fils.length ? String(fils[0].tipo || "") : "";
+    if (/petg/i.test(tipo)) return "petg";
+    if (/pla/i.test(tipo)) return /silk/i.test(tipo + " " + ((perfil && perfil.titulo) || "")) ? "silk" : "pla";
+    return filamento;
+  }
+  function precoFeiraSalva(item){
+    var perfil = item.perfil || {};
+    var fil = NOMES_FIL[item.filamento] ? item.filamento : filamentoDoPerfil(perfil);
+    var minutos = Number(item.minutos) || ((Number(perfil.placas) || 1) >= 2 ? 25 : 10);
+    var perda = cfg.perda / 100; if (perda >= 1) perda = 0.99;
+    var custo = ((Number(perfil.pesoG) || 0)/1000 * cfg[fil] +
+      Math.round((Number(perfil.segundos) || 0)/36) / 100 * cfg.hora /* horas arredondadas igual a tela */ + minutos/60 * cfg.mo) / (1 - perda);
+    return custo * cfg.multFeira;
+  }
+  /* comprime a foto p/ guardar no Drive sem pesar: max 720px, JPEG 0,72 */
+  function comprimirFoto(dataUri){
+    return new Promise(function(ok){
+      if (!dataUri || dataUri.indexOf("data:image") !== 0) return ok("");
+      var img = new Image();
+      var acabou = false;
+      function fim(v){ if (!acabou) { acabou = true; ok(v); } }
+      setTimeout(function(){ fim(""); }, 4000);
+      img.onload = function(){
+        try {
+          var escala = Math.min(1, 720 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * escala));
+          canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * escala));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          var saida = canvas.toDataURL("image/jpeg", 0.72);
+          fim(saida && saida.indexOf("data:image/jpeg") === 0 ? saida : "");
+        } catch (e) { fim(""); }
+      };
+      img.onerror = function(){ fim(""); };
+      img.src = dataUri;
+    });
+  }
+  function salvarPeca(){
+    if (!mwDados || !mwPerfilAtual) {
+      mwAviso("Analise uma peça primeiro, depois toque em Salvar peça.", "erro");
+      return;
+    }
+    var perfil = mwPerfilAtual;
+    var btn = $("mw-salvar");
+    btn.disabled = true; btn.textContent = "Salvando foto…";
+    /* foto so agora (analisar fica leve no 4G); falha na foto nao impede salvar */
+    var buscarFoto = mwDados.fotoDados ? Promise.resolve(mwDados.fotoDados)
+      : fetch(PONTE_MAKERWORLD_URL + (PONTE_MAKERWORLD_URL.indexOf("?") === -1 ? "?" : "&") +
+          "id=" + encodeURIComponent(mwDados.id) + "&foto=1")
+        .then(function(r){ return r.json(); })
+        .then(function(j){ return (j && j.fotoDados) || ""; })
+        .catch(function(){ return ""; });
+    buscarFoto.then(function(fotoDados){
+      mwDados.fotoDados = fotoDados || mwDados.fotoDados || "";
+      return comprimirFoto(fotoDados || "");
+    }).then(function(fotoComprimida){
+      /* sem compressao: guarda a foto como veio so se for leve; senao, a URL */
+      var fotoGuardada = fotoComprimida ||
+        ((mwDados.fotoDados && mwDados.fotoDados.length < 200000) ? mwDados.fotoDados : "");
+      var item = {
+        id: mwDados.id,
+        link: "https://makerworld.com/en/models/" + mwDados.id,
+        titulo: mwDados.titulo || "Peça do MakerWorld",
+        licenca: mwDados.licenca || "",
+        perfil: {
+          id: perfil.id, titulo: perfil.titulo || "",
+          placas: Number(perfil.placas) || 1,
+          pesoG: Number(perfil.pesoG) || 0, segundos: Number(perfil.segundos) || 0,
+          filamentos: perfil.filamentos || []
+        },
+        filamento: filamentoDoPerfil(perfil),
+        minutos: (Number(perfil.placas) || 1) >= 2 ? 25 : 10,
+        foto: fotoGuardada, fotoUrl: mwDados.foto || "",
+        salvaEm: Date.now()
+      };
+      var i = estado.pecasSalvas.findIndex(function(x){
+        return String(x.id) === String(item.id) &&
+          String(x.perfil && x.perfil.id) === String(item.perfil.id);
+      });
+      var atualizou = i >= 0;
+      if (atualizou) estado.pecasSalvas[i] = item; else estado.pecasSalvas.unshift(item);
+      renderSalvas(); registrarAlteracao();
+      var tamanho = 0;
+      try { tamanho = JSON.stringify(estado).length; } catch (e) {}
+      mwAviso((atualizou ? "Peça atualizada nas salvas ✓ " : "Peça salva ✓ ") +
+        "Fica no seu Drive, com foto, para reusar depois." +
+        (tamanho > 4 * 1024 * 1024
+          ? " Aviso: suas peças salvas já ocupam bastante espaço; exclua as que não usa mais."
+          : ""), "ok");
+      btn.disabled = false; btn.textContent = "Salvar peça";
+    });
+  }
+  $("mw-salvar").addEventListener("click", salvarPeca);
+
+  function usarPecaSalva(item){
+    mwDados = {
+      id: item.id, titulo: item.titulo, licenca: item.licenca,
+      foto: item.fotoUrl || "", fotoDados: item.foto || "",
+      perfilPadraoId: item.perfil && item.perfil.id,
+      perfis: [item.perfil]
+    };
+    $("mw-link").value = item.link || ("https://makerworld.com/en/models/" + item.id);
+    mostrarResultadoMW(mwDados, null);
+    aplicarPerfilMW(item.perfil);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function renderSalvas(){
+    var lista = $("salvas-lista");
+    if (!lista) return;
+    var busca = normalizar($("salvas-busca").value).trim();
+    var todas = estado.pecasSalvas || [];
+    $("salvas-titulo").textContent = "Peças salvas (" + todas.length + ")";
+    var visiveis = todas.filter(function(item){
+      if (!busca) return true;
+      var fils = ((item.perfil && item.perfil.filamentos) || []).map(function(f){ return f.tipo; }).join(" ");
+      var texto = normalizar([item.titulo, item.licenca, item.id, fils,
+        item.perfil && item.perfil.titulo, NOMES_FIL[item.filamento] || ""].join(" "));
+      return busca.split(/\s+/).every(function(parte){ return texto.indexOf(parte) !== -1; });
+    });
+    lista.textContent = "";
+    visiveis.forEach(function(item){
+      var perfil = item.perfil || {};
+      var card = document.createElement("div"); card.className = "salva";
+      var srcFoto = item.foto || item.fotoUrl || "";
+      if (srcFoto) {
+        var img = document.createElement("img");
+        img.src = srcFoto; img.alt = "Foto de " + (item.titulo || "peça salva");
+        img.title = "Toque para ver a foto em tela cheia";
+        img.addEventListener("click", function(){ abrirFotoCheia(srcFoto, item.titulo); });
+        img.onerror = function(){
+          var sem = document.createElement("div"); sem.className = "sem-foto"; sem.textContent = "sem foto";
+          card.replaceChild(sem, img);
+        };
+        card.appendChild(img);
+      } else {
+        var semFoto = document.createElement("div");
+        semFoto.className = "sem-foto"; semFoto.textContent = "sem foto";
+        card.appendChild(semFoto);
+      }
+      var corpo = document.createElement("div");
+      var h = document.createElement("h3"); h.textContent = item.titulo || "Peça salva";
+      corpo.appendChild(h);
+      var v = vereditoLicenca(item.licenca);
+      var lic = document.createElement("div");
+      lic.className = "licenca-curta" + (v.nao ? " nao" : "");
+      lic.textContent = v.nao ? "NÃO vender (licença Standard)" :
+        ("Licença: " + (item.licenca || "não informada") + " — confira os termos");
+      corpo.appendChild(lic);
+      var placas = Number(perfil.placas) || 1;
+      var dados = document.createElement("div"); dados.className = "dados";
+      dados.innerHTML = "";
+      dados.textContent = placas + (placas === 1 ? " placa" : " placas") + " · " +
+        String(perfil.pesoG == null ? "?" : perfil.pesoG).replace(".", ",") + " g · " +
+        fmtHoras(perfil.segundos) + " · " + (NOMES_FIL[item.filamento] || "") + " · feira ";
+      var preco = document.createElement("b"); preco.textContent = fmt(precoFeiraSalva(item));
+      dados.appendChild(preco);
+      corpo.appendChild(dados);
+      var botoes = document.createElement("div"); botoes.className = "botoes";
+      var bUsar = document.createElement("button");
+      bUsar.type = "button"; bUsar.className = "usar"; bUsar.textContent = "Usar";
+      bUsar.addEventListener("click", function(){ usarPecaSalva(item); });
+      var aMw = document.createElement("a");
+      aMw.href = item.link || ("https://makerworld.com/en/models/" + item.id);
+      aMw.target = "_blank"; aMw.rel = "noopener"; aMw.textContent = "MakerWorld";
+      var bExcluir = document.createElement("button");
+      bExcluir.type = "button"; bExcluir.className = "excluir"; bExcluir.textContent = "Excluir";
+      bExcluir.addEventListener("click", function(){
+        if (bExcluir.getAttribute("data-confirmando") !== "1") {
+          bExcluir.setAttribute("data-confirmando", "1");
+          bExcluir.textContent = "Confirmar exclusão?";
+          setTimeout(function(){
+            bExcluir.removeAttribute("data-confirmando"); bExcluir.textContent = "Excluir";
+          }, 4000);
+          return;
+        }
+        estado.pecasSalvas = estado.pecasSalvas.filter(function(x){ return x !== item; });
+        renderSalvas(); registrarAlteracao();
+        mwAviso("Peça excluída das salvas.", "ok");
+      });
+      botoes.appendChild(bUsar); botoes.appendChild(aMw); botoes.appendChild(bExcluir);
+      corpo.appendChild(botoes);
+      card.appendChild(corpo);
+      lista.appendChild(card);
+    });
+    var vazio = $("salvas-vazio");
+    if (!todas.length) {
+      vazio.textContent = "Nenhuma peça salva ainda. Analise um link do MakerWorld e toque em “Salvar peça” — fica guardada no seu Drive, com foto, para reusar quando precisar.";
+      vazio.classList.remove("oculto");
+    } else if (!visiveis.length) {
+      vazio.textContent = "Nenhuma peça encontrada para essa procura. Limpe a busca para ver todas.";
+      vazio.classList.remove("oculto");
+    } else {
+      vazio.classList.add("oculto");
+    }
+  }
+  $("salvas-busca").addEventListener("input", renderSalvas);
+  var salvasAbertas = true;
+  $("salvas-cab").addEventListener("click", function(){
+    salvasAbertas = !salvasAbertas;
+    $("salvas-corpo").classList.toggle("oculto", !salvasAbertas);
+    $("salvas-cab").setAttribute("aria-expanded", salvasAbertas ? "true" : "false");
+    $("salvas-seta").textContent = salvasAbertas ? "▾" : "▸";
+  });
+
+  /* ---------- Foto em tela cheia ---------- */
+  function abrirFotoCheia(src, titulo){
+    if (!src) return;
+    $("foto-cheia-img").src = src;
+    $("foto-cheia-titulo").textContent = titulo || "";
+    $("foto-cheia").classList.remove("oculto");
+    document.body.style.overflow = "hidden";
+  }
+  function fecharFotoCheia(){
+    $("foto-cheia").classList.add("oculto");
+    $("foto-cheia-img").removeAttribute("src");
+    document.body.style.overflow = "";
+  }
+  $("foto-cheia-fechar").addEventListener("click", fecharFotoCheia);
+  $("foto-cheia-area").addEventListener("click", function(e){
+    if (e.target === this) fecharFotoCheia();
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") fecharFotoCheia();
+  });
+  $("mw-foto").addEventListener("click", function(){
+    if (mwDados) abrirFotoCheia(mwDados.fotoDados || mwDados.foto || "", mwDados.titulo);
+  });
+
   /* ---------- Configuração ---------- */
   var CAMPOS_CFG = [
     ["cfg-pla","pla"],["cfg-silk","silk"],["cfg-petg","petg"],
@@ -865,7 +1172,7 @@
       cfg[par[1]] = num($(par[0]).value);
       salvarConfig();
       atualizarPrecosFilamento();
-      calcular(); registrarAlteracao();
+      calcular(); renderSalvas(); registrarAlteracao();
       $("feedback-config").textContent = "";
     });
   });
@@ -884,7 +1191,7 @@
     confirmando = false;
     restaurar.textContent = "Restaurar padrão";
     for (var k in PADRAO) cfg[k] = PADRAO[k];
-    salvarConfig(); preencherConfig(); atualizarPrecosFilamento(); calcular(); registrarAlteracao();
+    salvarConfig(); preencherConfig(); atualizarPrecosFilamento(); calcular(); renderSalvas(); registrarAlteracao();
     $("feedback-config").textContent = "Valores padrão restaurados.";
   });
 
@@ -919,6 +1226,7 @@
   atualizarPrecosFilamento();
   marcarPreset();
   calcular();
+  renderSalvas();
 })();
 </script>
 
@@ -933,6 +1241,7 @@
   var ARQUIVO = "nvprint3d-calculadora-precos.json";
   var CHAVE_CONTA = "nvprint3d-calculadora-conta";
   var token = null, tokenExpiraEm = 0, clienteToken = null, pendenteLogin = null;
+  var timerRenovar = null;
   var arquivoId = null, timerEnvio = null, sincronizando = false, email = "";
   try { email = window.localStorage.getItem(CHAVE_CONTA) || ""; } catch (e) {}
 
@@ -956,7 +1265,7 @@
     } else if (!navigator.onLine) {
       status("Salvo no aparelho — aguardando internet");
     } else if (email && !conectado()) {
-      status("Salvo no aparelho — aguardando login (" + email + ")");
+      status("Salvo no aparelho — toque em Reconectar Google (" + email + ")");
     } else if (!email) {
       status("Salvo neste aparelho — entre com Google p/ salvar no Drive");
     } else {
@@ -978,7 +1287,7 @@
       document.head.appendChild(s);
     });
   }
-  function pedirToken(prompt){
+  function pedirToken(prompt, hint){
     return carregarGIS().then(function(){
       return new Promise(function(ok, falha){
         pendenteLogin = { ok: ok, falha: falha };
@@ -990,6 +1299,7 @@
               if (r.error) return p.falha(new Error("Google recusou a conexão: " + r.error));
               token = r.access_token;
               tokenExpiraEm = Date.now() + (r.expires_in || 3600) * 1000;
+              agendarRenovacao();
               p.ok(token);
             },
             error_callback: function(e){
@@ -1001,7 +1311,9 @@
             }
           });
         }
-        try { clienteToken.requestAccessToken({ prompt: prompt }); }
+        var pedido = { prompt: prompt };
+        if (hint) pedido.hint = hint;
+        try { clienteToken.requestAccessToken(pedido); }
         catch (e) { pendenteLogin = null; falha(new Error("Não consegui abrir a janela do Google (" + e.message + ").")); }
       });
     });
@@ -1093,9 +1405,27 @@
   }
   window.NVCalcSync = { aoAlterar: agendarEnvio };
 
+  /* Renova o token (~1h) em silencio antes de expirar, sem janela. */
+  function agendarRenovacao(){
+    clearTimeout(timerRenovar);
+    var espera = Math.max(60000, tokenExpiraEm - Date.now() - 10 * 60 * 1000);
+    timerRenovar = setTimeout(function(){
+      if (email && navigator.onLine) reconectarSilencioso();
+    }, espera);
+  }
+  /* Reconexao automatica: prompt 'none' + hint = sem janela, sem escolher
+     conta. Se o Google recusar, NAO abre janela sozinho: fica o botao
+     Reconectar (um toque) e nada pendente se perde. */
+  function reconectarSilencioso(){
+    if (!email || conectado() || !navigator.onLine) { statusPadrao(); return Promise.resolve(false); }
+    return pedirToken("none", email)
+      .then(function(){ return sincronizar(); })
+      .then(function(){ statusPadrao(); return true; })
+      .catch(function(){ token = null; statusPadrao(); return false; });
+  }
   function entrar(prompt){
-    status("Abrindo o login do Google…");
-    return pedirToken(prompt)
+    if (prompt !== "none") status("Abrindo o login do Google…");
+    return pedirToken(prompt, email || undefined)
       .then(function(){ return api("https://openidconnect.googleapis.com/v1/userinfo"); })
       .then(function(r){ return r.json(); })
       .then(function(p){
@@ -1107,10 +1437,13 @@
       })
       .catch(function(e){ status(e.message, "erro"); statusPadrao(); });
   }
-  btnGoogle.addEventListener("click", function(){ entrar("select_account"); });
+  btnGoogle.addEventListener("click", function(){
+    /* primeiro login escolhe a conta; reconectar usa a salva, sem escolher de novo */
+    entrar(email ? "" : "select_account");
+  });
   btnSair.addEventListener("click", function(){
     if (token && window.google && google.accounts) google.accounts.oauth2.revoke(token, function(){});
-    token = null; email = ""; arquivoId = null;
+    token = null; email = ""; arquivoId = null; clearTimeout(timerRenovar);
     try { window.localStorage.removeItem(CHAVE_CONTA); } catch (e) {}
     status("Saiu do Google. Valores seguem salvos neste aparelho.");
     btnGoogle.classList.remove("oculto"); btnSair.classList.add("oculto");
@@ -1118,7 +1451,7 @@
   });
   window.addEventListener("online", function(){
     if (conectado()) sincronizar();
-    else if (email) entrar("");
+    else if (email) reconectarSilencioso();
     else statusPadrao();
   });
   window.addEventListener("offline", statusPadrao);
@@ -1163,7 +1496,7 @@
 
   statusPadrao();
   /* ja logou antes neste aparelho: reconecta sem escolher conta de novo */
-  if (email && navigator.onLine) entrar("");
+  if (email && navigator.onLine) reconectarSilencioso();
 })();
 </script>
 </body>
