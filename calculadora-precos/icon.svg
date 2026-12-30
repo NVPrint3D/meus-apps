@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#e8590c"/><text x="256" y="268" font-family="Arial,sans-serif" font-size="190" font-weight="bold" fill="#ffffff" text-anchor="middle">R$</text><rect x="116" y="330" width="280" height="34" rx="17" fill="#ffffff" opacity="0.85"/><rect x="156" y="392" width="200" height="34" rx="17" fill="#ffffff" opacity="0.6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#1b2430"/>
+  <!-- cubo 3D isométrico -->
+  <g stroke="#1b2430" stroke-width="10" stroke-linejoin="round">
+    <polygon points="230,88 352,158 230,228 108,158" fill="#ffa94d"/>
+    <polygon points="108,158 230,228 230,372 108,302" fill="#e8590c"/>
+    <polygon points="230,228 352,158 352,302 230,372" fill="#c44a08"/>
+  </g>
+  <!-- linhas de camada da impressão -->
+  <g stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.35">
+    <line x1="122" y1="212" x2="216" y2="266"/>
+    <line x1="122" y1="256" x2="216" y2="310"/>
+    <line x1="244" y1="266" x2="338" y2="212"/>
+    <line x1="244" y1="310" x2="338" y2="256"/>
+  </g>
+  <!-- etiqueta de preço -->
+  <g transform="rotate(-12 380 392)">
+    <path d="M292 344 L348 344 L472 344 Q486 344 486 358 L486 426 Q486 440 472 440 L348 440 L292 392 Z"
+          fill="#ffffff" stroke="#1b2430" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="326" cy="392" r="13" fill="#1b2430"/>
+    <text x="414" y="416" font-family="Arial,Helvetica,sans-serif" font-size="66" font-weight="bold"
+          fill="#e8590c" text-anchor="middle">R$</text>
+  </g>
+</svg>
