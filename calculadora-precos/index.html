@@ -103,6 +103,45 @@
     min-height:44px;padding:6px 10px;text-decoration:underline;text-underline-offset:3px;
   }
 
+  /* Analisar link do MakerWorld */
+  .mw{border:1.5px dashed var(--line);border-radius:14px;padding:12px;margin-bottom:16px;background:var(--accent-soft)}
+  .mw .linha{display:flex;gap:8px}
+  .mw input[type="text"]{
+    flex:1;min-width:0;min-height:54px;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--field);padding:10px 12px;font-size:1rem;font-weight:600;
+  }
+  .mw input::placeholder{color:var(--muted);font-weight:400}
+  .mw .analisar{
+    flex:0 0 auto;min-height:54px;border-radius:12px;border:1.5px solid var(--accent);
+    background:var(--accent);color:var(--accent-ink);font-weight:800;padding:10px 16px;font-size:.98rem;
+  }
+  .mw .analisar[disabled]{opacity:.55;cursor:wait}
+  .mw .aviso{font-size:.88rem;font-weight:700;margin:10px 2px 0;min-height:1.2em}
+  .mw .aviso.erro{color:#c92a2a}
+  @media (prefers-color-scheme: dark){.mw .aviso.erro{color:#ff8787}}
+  .mw .aviso.ok{color:var(--feira)}
+  .mw .peca{display:flex;gap:12px;margin-top:12px;align-items:flex-start}
+  .mw .peca img{width:92px;height:92px;object-fit:cover;border-radius:12px;border:1px solid var(--line);flex:0 0 auto;background:var(--card)}
+  .mw .peca h3{margin:0 0 4px;font-size:1.05rem;line-height:1.25}
+  .mw .licenca{font-size:.9rem;line-height:1.45;margin:0}
+  .mw .licenca b.nao{color:#c92a2a}
+  @media (prefers-color-scheme: dark){.mw .licenca b.nao{color:#ff8787}}
+  .mw .perfis{display:grid;gap:8px;margin-top:12px}
+  .mw .perfil{
+    text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--card);
+    color:var(--ink);padding:11px 13px;min-height:54px;width:100%;
+  }
+  .mw .perfil .titulo{font-weight:800;display:block;line-height:1.3}
+  .mw .perfil .dados{color:var(--muted);font-size:.9rem;display:block;margin-top:2px;line-height:1.45;font-variant-numeric:tabular-nums}
+  .mw .perfil .selo{color:var(--accent);font-weight:800;font-size:.78rem;letter-spacing:.03em}
+  .mw .perfil.escolhido{border-color:var(--feira);background:var(--feira-soft)}
+  .mw .nota{color:var(--muted);font-size:.84rem;line-height:1.45;margin:10px 2px 0}
+  @media (max-width:520px){
+    .mw .linha{flex-direction:column}
+    .mw .analisar{width:100%}
+    .mw .peca img{width:72px;height:72px}
+  }
+
   /* Resultados */
   .results h2{margin:0 0 4px;font-size:1.05rem}
   .results .sub{margin:0 0 14px;color:var(--muted);font-size:.88rem}
@@ -180,6 +219,28 @@
   <section id="painel-calcular" role="tabpanel" aria-labelledby="tab-calcular">
     <div class="layout">
       <div class="card">
+        <div class="mw" id="mw">
+          <div class="field" style="margin-bottom:0">
+            <label for="mw-link">Link do MakerWorld <span class="hint">(opcional — preenche peso e horas)</span></label>
+            <div class="linha">
+              <input type="text" id="mw-link" autocomplete="off" inputmode="url" placeholder="Cole o link da peça ou só o número do modelo">
+              <button type="button" class="analisar" id="mw-analisar">Analisar peça</button>
+            </div>
+          </div>
+          <p class="aviso" id="mw-aviso" role="status"></p>
+          <div id="mw-resultado" class="oculto">
+            <div class="peca">
+              <img id="mw-foto" alt="Foto da peça no MakerWorld">
+              <div>
+                <h3 id="mw-titulo"></h3>
+                <p class="licenca" id="mw-licenca"></p>
+              </div>
+            </div>
+            <div class="perfis" id="mw-perfis" role="group" aria-label="Perfis de impressão do MakerWorld"></div>
+            <p class="nota">Toque num perfil para preencher nome, peso, horas e filamento. Peso e tempo são do perfil original do autor: mudar a escala ou fatiar no seu padrão (0,20 / 3 paredes / 5%) muda o valor real.</p>
+          </div>
+        </div>
+
         <div class="field">
           <label for="nome">Nome da peça</label>
           <input type="text" id="nome" value="Expositor (exemplo)" autocomplete="off" placeholder="Ex.: dragão articulado">
@@ -321,6 +382,9 @@
 <script>
 (function(){
   "use strict";
+  /* Ponte MakerWorld (Google Apps Script na conta do Marco): preencher com a
+     URL /exec publicada. Vazia = recurso avisa que ainda nao foi configurada. */
+  var PONTE_MAKERWORLD_URL = "https://script.google.com/macros/s/AKfycbwg6dAwg9pUDHkEc3a51vbTZ7Ih-klcp-TD5ov_AUJ9SeXQ2g2IQXklapZl7mp6GiAh/exec";
   var PADRAO = {
     pla:100, silk:120, petg:80,
     hora:1.50, mo:20,
@@ -391,6 +455,7 @@
 
   var filamento = "pla";
   var complexa = false;
+  var mwSalvo = null; /* {link,id,profileId,titulo,perfilEscolhidoId} da ultima analise */
   var NOMES_FIL = {pla:"PLA comum", silk:"PLA Silk", petg:"PETG"};
 
   var botoesFil = $("filamento").querySelectorAll("button");
@@ -399,7 +464,8 @@
     return {
       nome: $("nome").value, qtd: $("qtd").value, peso: $("peso").value,
       horas: $("horas").value, minutos: $("minutos").value,
-      filamento: filamento, complexa: complexa
+      filamento: filamento, complexa: complexa,
+      makerworld: mwSalvo
     };
   }
   function aplicarCampos(c){
@@ -418,6 +484,9 @@
     botoesComplexa.forEach(function(x){
       x.setAttribute("aria-pressed", (x.getAttribute("data-complexa") === "sim") === complexa ? "true" : "false");
     });
+    /* estado antigo nao tem makerworld: segue sem nada, sem quebrar */
+    mwSalvo = (c.makerworld && typeof c.makerworld === "object") ? c.makerworld : null;
+    if (mwSalvo && typeof mwSalvo.link === "string") $("mw-link").value = mwSalvo.link;
     marcarPreset();
   }
   /* estado completo p/ o Drive e p/ aplicar o que baixar de la */
@@ -548,6 +617,9 @@
   });
 
   $("limpar").addEventListener("click", function(){
+    mwSalvo = null; mwDados = null;
+    $("mw-link").value = ""; $("mw-resultado").classList.add("oculto");
+    mwAviso("", "");
     $("nome").value = ""; $("qtd").value = "1";
     $("peso").value = ""; $("horas").value = ""; $("minutos").value = "";
     marcarPreset(); calcular(); registrarAlteracao(); $("nome").focus();
@@ -580,6 +652,201 @@
     try { document.execCommand("copy") ? ok() : falhou(); }
     catch (e) { falhou(); }
     document.body.removeChild(ta);
+  }
+
+  /* ---------- Analisar link do MakerWorld ---------- */
+  var mwDados = null; /* ultima resposta da ponte */
+  function mwAviso(texto, classe){
+    var el = $("mw-aviso");
+    el.textContent = texto || "";
+    el.className = "aviso" + (classe ? " " + classe : "");
+  }
+  function extrairMakerWorld(texto){
+    var t = String(texto || "").trim();
+    if (!t) return null;
+    if (/^\d{3,}$/.test(t)) return { id: t, profileId: null };
+    var perfil = t.match(/profileId-(\d+)/i);
+    var semPerfil = t.replace(/profileId-\d+/i, "");
+    var m = semPerfil.match(/\/models\/(\d+)/i)
+      || semPerfil.match(/\/design\/(\d+)/i)
+      || semPerfil.match(/[?&](?:id|designId|modelId)=(\d+)/i);
+    if (!m && /makerworld/i.test(semPerfil)) {
+      /* link curto/compartilhamento que carregue o numero no caminho */
+      m = semPerfil.match(/\/(\d{5,})(?:[/?#]|$)/);
+    }
+    if (!m) return null;
+    return { id: m[1], profileId: perfil ? perfil[1] : null };
+  }
+  function vereditoLicenca(licenca){
+    var l = String(licenca || "").trim();
+    if (!l) return { texto: "Licença não informada pelo MakerWorld — confira os termos do autor antes de vender.", nao: false };
+    if (/standard digital file/i.test(l) || /non[- ]?commercial|nao comercial|não comercial|\bCC BY-NC/i.test(l)) {
+      return { texto: "Licença: " + l + " — uso pessoal, NÃO vender a peça impressa sem permissão do autor.", nao: true };
+    }
+    if (/commercial|comercial/i.test(l)) {
+      return { texto: "Licença: " + l + " — indica uso comercial; confira os termos do autor antes de vender.", nao: false };
+    }
+    if (/creative commons|\bCC BY/i.test(l)) {
+      return { texto: "Licença: " + l + " — confira os termos do autor (crédito e condições) antes de vender.", nao: false };
+    }
+    return { texto: "Licença: " + l + " — confira os termos do autor antes de vender.", nao: false };
+  }
+  function fmtHoras(segundos){
+    var h = (Number(segundos) || 0) / 3600;
+    return h.toFixed(2).replace(".", ",") + " h";
+  }
+  function aplicarPerfilMW(perfil){
+    if (!mwDados || !perfil) return;
+    $("nome").value = mwDados.titulo || $("nome").value;
+    $("peso").value = String(Math.round((Number(perfil.pesoG) || 0) * 10) / 10).replace(".", ",");
+    $("horas").value = ((Number(perfil.segundos) || 0) / 3600).toFixed(2).replace(".", ",");
+    /* filamento predominante pelo peso */
+    var fils = (perfil.filamentos || []).slice().sort(function(a, b){
+      return (Number(b.gramas) || 0) - (Number(a.gramas) || 0);
+    });
+    var tipo = fils.length ? String(fils[0].tipo || "") : "";
+    var avisoFil = "";
+    var novoFil = null;
+    if (/petg/i.test(tipo)) novoFil = "petg";
+    else if (/pla/i.test(tipo)) novoFil = /silk/i.test(tipo + " " + (perfil.titulo || "")) ? "silk" : "pla";
+    if (novoFil) {
+      filamento = novoFil;
+      botoesFil.forEach(function(x){
+        x.setAttribute("aria-pressed", x.getAttribute("data-fil") === filamento ? "true" : "false");
+      });
+    } else if (tipo) {
+      avisoFil = " Filamento do perfil é " + tipo + ", que não está na tabela — mantive " + NOMES_FIL[filamento] + "; ajuste se precisar.";
+    }
+    /* mao de obra sugerida pelas placas, editavel como sempre */
+    var placas = Number(perfil.placas) || 1;
+    var minutos = placas >= 2 ? 25 : 10;
+    $("minutos").value = String(minutos);
+    marcarPreset();
+    mwSalvo = {
+      link: $("mw-link").value.trim(),
+      id: mwDados.id, profileId: mwDados.profileIdLink || null,
+      titulo: mwDados.titulo || "", perfilEscolhidoId: perfil.id
+    };
+    document.querySelectorAll("#mw-perfis .perfil").forEach(function(b){
+      b.classList.toggle("escolhido", String(b.getAttribute("data-perfil-id")) === String(perfil.id));
+    });
+    calcular(); registrarAlteracao();
+    mwAviso("Preenchido pelo perfil escolhido: " + placas + (placas === 1 ? " placa" : " placas") +
+      ", mão de obra " + minutos + " min (" + (placas >= 2 ? "multipart" : "simples") + ")." + avisoFil, "ok");
+  }
+  function mostrarResultadoMW(dados, profileIdLink){
+    mwDados = dados;
+    mwDados.profileIdLink = profileIdLink || null;
+    $("mw-titulo").textContent = dados.titulo || "Peça do MakerWorld";
+    var v = vereditoLicenca(dados.licenca);
+    var elLic = $("mw-licenca");
+    elLic.textContent = "";
+    if (v.nao) {
+      var b = document.createElement("b"); b.className = "nao";
+      b.textContent = v.texto; elLic.appendChild(b);
+    } else {
+      elLic.textContent = v.texto;
+    }
+    var foto = $("mw-foto");
+    if (dados.foto) {
+      foto.src = dados.foto; foto.classList.remove("oculto");
+      foto.onerror = function(){ foto.classList.add("oculto"); };
+    } else {
+      foto.removeAttribute("src"); foto.classList.add("oculto");
+    }
+    var caixa = $("mw-perfis");
+    caixa.textContent = "";
+    (dados.perfis || []).forEach(function(perfil){
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "perfil";
+      btn.setAttribute("data-perfil-id", perfil.id);
+      var selos = [];
+      if (String(perfil.id) === String(dados.perfilPadraoId)) selos.push("PERFIL PADRÃO");
+      if (profileIdLink && String(perfil.id) === String(profileIdLink)) selos.push("DO SEU LINK");
+      if (mwSalvo && String(mwSalvo.perfilEscolhidoId) === String(perfil.id) &&
+          String(mwSalvo.id) === String(dados.id)) btn.classList.add("escolhido");
+      var titulo = document.createElement("span"); titulo.className = "titulo";
+      titulo.textContent = perfil.titulo || ("Perfil " + perfil.id);
+      if (selos.length) {
+        var selo = document.createElement("span"); selo.className = "selo";
+        selo.textContent = " · " + selos.join(" · ");
+        titulo.appendChild(selo);
+      }
+      var placas = Number(perfil.placas) || 1;
+      var fils = (perfil.filamentos || []).map(function(f){
+        return (f.tipo || "filamento") + (f.cor ? " " + f.cor : "") +
+          (f.gramas ? " " + String(f.gramas).replace(".", ",") + " g" : "");
+      }).join(" · ");
+      var dadosEl = document.createElement("span"); dadosEl.className = "dados";
+      dadosEl.textContent = placas + (placas === 1 ? " placa" : " placas") + " · " +
+        String(perfil.pesoG == null ? "?" : perfil.pesoG).replace(".", ",") + " g · " +
+        fmtHoras(perfil.segundos) + (fils ? " · " + fils : "");
+      btn.appendChild(titulo); btn.appendChild(dadosEl);
+      btn.addEventListener("click", function(){ aplicarPerfilMW(perfil); });
+      caixa.appendChild(btn);
+    });
+    $("mw-resultado").classList.remove("oculto");
+  }
+  function analisarMakerWorld(){
+    var extraido = extrairMakerWorld($("mw-link").value);
+    if (!extraido) {
+      mwAviso("Não achei o número do modelo nesse link. Cole o link da página da peça no MakerWorld ou só o número dela.", "erro");
+      return;
+    }
+    if (!PONTE_MAKERWORLD_URL) {
+      mwAviso("A ponte com o MakerWorld ainda não foi configurada neste app. Por enquanto, preencha peso e horas na mão ou mande o link pra Mingau analisar.", "erro");
+      return;
+    }
+    var btn = $("mw-analisar");
+    btn.disabled = true; btn.textContent = "Analisando…";
+    mwAviso("Buscando a peça no MakerWorld…", "");
+    var url = PONTE_MAKERWORLD_URL + (PONTE_MAKERWORLD_URL.indexOf("?") === -1 ? "?" : "&") +
+      "id=" + encodeURIComponent(extraido.id);
+    var controle = ("AbortController" in window) ? new AbortController() : null;
+    var timer = controle ? setTimeout(function(){ controle.abort(); }, 25000) : null;
+    fetch(url, controle ? { signal: controle.signal } : undefined)
+      .then(function(r){
+        return r.json().catch(function(){ return null; }).then(function(j){
+          if (!r.ok || !j || j.erro) {
+            throw new Error((j && j.erro) || "Não consegui ler essa peça no MakerWorld. Confira o link e tente de novo.");
+          }
+          return j;
+        });
+      })
+      .then(function(dados){
+        if (!dados.perfis || !dados.perfis.length) {
+          throw new Error("Achei a peça, mas ela não tem perfil de impressão com peso e tempo. Preencha na mão pelo fatiador.");
+        }
+        mostrarResultadoMW(dados, extraido.profileId);
+        mwSalvo = {
+          link: $("mw-link").value.trim(), id: dados.id,
+          profileId: extraido.profileId, titulo: dados.titulo || "",
+          perfilEscolhidoId: (mwSalvo && String(mwSalvo.id) === String(dados.id))
+            ? mwSalvo.perfilEscolhidoId : null
+        };
+        registrarAlteracao();
+        mwAviso("Peça encontrada. Toque num perfil para preencher e ver o preço.", "ok");
+      })
+      .catch(function(e){
+        var msg = (e && e.name === "AbortError")
+          ? "A busca demorou demais. Confira a internet e tente de novo."
+          : (e && e.message && /failed to fetch|networkerror|load failed/i.test(e.message))
+            ? "Sem conexão com o MakerWorld agora. Confira a internet e tente de novo — nada do que estava preenchido foi apagado."
+            : ((e && e.message) || "Não consegui analisar esse link. Tente de novo.");
+        mwAviso(msg, "erro");
+      })
+      .then(function(){
+        if (timer) clearTimeout(timer);
+        btn.disabled = false; btn.textContent = "Analisar peça";
+      });
+  }
+  $("mw-analisar").addEventListener("click", analisarMakerWorld);
+  $("mw-link").addEventListener("keydown", function(e){
+    if (e.key === "Enter") { e.preventDefault(); analisarMakerWorld(); }
+  });
+  /* link salvo de analise anterior: mostra o que era, sem buscar sozinho */
+  if (mwSalvo && mwSalvo.titulo) {
+    mwAviso("Última peça analisada: " + mwSalvo.titulo + ". Toque em Analisar peça para atualizar os perfis.", "");
   }
 
   /* ---------- Configuração ---------- */

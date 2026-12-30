@@ -1,6 +1,6 @@
 /* Service worker: abre offline e atualiza sozinho ao sair/entrar.
    Rede primeiro p/ codigo (versao nova chega na hora), cache de reserva. */
-const CACHE = 'nvprint3d-calculadora-v1';
+const CACHE = 'nvprint3d-calculadora-v2';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
