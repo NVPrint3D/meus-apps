@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e8590c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Preços NV">
+<title>Calculadora de Preços NVPrint3d</title>
+<style>
+  :root{
+    --bg:#f4f5f3; --card:#ffffff; --ink:#1c211d; --muted:#5d665f;
+    --line:#dde2dc; --accent:#e8590c; --accent-ink:#ffffff;
+    --accent-soft:#fdf0e7; --feira:#177245; --feira-soft:#e7f4ec;
+    --field:#ffffff; --seg:#ecefec; --shadow:0 1px 3px rgba(20,30,20,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141714; --card:#1e221e; --ink:#eef1ee; --muted:#a7b0a7;
+      --line:#333a33; --accent:#f76707; --accent-soft:#3a2718;
+      --feira:#51cf8a; --feira-soft:#1d2f24; --field:#262b26; --seg:#2a2f2a;
+      --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:14px 14px 28px}
+  button{font:inherit;cursor:pointer}
+  input{font:inherit;color:var(--ink)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* Conta Google + status de salvamento */
+  .conta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .conta .status{flex:1;min-width:180px;font-size:.88rem;font-weight:700;color:var(--muted)}
+  .conta .status.ok{color:var(--feira)}
+  .conta .status.erro{color:#c92a2a}
+  @media (prefers-color-scheme: dark){.conta .status.erro{color:#ff8787}}
+  .conta button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--ink);font-weight:700;padding:8px 14px;font-size:.92rem}
+  .conta button.google{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .instalar-dica{font-size:.88rem;color:var(--muted);margin:-4px 2px 10px}
+
+  /* Abas */
+  .tabs{display:flex;gap:6px;background:var(--seg);border-radius:14px;padding:5px;margin-bottom:14px}
+  .tabs button{
+    flex:1;min-height:48px;border:0;border-radius:10px;background:transparent;
+    color:var(--muted);font-weight:700;font-size:1.02rem;
+  }
+  .tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+
+  .layout{display:grid;gap:14px}
+  @media (min-width:860px){
+    .layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:start}
+    .results{position:sticky;top:14px}
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  label,.lab{display:block;font-size:.86rem;font-weight:700;color:var(--muted);margin-bottom:6px}
+  label .hint{font-weight:500}
+  .field input[type="text"],.field input[type="number"]{
+    width:100%;min-height:54px;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--field);padding:10px 12px;font-size:1.15rem;font-weight:600;
+    font-variant-numeric:tabular-nums;
+  }
+  .field input::placeholder{color:var(--muted);font-weight:400}
+  .qty{display:flex;align-items:stretch;gap:6px}
+  .qty button{
+    flex:0 0 44px;width:44px;min-height:54px;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--seg);color:var(--ink);font-size:1.4rem;font-weight:700;line-height:1;
+  }
+  .qty input{text-align:center;min-width:0;flex:1}
+
+  .seg{display:flex;gap:6px;background:var(--seg);border-radius:12px;padding:4px}
+  .seg button{
+    flex:1;min-height:50px;border:0;border-radius:9px;background:transparent;color:var(--muted);
+    font-weight:700;font-size:.98rem;padding:6px 4px;line-height:1.25;
+  }
+  .seg button small{display:block;font-size:.74rem;font-weight:600;opacity:.85}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+  .seg button[aria-pressed="true"] small{color:var(--accent)}
+  .presets{display:flex;gap:6px;margin-top:8px}
+  .presets button{
+    flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:10px;
+    background:transparent;color:var(--ink);font-weight:600;font-size:.88rem;padding:4px 2px;
+  }
+  .presets button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row-between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .complexa .seg{min-width:170px}
+  .limpar{
+    border:0;background:transparent;color:var(--muted);font-weight:700;
+    min-height:44px;padding:6px 10px;text-decoration:underline;text-underline-offset:3px;
+  }
+
+  /* Resultados */
+  .results h2{margin:0 0 4px;font-size:1.05rem}
+  .results .sub{margin:0 0 14px;color:var(--muted);font-size:.88rem}
+  .price{
+    border:1.5px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:10px;
+    display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;
+  }
+  .price .nome{font-weight:800;letter-spacing:.04em;font-size:.92rem}
+  .price .valor{font-size:1.85rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;line-height:1.1}
+  .price .detalhe{grid-column:1/-1;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums;line-height:1.5}
+  .price .detalhe b{color:var(--ink)}
+  .price.feira{border-color:var(--feira);background:var(--feira-soft)}
+  .price.feira .nome{color:var(--feira)}
+  .price.feira .valor{font-size:2.15rem}
+  .custo{color:var(--muted);font-size:.85rem;margin:2px 2px 14px;font-variant-numeric:tabular-nums}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    min-height:50px;border-radius:12px;border:1.5px solid var(--line);
+    background:transparent;color:var(--ink);font-weight:700;padding:10px 16px;font-size:.98rem;
+  }
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:1}
+  .btn.danger{color:#c92a2a;border-color:#e8b4b4}
+  @media (prefers-color-scheme: dark){.btn.danger{color:#ff8787;border-color:#5c3434}}
+  .feedback{font-size:.9rem;color:var(--feira);font-weight:700;min-height:1.3em;margin:10px 2px 0}
+
+  /* Configuração */
+  .config h2{margin:18px 0 10px;font-size:1rem}
+  .config h2:first-child{margin-top:0}
+  .config .grid2{margin-bottom:4px}
+  @media (max-width:520px){.config .grid2{grid-template-columns:1fr 1fr}}
+  .config .field input{min-height:50px;font-size:1.05rem}
+  .salvo{color:var(--muted);font-size:.88rem;margin:14px 2px}
+  .config .acoes{margin-top:6px}
+  .oculto{display:none!important}
+  /* Barra de preços fixa no celular: feira sempre visível, sem rolar */
+  .barra{display:none}
+  @media (max-width:859px){
+    .wrap{padding:10px 10px 110px}
+    .card{padding:13px}
+    .field{margin-bottom:11px}
+    .field input[type="text"]{min-height:50px;font-size:1.08rem}
+    .qty button{min-height:50px}
+    .seg button{min-height:46px}
+    .presets button{min-height:42px;font-size:.82rem}
+    .barra{
+      display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px;
+      position:fixed;left:0;right:0;bottom:0;z-index:10;
+      background:var(--card);border-top:1.5px solid var(--line);
+      padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      text-align:center;font-variant-numeric:tabular-nums;
+    }
+    .barra .rot{font-size:.68rem;font-weight:800;letter-spacing:.05em;color:var(--muted)}
+    .barra .val{font-size:1.02rem;font-weight:800;line-height:1.2}
+    .barra .destaque .rot{color:var(--feira)}
+    .barra .destaque .val{font-size:1.3rem;color:var(--feira)}
+  }
+  @media print{.tabs,.acoes,.limpar,.presets,.barra{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="conta">
+    <span class="status" id="status-sync" role="status">Salvo neste aparelho</span>
+    <button type="button" class="google" id="btn-google">Entrar com Google</button>
+    <button type="button" id="btn-sair" class="oculto">Sair</button>
+    <button type="button" id="btn-instalar">Adicionar ao celular</button>
+  </div>
+  <p class="instalar-dica oculto" id="instalar-dica"></p>
+  <nav class="tabs" role="tablist" aria-label="Abas">
+    <button type="button" role="tab" id="tab-calcular" aria-selected="true" aria-controls="painel-calcular">Calcular</button>
+    <button type="button" role="tab" id="tab-config" aria-selected="false" aria-controls="painel-config">Configuração</button>
+  </nav>
+
+  <!-- ======= CALCULAR ======= -->
+  <section id="painel-calcular" role="tabpanel" aria-labelledby="tab-calcular">
+    <div class="layout">
+      <div class="card">
+        <div class="field">
+          <label for="nome">Nome da peça</label>
+          <input type="text" id="nome" value="Expositor (exemplo)" autocomplete="off" placeholder="Ex.: dragão articulado">
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="qtd">Quantidade</label>
+            <div class="qty">
+              <button type="button" id="qtd-menos" aria-label="Diminuir quantidade">−</button>
+              <input type="text" id="qtd" value="1" inputmode="numeric" autocomplete="off">
+              <button type="button" id="qtd-mais" aria-label="Aumentar quantidade">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="peso">Peso por peça <span class="hint">(g)</span></label>
+            <input type="text" id="peso" value="374" inputmode="decimal" autocomplete="off" placeholder="0">
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="lab" id="lab-filamento">Filamento</span>
+          <div class="seg" role="group" aria-labelledby="lab-filamento" id="filamento">
+            <button type="button" data-fil="pla" aria-pressed="true">PLA comum<small data-preco="pla"></small></button>
+            <button type="button" data-fil="silk" aria-pressed="false">PLA Silk<small data-preco="silk"></small></button>
+            <button type="button" data-fil="petg" aria-pressed="false">PETG<small data-preco="petg"></small></button>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="horas">Horas de máquina <span class="hint">por peça</span></label>
+            <input type="text" id="horas" value="16,83" inputmode="decimal" autocomplete="off" placeholder="0,00">
+          </div>
+          <div class="field">
+            <label for="minutos">Mão de obra <span class="hint">(min por peça)</span></label>
+            <input type="text" id="minutos" value="23" inputmode="decimal" autocomplete="off" placeholder="0">
+          </div>
+        </div>
+        <div class="field">
+          <div class="presets" role="group" aria-label="Tempo de mão de obra pronto">
+            <button type="button" data-min="10" aria-pressed="false">Simples · 10 min</button>
+            <button type="button" data-min="25" aria-pressed="false">Multipart · 25 min</button>
+            <button type="button" data-min="45" aria-pressed="false">Personalizada · 45 min</button>
+          </div>
+        </div>
+
+        <div class="field complexa">
+          <div class="row-between">
+            <span class="lab" id="lab-complexa" style="margin:0">Peça complexa?</span>
+            <div class="seg" role="group" aria-labelledby="lab-complexa" id="complexa">
+              <button type="button" data-complexa="nao" aria-pressed="true">NÃO</button>
+              <button type="button" data-complexa="sim" aria-pressed="false">SIM</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row-between">
+          <span></span>
+          <button type="button" class="limpar" id="limpar">Limpar campos</button>
+        </div>
+      </div>
+
+      <div class="card results" aria-live="polite">
+        <h2>Preços</h2>
+        <p class="sub" id="resumo-peca"></p>
+
+        <div class="price">
+          <span class="nome">ATACADO</span>
+          <span class="valor" id="preco-atacado">R$ 0,00</span>
+          <span class="detalhe" id="detalhe-atacado"></span>
+        </div>
+        <div class="price feira">
+          <span class="nome">FEIRA</span>
+          <span class="valor" id="preco-feira">R$ 0,00</span>
+          <span class="detalhe" id="detalhe-feira"></span>
+        </div>
+        <div class="price">
+          <span class="nome">ENCOMENDA</span>
+          <span class="valor" id="preco-encomenda">R$ 0,00</span>
+          <span class="detalhe" id="detalhe-encomenda"></span>
+        </div>
+
+        <p class="custo" id="custo"></p>
+        <div class="acoes">
+          <button type="button" class="btn primary" id="copiar">Copiar resumo</button>
+        </div>
+        <p class="feedback" id="feedback-copiar" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======= CONFIGURAÇÃO ======= -->
+  <section id="painel-config" role="tabpanel" aria-labelledby="tab-config" class="oculto">
+    <div class="card config">
+      <h2>Filamento (R$ por kg)</h2>
+      <div class="grid2">
+        <div class="field"><label for="cfg-pla">PLA comum</label><input type="text" id="cfg-pla" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="cfg-silk">PLA Silk</label><input type="text" id="cfg-silk" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="cfg-petg">PETG</label><input type="text" id="cfg-petg" inputmode="decimal" autocomplete="off"></div>
+      </div>
+
+      <h2>Custos</h2>
+      <div class="grid2">
+        <div class="field"><label for="cfg-hora">Hora-máquina (R$/h)</label><input type="text" id="cfg-hora" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="cfg-mo">Mão de obra (R$/h)</label><input type="text" id="cfg-mo" inputmode="decimal" autocomplete="off"></div>
+      </div>
+
+      <h2>Perda</h2>
+      <div class="grid2">
+        <div class="field"><label for="cfg-perda">Peça normal (%)</label><input type="text" id="cfg-perda" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="cfg-perda-complexa">Peça complexa (%)</label><input type="text" id="cfg-perda-complexa" inputmode="decimal" autocomplete="off"></div>
+      </div>
+
+      <h2>Multiplicadores sobre o custo</h2>
+      <div class="grid2">
+        <div class="field"><label for="cfg-mult-atacado">Atacado (×)</label><input type="text" id="cfg-mult-atacado" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="cfg-mult-feira">Feira (×)</label><input type="text" id="cfg-mult-feira" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="cfg-mult-encomenda">Encomenda (×)</label><input type="text" id="cfg-mult-encomenda" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="cfg-cartao">Cartão (+ %)</label><input type="text" id="cfg-cartao" inputmode="decimal" autocomplete="off"></div>
+      </div>
+
+      <p class="salvo" id="salvo">Alterações salvam sozinhas neste aparelho, valem na hora no cálculo e, com login Google, vão direto para o seu Drive — celular e PC com os mesmos valores, sem perda.</p>
+      <div class="acoes">
+        <button type="button" class="btn" id="baixar-offline">Baixar cópia offline (HTML)</button>
+        <button type="button" class="btn danger" id="restaurar">Restaurar padrão</button>
+      </div>
+      <p class="feedback" id="feedback-config" role="status"></p>
+    </div>
+  </section>
+</div>
+
+<div class="barra" id="barra" aria-hidden="true">
+  <div><div class="rot">ATACADO</div><div class="val" id="barra-atacado">R$ 0,00</div></div>
+  <div class="destaque"><div class="rot">FEIRA · por peça</div><div class="val" id="barra-feira">R$ 0,00</div></div>
+  <div><div class="rot">ENCOMENDA</div><div class="val" id="barra-encomenda">R$ 0,00</div></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var PADRAO = {
+    pla:100, silk:120, petg:80,
+    hora:1.50, mo:20,
+    perda:10, perdaComplexa:15,
+    multAtacado:1.7, multFeira:2.0, multEncomenda:2.4,
+    cartao:5
+  };
+  var CHAVE = "nvprint3d-calculadora-config";
+  var CHAVE_ESTADO = "nvprint3d-calculadora-estado";
+  var estado = { atualizadoEm: 0, pendente: false, salvoDriveEm: 0 };
+  try {
+    var estadoSalvo = JSON.parse(window.localStorage.getItem(CHAVE_ESTADO) || "null");
+    if (estadoSalvo && typeof estadoSalvo === "object") {
+      estado.atualizadoEm = Number(estadoSalvo.atualizadoEm) || 0;
+      estado.pendente = !!estadoSalvo.pendente;
+      estado.salvoDriveEm = Number(estadoSalvo.salvoDriveEm) || 0;
+      estado.campos = estadoSalvo.campos || null;
+    }
+  } catch (e) { /* sem armazenamento: segue com o padrao */ }
+  function gravarEstado(){
+    try { window.localStorage.setItem(CHAVE_ESTADO, JSON.stringify(estado)); } catch (e) {}
+  }
+  /* Toda alteracao: grava local na hora, marca pendente e agenda o Drive. */
+  function registrarAlteracao(){
+    estado.atualizadoEm = Date.now();
+    estado.pendente = true;
+    estado.campos = lerCampos();
+    gravarEstado();
+    if (window.NVCalcSync) window.NVCalcSync.aoAlterar();
+  }
+  var cfg = {};
+  var memoria = null; /* fallback se o navegador bloquear o armazenamento */
+
+  function lerConfig(){
+    var base = {};
+    for (var k in PADRAO) base[k] = PADRAO[k];
+    try {
+      var embutida = document.documentElement.getAttribute("data-config");
+      var salvo = embutida || (memoria !== null ? memoria : window.localStorage.getItem(CHAVE));
+      if (salvo) {
+        var obj = JSON.parse(salvo);
+        for (var chave in PADRAO) {
+          if (typeof obj[chave] === "number" && isFinite(obj[chave])) base[chave] = obj[chave];
+        }
+      }
+    } catch (e) { /* sem armazenamento: usa o padrão */ }
+    return base;
+  }
+  function salvarConfig(){
+    var texto = JSON.stringify(cfg);
+    memoria = texto;
+    try { window.localStorage.setItem(CHAVE, texto); } catch (e) { /* fica só nesta sessão */ }
+  }
+  cfg = lerConfig();
+
+  function $(id){ return document.getElementById(id); }
+  function num(valor){
+    if (typeof valor !== "string") valor = String(valor == null ? "" : valor);
+    var limpo = valor.replace(/\s/g,"").replace(/\./g,"").replace(",",".");
+    /* "16.83" digitado com ponto também vale: se não tinha vírgula e sobrou um ponto decimal */
+    if (valor.indexOf(",") === -1 && /^\d+\.\d+$/.test(valor.trim())) limpo = valor.trim();
+    var n = parseFloat(limpo);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  var moeda = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+  function fmt(v){ return moeda.format(v); }
+  function fmtCfg(v){ return String(v).replace(".",","); }
+
+  var filamento = "pla";
+  var complexa = false;
+  var NOMES_FIL = {pla:"PLA comum", silk:"PLA Silk", petg:"PETG"};
+
+  var botoesFil = $("filamento").querySelectorAll("button");
+  var botoesComplexa = $("complexa").querySelectorAll("button");
+  function lerCampos(){
+    return {
+      nome: $("nome").value, qtd: $("qtd").value, peso: $("peso").value,
+      horas: $("horas").value, minutos: $("minutos").value,
+      filamento: filamento, complexa: complexa
+    };
+  }
+  function aplicarCampos(c){
+    if (!c || typeof c !== "object") return;
+    if (typeof c.nome === "string") $("nome").value = c.nome;
+    ["qtd","peso","horas","minutos"].forEach(function(id){
+      if (typeof c[id] === "string" || typeof c[id] === "number") $(id).value = c[id];
+    });
+    if (NOMES_FIL[c.filamento]) {
+      filamento = c.filamento;
+      botoesFil.forEach(function(x){
+        x.setAttribute("aria-pressed", x.getAttribute("data-fil") === filamento ? "true" : "false");
+      });
+    }
+    complexa = !!c.complexa;
+    botoesComplexa.forEach(function(x){
+      x.setAttribute("aria-pressed", (x.getAttribute("data-complexa") === "sim") === complexa ? "true" : "false");
+    });
+    marcarPreset();
+  }
+  /* estado completo p/ o Drive e p/ aplicar o que baixar de la */
+  window.NVCalcEstado = {
+    ler: function(){
+      return { versao: 1, config: cfg, campos: lerCampos(), atualizadoEm: estado.atualizadoEm };
+    },
+    aplicar: function(remoto){
+      if (!remoto || typeof remoto !== "object") return false;
+      if (remoto.config && typeof remoto.config === "object") {
+        for (var k in PADRAO) {
+          if (typeof remoto.config[k] === "number" && isFinite(remoto.config[k])) cfg[k] = remoto.config[k];
+        }
+        salvarConfig();
+      }
+      aplicarCampos(remoto.campos);
+      estado.atualizadoEm = Number(remoto.atualizadoEm) || estado.atualizadoEm;
+      estado.pendente = false;
+      estado.campos = lerCampos();
+      gravarEstado();
+      preencherConfig(); atualizarPrecosFilamento(); calcular();
+      return true;
+    },
+    meta: function(){ return estado; },
+    gravarMeta: gravarEstado
+  };
+
+  /* ---------- Abas ---------- */
+  var tabCalc = $("tab-calcular"), tabCfg = $("tab-config");
+  function mostrar(qual){
+    var calc = qual === "calcular";
+    tabCalc.setAttribute("aria-selected", calc ? "true" : "false");
+    tabCfg.setAttribute("aria-selected", calc ? "false" : "true");
+    $("painel-calcular").classList.toggle("oculto", !calc);
+    $("painel-config").classList.toggle("oculto", calc);
+  }
+  tabCalc.addEventListener("click", function(){ mostrar("calcular"); });
+  tabCfg.addEventListener("click", function(){ mostrar("config"); });
+
+  /* ---------- Cálculo (segundo plano) ---------- */
+  function calcular(){
+    var qtd = Math.max(1, Math.round(num($("qtd").value)) || 1);
+    var peso = num($("peso").value);
+    var horas = num($("horas").value);
+    var minutos = num($("minutos").value);
+    var perda = (complexa ? cfg.perdaComplexa : cfg.perda) / 100;
+    if (perda >= 1) perda = 0.99;
+
+    var custo = (peso/1000 * cfg[filamento] + horas * cfg.hora + minutos/60 * cfg.mo) / (1 - perda);
+    var precos = {
+      atacado: custo * cfg.multAtacado,
+      feira: custo * cfg.multFeira,
+      encomenda: custo * cfg.multEncomenda
+    };
+    var fatorCartao = 1 + cfg.cartao/100;
+
+    var nome = $("nome").value.trim();
+    $("resumo-peca").textContent =
+      (nome ? nome + " · " : "") + qtd + (qtd === 1 ? " peça" : " peças") +
+      " · " + NOMES_FIL[filamento] + (complexa ? " · complexa" : "");
+
+    ["atacado","feira","encomenda"].forEach(function(tipo){
+      var peca = precos[tipo];
+      $("preco-" + tipo).textContent = fmt(peca);
+      var partes = [];
+      partes.push("por peça");
+      if (qtd > 1) partes.push("lote (" + qtd + "): <b>" + fmt(peca*qtd) + "</b>");
+      partes.push("cartão: <b>" + fmt(peca*fatorCartao) + "</b>" + (qtd > 1 ? " · lote no cartão: <b>" + fmt(peca*qtd*fatorCartao) + "</b>" : ""));
+      $("detalhe-" + tipo).innerHTML = partes.join(" &nbsp;·&nbsp; ");
+      $("barra-" + tipo).textContent = fmt(peca);
+    });
+
+    $("custo").textContent = "Custo por peça: " + fmt(custo) +
+      (qtd > 1 ? " · custo do lote: " + fmt(custo*qtd) : "");
+    return {qtd:qtd, custo:custo, precos:precos, fatorCartao:fatorCartao, nome:nome};
+  }
+
+  /* ---------- Entradas da tela principal ---------- */
+  ["nome","qtd","peso","horas","minutos"].forEach(function(id){
+    $(id).addEventListener("input", function(){
+      if (id === "minutos") marcarPreset();
+      calcular(); registrarAlteracao();
+    });
+  });
+  $("qtd-menos").addEventListener("click", function(){
+    var q = Math.max(1, (Math.round(num($("qtd").value)) || 1) - 1);
+    $("qtd").value = q; calcular(); registrarAlteracao();
+  });
+  $("qtd-mais").addEventListener("click", function(){
+    var q = (Math.round(num($("qtd").value)) || 1) + 1;
+    $("qtd").value = q; calcular(); registrarAlteracao();
+  });
+
+  botoesFil.forEach
+  botoesFil.forEach(function(b){
+    b.addEventListener("click", function(){
+      filamento = b.getAttribute("data-fil");
+      botoesFil.forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      calcular(); registrarAlteracao();
+    });
+  });
+  function atualizarPrecosFilamento(){
+    document.querySelectorAll("[data-preco]").forEach(function(el){
+      el.textContent = fmt(cfg[el.getAttribute("data-preco")]) + "/kg";
+    });
+  }
+
+  var botoesPreset = document.querySelectorAll(".presets button");
+  function marcarPreset(){
+    var atual = num($("minutos").value);
+    botoesPreset.forEach(function(b){
+      b.setAttribute("aria-pressed", Number(b.getAttribute("data-min")) === atual ? "true" : "false");
+    });
+  }
+  botoesPreset.forEach(function(b){
+    b.addEventListener("click", function(){
+      $("minutos").value = b.getAttribute("data-min");
+      marcarPreset(); calcular(); registrarAlteracao();
+    });
+  });
+
+  botoesComplexa.forEach(function(b){
+    b.addEventListener("click", function(){
+      complexa = b.getAttribute("data-complexa") === "sim";
+      botoesComplexa.forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      calcular(); registrarAlteracao();
+    });
+  });
+
+  $("limpar").addEventListener("click", function(){
+    $("nome").value = ""; $("qtd").value = "1";
+    $("peso").value = ""; $("horas").value = ""; $("minutos").value = "";
+    marcarPreset(); calcular(); registrarAlteracao(); $("nome").focus();
+  });
+
+  /* ---------- Copiar resumo ---------- */
+  $("copiar").addEventListener("click", function(){
+    var r = calcular();
+    var linhas = [];
+    linhas.push((r.nome || "Peça") + " — " + r.qtd + (r.qtd === 1 ? " peça" : " peças") + " (" + NOMES_FIL[filamento] + ")");
+    [["Atacado",r.precos.atacado],["Feira",r.precos.feira],["Encomenda",r.precos.encomenda]].forEach(function(par){
+      var linha = par[0] + ": " + fmt(par[1]) + " por peça";
+      if (r.qtd > 1) linha += " · lote " + fmt(par[1]*r.qtd);
+      linha += " · cartão " + fmt(par[1]*r.fatorCartao) + (r.qtd > 1 ? " (lote " + fmt(par[1]*r.qtd*r.fatorCartao) + ")" : "");
+      linhas.push(linha);
+    });
+    var texto = linhas.join("\n");
+    function ok(){ $("feedback-copiar").textContent = "Resumo copiado."; }
+    function falhou(){ $("feedback-copiar").textContent = "Não consegui copiar neste aparelho."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(ok, function(){ copiarManual(texto, ok, falhou); });
+    } else {
+      copiarManual(texto, ok, falhou);
+    }
+  });
+  function copiarManual(texto, ok, falhou){
+    var ta = document.createElement("textarea");
+    ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy") ? ok() : falhou(); }
+    catch (e) { falhou(); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- Configuração ---------- */
+  var CAMPOS_CFG = [
+    ["cfg-pla","pla"],["cfg-silk","silk"],["cfg-petg","petg"],
+    ["cfg-hora","hora"],["cfg-mo","mo"],
+    ["cfg-perda","perda"],["cfg-perda-complexa","perdaComplexa"],
+    ["cfg-mult-atacado","multAtacado"],["cfg-mult-feira","multFeira"],
+    ["cfg-mult-encomenda","multEncomenda"],["cfg-cartao","cartao"]
+  ];
+  function preencherConfig(){
+    CAMPOS_CFG.forEach(function(par){ $(par[0]).value = fmtCfg(cfg[par[1]]); });
+  }
+  CAMPOS_CFG.forEach(function(par){
+    $(par[0]).addEventListener("input", function(){
+      cfg[par[1]] = num($(par[0]).value);
+      salvarConfig();
+      atualizarPrecosFilamento();
+      calcular(); registrarAlteracao();
+      $("feedback-config").textContent = "";
+    });
+  });
+
+  var restaurar = $("restaurar"), confirmando = false, timerRestaurar = null;
+  restaurar.addEventListener("click", function(){
+    if (!confirmando) {
+      confirmando = true;
+      restaurar.textContent = "Toque de novo para confirmar";
+      timerRestaurar = setTimeout(function(){
+        confirmando = false; restaurar.textContent = "Restaurar padrão";
+      }, 4000);
+      return;
+    }
+    clearTimeout(timerRestaurar);
+    confirmando = false;
+    restaurar.textContent = "Restaurar padrão";
+    for (var k in PADRAO) cfg[k] = PADRAO[k];
+    salvarConfig(); preencherConfig(); atualizarPrecosFilamento(); calcular(); registrarAlteracao();
+    $("feedback-config").textContent = "Valores padrão restaurados.";
+  });
+
+  /* ---------- Cópia offline: baixa esta mesma página como HTML único ---------- */
+  $("baixar-offline").addEventListener("click", function(){
+    var clone = document.documentElement.cloneNode(true);
+    clone.setAttribute("data-config", JSON.stringify(cfg));
+    /* volta para a aba Calcular e limpa avisos na cópia */
+    var paineis = clone.querySelectorAll("#painel-calcular,#painel-config");
+    paineis[0].classList.remove("oculto");
+    paineis[1].classList.add("oculto");
+    clone.querySelector("#tab-calcular").setAttribute("aria-selected","true");
+    clone.querySelector("#tab-config").setAttribute("aria-selected","false");
+    clone.querySelectorAll(".feedback").forEach(function(el){ el.textContent = ""; });
+    /* grava os valores atuais dos campos na cópia */
+    var originais = document.querySelectorAll("input");
+    var copias = clone.querySelectorAll("input");
+    originais.forEach(function(inp, i){ copias[i].setAttribute("value", inp.value); });
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = new Blob([html], {type:"text/html;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "calculadora-precos-nvprint3d.html";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    $("feedback-config").textContent = "Arquivo baixado: abra ele no celular ou PC, sem internet.";
+  });
+
+  /* ---------- Início ---------- */
+  if (estado.campos) aplicarCampos(estado.campos);
+  preencherConfig();
+  atualizarPrecosFilamento();
+  marcarPreset();
+  calcular();
+})();
+</script>
+
+<script>
+/* Login Google + sincronizacao no Drive (pasta oculta do app) e instalacao.
+   Mesmo padrao provado da NVPrint3d Gestao, enxuto: um arquivo JSON proprio,
+   mais novo vence, local nunca se perde por download mais velho. */
+(function(){
+  "use strict";
+  var CLIENT_ID = "82790286133-5rfd1lsf8k5n25sig7djf8hin1mignar.apps.googleusercontent.com";
+  var ESCOPO = "openid email profile https://www.googleapis.com/auth/drive.appdata";
+  var ARQUIVO = "nvprint3d-calculadora-precos.json";
+  var CHAVE_CONTA = "nvprint3d-calculadora-conta";
+  var token = null, tokenExpiraEm = 0, clienteToken = null, pendenteLogin = null;
+  var arquivoId = null, timerEnvio = null, sincronizando = false, email = "";
+  try { email = window.localStorage.getItem(CHAVE_CONTA) || ""; } catch (e) {}
+
+  function $(id){ return document.getElementById(id); }
+  var elStatus = $("status-sync"), btnGoogle = $("btn-google"), btnSair = $("btn-sair");
+  function hora(ts){
+    var d = new Date(ts);
+    return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+  function status(texto, classe){
+    elStatus.textContent = texto;
+    elStatus.className = "status" + (classe ? " " + classe : "");
+  }
+  function conectado(){ return !!token && Date.now() < tokenExpiraEm - 30000; }
+  function meta(){ return window.NVCalcEstado.meta(); }
+
+  function statusPadrao(){
+    var m = meta();
+    if (conectado() && !m.pendente && m.salvoDriveEm) {
+      status("Salvo no Drive ✓ " + hora(m.salvoDriveEm) + (email ? " · " + email : ""), "ok");
+    } else if (!navigator.onLine) {
+      status("Salvo no aparelho — aguardando internet");
+    } else if (email && !conectado()) {
+      status("Salvo no aparelho — aguardando login (" + email + ")");
+    } else if (!email) {
+      status("Salvo neste aparelho — entre com Google p/ salvar no Drive");
+    } else {
+      status("Salvo no aparelho — sincronizando com o Drive…");
+    }
+    btnGoogle.classList.toggle("oculto", !!email && conectado());
+    btnGoogle.textContent = email ? "Reconectar Google" : "Entrar com Google";
+    btnSair.classList.toggle("oculto", !email);
+  }
+
+  function carregarGIS(){
+    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+    return new Promise(function(ok, falha){
+      var limite = setTimeout(function(){ falha(new Error("O login do Google demorou demais. Confira a internet e tente de novo.")); }, 12000);
+      var s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.defer = true;
+      s.onload = function(){ clearTimeout(limite); ok(); };
+      s.onerror = function(){ clearTimeout(limite); falha(new Error("Não consegui carregar o login do Google. Confira a internet.")); };
+      document.head.appendChild(s);
+    });
+  }
+  function pedirToken(prompt){
+    return carregarGIS().then(function(){
+      return new Promise(function(ok, falha){
+        pendenteLogin = { ok: ok, falha: falha };
+        if (!clienteToken) {
+          clienteToken = google.accounts.oauth2.initTokenClient({
+            client_id: CLIENT_ID, scope: ESCOPO,
+            callback: function(r){
+              var p = pendenteLogin; pendenteLogin = null; if (!p) return;
+              if (r.error) return p.falha(new Error("Google recusou a conexão: " + r.error));
+              token = r.access_token;
+              tokenExpiraEm = Date.now() + (r.expires_in || 3600) * 1000;
+              p.ok(token);
+            },
+            error_callback: function(e){
+              var p = pendenteLogin; pendenteLogin = null; if (!p) return;
+              var tipo = (e && e.type) || "erro";
+              p.falha(new Error(tipo === "popup_closed" ? "A janela do Google foi fechada antes de entrar."
+                : tipo === "popup_failed_to_open" ? "O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente de novo."
+                : "Conexão com o Google cancelada ou bloqueada (" + tipo + ")."));
+            }
+          });
+        }
+        try { clienteToken.requestAccessToken({ prompt: prompt }); }
+        catch (e) { pendenteLogin = null; falha(new Error("Não consegui abrir a janela do Google (" + e.message + ").")); }
+      });
+    });
+  }
+  function api(url, opcoes){
+    opcoes = opcoes || {};
+    opcoes.headers = Object.assign({ Authorization: "Bearer " + token }, opcoes.headers || {});
+    return fetch(url, opcoes).then(function(r){
+      if (r.status === 401) { token = null; throw new Error("Sessão do Google expirou. Toque em Reconectar Google."); }
+      if (!r.ok) {
+        return r.json().catch(function(){ return {}; }).then(function(j){
+          var detalhe = (j.error && (j.error.message || j.error.status)) || "";
+          throw new Error("Drive respondeu " + r.status + (detalhe ? " (" + detalhe + ")" : "") + ". Nada foi perdido neste aparelho; tente de novo.");
+        });
+      }
+      return r;
+    });
+  }
+  function acharArquivo(){
+    var q = encodeURIComponent("name='" + ARQUIVO + "' and trashed=false");
+    return api("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=" + q +
+      "&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc")
+      .then(function(r){ return r.json(); })
+      .then(function(j){ arquivoId = (j.files && j.files[0] && j.files[0].id) || null; return arquivoId; });
+  }
+  function enviar(){
+    var dados = window.NVCalcEstado.ler();
+    var corpo = JSON.stringify(dados);
+    status("Salvando no Drive…");
+    var promessa;
+    if (arquivoId) {
+      promessa = api("https://www.googleapis.com/upload/drive/v3/files/" + arquivoId + "?uploadType=media",
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: corpo, keepalive: true });
+    } else {
+      var limite = "nvcalc" + Date.now();
+      var multipart = "--" + limite + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
+        JSON.stringify({ name: ARQUIVO, parents: ["appDataFolder"], mimeType: "application/json" }) +
+        "\r\n--" + limite + "\r\nContent-Type: application/json\r\n\r\n" + corpo + "\r\n--" + limite + "--";
+      promessa = api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+        { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + limite }, body: multipart })
+        .then(function(r){ return r.json(); })
+        .then(function(j){ arquivoId = j.id; });
+    }
+    return promessa.then(function(){
+      var m = meta();
+      /* so marca salvo se nada mudou durante o envio */
+      if (m.atualizadoEm <= dados.atualizadoEm) m.pendente = false;
+      m.salvoDriveEm = Date.now();
+      window.NVCalcEstado.gravarMeta();
+      statusPadrao();
+    });
+  }
+  /* Ao logar/voltar internet: baixa, mais novo vence. */
+  function sincronizar(){
+    if (!conectado() || sincronizando) return Promise.resolve();
+    sincronizando = true;
+    return acharArquivo().then(function(id){
+      if (!id) return enviar();
+      return api("https://www.googleapis.com/drive/v3/files/" + id + "?alt=media")
+        .then(function(r){ return r.json(); })
+        .then(function(remoto){
+          var tRemoto = Number(remoto && remoto.atualizadoEm) || 0;
+          var m = meta();
+          if (tRemoto > m.atualizadoEm) {
+            window.NVCalcEstado.aplicar(remoto);
+            m.salvoDriveEm = Date.now();
+            window.NVCalcEstado.gravarMeta();
+            statusPadrao();
+          } else if (m.pendente || tRemoto < m.atualizadoEm) {
+            return enviar();
+          } else {
+            m.pendente = false; m.salvoDriveEm = m.salvoDriveEm || Date.now();
+            window.NVCalcEstado.gravarMeta();
+            statusPadrao();
+          }
+        });
+    }).catch(function(e){
+      status(e.message, "erro");
+      btnGoogle.classList.remove("oculto");
+    }).then(function(){ sincronizando = false; });
+  }
+  function agendarEnvio(){
+    statusPadrao();
+    clearTimeout(timerEnvio);
+    timerEnvio = setTimeout(function(){
+      if (conectado() && navigator.onLine) sincronizar();
+      else statusPadrao();
+    }, 1500);
+  }
+  window.NVCalcSync = { aoAlterar: agendarEnvio };
+
+  function entrar(prompt){
+    status("Abrindo o login do Google…");
+    return pedirToken(prompt)
+      .then(function(){ return api("https://openidconnect.googleapis.com/v1/userinfo"); })
+      .then(function(r){ return r.json(); })
+      .then(function(p){
+        if (!p.email || p.email_verified === false) throw new Error("Sua conta Google não tem e-mail verificado. Use outra conta.");
+        email = String(p.email).toLowerCase();
+        try { window.localStorage.setItem(CHAVE_CONTA, email); } catch (e) {}
+        arquivoId = null;
+        return sincronizar();
+      })
+      .catch(function(e){ status(e.message, "erro"); statusPadrao(); });
+  }
+  btnGoogle.addEventListener("click", function(){ entrar("select_account"); });
+  btnSair.addEventListener("click", function(){
+    if (token && window.google && google.accounts) google.accounts.oauth2.revoke(token, function(){});
+    token = null; email = ""; arquivoId = null;
+    try { window.localStorage.removeItem(CHAVE_CONTA); } catch (e) {}
+    status("Saiu do Google. Valores seguem salvos neste aparelho.");
+    btnGoogle.classList.remove("oculto"); btnSair.classList.add("oculto");
+    btnGoogle.textContent = "Entrar com Google";
+  });
+  window.addEventListener("online", function(){
+    if (conectado()) sincronizar();
+    else if (email) entrar("");
+    else statusPadrao();
+  });
+  window.addEventListener("offline", statusPadrao);
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "hidden" && conectado() && meta().pendente) {
+      clearTimeout(timerEnvio); sincronizar();
+    }
+  });
+
+  /* ---------- Adicionar ao celular (instalar) ---------- */
+  var btnInstalar = $("btn-instalar"), dica = $("instalar-dica"), promptInstalar = null;
+  var instalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (instalado) btnInstalar.classList.add("oculto");
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault(); promptInstalar = e;
+    if (!instalado) btnInstalar.classList.remove("oculto");
+  });
+  window.addEventListener("appinstalled", function(){
+    promptInstalar = null; btnInstalar.classList.add("oculto"); dica.classList.add("oculto");
+  });
+  btnInstalar.addEventListener("click", function(){
+    if (promptInstalar) {
+      promptInstalar.prompt();
+      promptInstalar.userChoice.then(function(){ promptInstalar = null; });
+      return;
+    }
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    dica.textContent = ios
+      ? "No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”."
+      : "No celular: abra o menu ⋮ do Chrome e toque em “Adicionar à tela inicial” ou “Instalar app”. No PC: ícone de instalar na barra de endereço.";
+    dica.classList.toggle("oculto");
+  });
+
+  /* ---------- Service worker (offline + atualiza sozinho) ---------- */
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    var tinhaControle = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if (tinhaControle) location.reload();
+    });
+  }
+
+  statusPadrao();
+  /* ja logou antes neste aparelho: reconecta sem escolher conta de novo */
+  if (email && navigator.onLine) entrar("");
+})();
+</script>
+</body>
+</html>
