@@ -101,3 +101,80 @@ Matriz em evidências 2026-12-29/MATRIZ-COPIA-FIEL.md + lado a lado PNG.
 Correção: furo identificador = medida+0,3, nome deslocado, ajuda curta.
 Teste: teste_v8_copia_fiel.py — 15/15 (watertight todos, furo livre).
 Pendente: tela real do Marco, teste físico ponteira/protetor/identificador.
+
+## v10 (29/12/2026) — rodada corretiva tela real do Marco
+Marco 02:15: "parecido mas muito longe do solicitado" (letra 0 mm, mesa
+inclinada/pequena, sobreposição/corte, clipes "00", dinossauro miúdo,
+nome cortado na régua, fonte/tamanho cortados). Correções: altura real
+do glifo exibida (régua da mesa), prévia de frente grande (canvas
+1330, inclinar 90) com a mesma função da saída 3MF, layout novo sem
+sobreposição (bbox real da máscara, conflito detectado/avisado),
+clipes carro/bola/dinossauro/foguete em silhueta grande, dinossauro
+redesenhado maior, stencil compacto + nome inteiro na régua, 1ª tela
+celular compacta, seções 1–6 recolhíveis, ajuda curta, paleta salva
+sem sobrescrever tema, caps de largura p/ nome longo.
+Teste: evidências 2026-12-29/teste_v10_corretiva.py — 17/17 (Ana
+Flávia Souza 8a A, nome longo/curto, feminino rosa, 1ª tela 390×844,
+3MF reaberto 21 objetos/extruders 1-2/placa, screenshots v10-* e
+lado a lado). NÃO publicado: gate visual antes. Pendente: tela real
+do Marco, prova física, régua 20 cm × clipes (aviso), NFC sem
+cobertura, inicial global p/ turma, preço tempo fixo.
+
+## v11 (29/12/2026) — rodada 2, revisão visual reprovou v10
+Correções: escala 0–15 cm traços+números em RELEVO na cor das letras
+nas duas réguas (geometria na máscara/3MF, cmMax = nominal, nunca 16);
+formas stencil e U das matérias vazados de verdade (U cortado na base
+com lingueta, placa da prévia escura p/ vazado ler como vazado);
+ponteira T com placa sólida+haste larga (1 componente, furo vazado) e
+protetor tubo DEITADO peça única com nome em relevo fundido na face +
+faixa na boca (sem losango/plaquinha soltos; visor individual usa as
+mesmas partes); tag mochila com 2 alças vazadas, argola no topo,
+inicial grande e bolso com nome+turma; matérias maiúsculas, longas em
+2 linhas, ARTE no padrão (migração do salvo); respiro nome×formas
+(nome termina x=98, forma começa 104,5); nome abreviado declarado na
+tela/manual; prévia de fonte forma curta inteira (Ana S.), subtítulo
+da mesa em 2 linhas legíveis, abas quebram sem corte no celular.
+Teste: evidências 2026-12-29/teste_v11_corretiva.py — 20/20 (Ana,
+nome longo/Li/I, feminino, 1ª tela 390×844, 3MF reaberto 20 objetos/
+extruders 1-2, screenshots v11-* + lado a lado novo). NÃO publicado.
+Pendente honesto: tela real do Marco, prova física (tubo deitado:
+ponte do teto da cavidade + retenção; ponteira T; U flexível), régua
+20 cm × clipes (aviso), NFC sem cobertura, inicial global p/ turma,
+preço tempo fixo, nome muito longo na régua de formas fica miúdo
+(avisado), abertura no Orca não provada nesta rodada.
+
+## v12 (29/12/2026) — rodada 3, revisão visual reprovou v11 (lista mínima)
+Correções só da lista: (1) ponteira em T isolada DE FRENTE com nome e
+furo — o visor mapeava a peça plana em (x,z) e mostrava só a silhueta
+lateral fina; agora (x,y) igual à mesa. (2) U das matérias com fenda
+de 5 mm cortada na base: o fundo da mesa aparece no vazado (antes
+2,6 mm lia como linha escura sobre o azul); lingueta ~13 mm sólida.
+(3) Tag: bolso maior (45,5–66,5), nome 51,8–58,8 e turma 60–64,7 com
+respiro da aba, entre si e do fundo; inicial menor sem encostar no
+bolso. (4) Chaveiro inicial virou placa sólida com olhal: inicial
+10,8–27,5 e nome cursivo 30–40,5 em faixas separadas, sem sobrepor
+nem truncar (Ana/longo/Li/I); identificador com respiro à direita
+(letras até x=76 de 84, base até 78,5, também nome longo); protetor
+sem a faixa branca da boca e nome terminando em x=29,6 de 38.
+Sem regressão: escala, matérias/ARTE, subtítulo, protetor (tubo),
+fonte, mesa frontal — mesmos testes da v11 dentro da suíte v12.
+Cache SW v10. Teste: evidências 2026-12-29/teste_v12_corretiva.py —
+30/30 (Ana 8a A, longo/Li/I, feminino, 1ª tela 390×844, isoladas
+ponteira/tag/chaveiro/identificador/protetor, 3MF reaberto 20
+objetos/extruders 1-2, screenshots v12-* + lado a lado). NÃO
+publicado. Pendente honesto: revisão visual da v12, tela real do
+Marco, prova física (U flexível com fenda larga, ponteira T, tubo
+deitado), régua 20 cm × clipes (aviso), NFC, preço tempo fixo.
+
+## v13 (01/01/2027) — Central 3D Maker incorporada
+Vídeos públicos assistidos (kit Dhqr2CCADib; plataforma Dhkx-TQOKPq e
+DhVJ__DOfp1 — só o 1º mostra o kit, nenhum mostra a tela do gerador).
+Matriz em kit-escolar-personalizado-projetos/MATRIZ-CENTRAL3D-2027-01-01.md.
+Novo: estojo com divisórias (mesa própria, watertight base/letras,
+bbox 183×239×28, alturas 28/24/8/2,6/2), lista de material editável,
+temas unicórnio/sereia/leão/raposa, resumo "o que vem no kit" 23
+peças, mão de obra R$20/h. Teste caso Ana Flávia 8º A tema unicórnio:
+15/15 (evidências em app-personalizados-evidencias-2027-01-01/,
+capturas celular 1ª tela/mesa/estojo/lista lidas visualmente, 3MF
+reaberto 2 mesas extruder 2, ZIP com lista e STLs do estojo).
+Limite: encaixe tampa/aro/caixa sem teste físico.

@@ -7,8 +7,10 @@
    Não é foto da peça impressa. */
 (function () {
   'use strict';
-  var LARG = 1200, ALT = 1050;
-  var estado = { alunoIdx: 0, itemId: '__mesa__', fundo: 'claro', zoom: 1, giro: 0, inclina: 52 };
+  var LARG = 1200, ALT = 1330;
+  /* padrão DE FRENTE (inclina 90 = vista de cima/frente, sem corte):
+     Marco, 29/12: mesa inclinada pequena cortava/sobrepunha na tela. */
+  var estado = { alunoIdx: 0, itemId: '__mesa__', fundo: 'claro', zoom: 1, giro: 0, inclina: 90 };
   try {
     var salvo = JSON.parse(localStorage.getItem('nvprint3d_personalizados_visor') || 'null');
     if (salvo && salvo.fundo) estado.fundo = salvo.fundo;
@@ -92,12 +94,7 @@
     ctx.fillStyle = 'rgba(0,0,0,0.05)';
     for (var y = 0; y < h; y += Math.max(3, pxMm * 0.8)) ctx.fillRect(0, y, w, 1);
     ctx.globalCompositeOperation = 'source-over';
-    /* sulco da escala da régua: escurecido p/ ler como gravado */
-    if (g.escalaM) {
-      ctx.globalAlpha = 0.55;
-      ctx.drawImage(tingir(g.escalaM, g.cols, g.rows, escurecer(rgbBase, 0.35)), 0, 0, w, h);
-      ctx.globalAlpha = 1;
-    }
+    /* escala da régua já vem em relevo dentro de letrasM (v11) */
     /* letras em relevo: sombra deslocada + topo claro */
     ctx.globalAlpha = 0.45;
     ctx.drawImage(sombraLetras, pxMm * 0.28, pxMm * 0.34, w, h);
@@ -692,13 +689,13 @@
     var item = g.item;
     var rgbBase = hexRgb(t.corBaseHex), rgbLetras = hexRgb(t.corLetrasHex);
     var rgbSombra = hexRgb(t.corSombraHex || '#111827');
-    if (g.partes && !(item.ponteira && item.tipo !== 'nome-topo' && item.tipo !== 'tematica')) {
+    if (g.partes) { /* v11: tubo ja sai deitado nas partes, igual a mesa */
       /* geometria exata das partes (2–3 cores), centrada */
       var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
       var partesTris = g.partes.map(function (parte) {
         var tris = parte.tris();
         for (var i = 0; i < tris.length; i += 3) {
-          var px = tris[i], py = g.topper ? tris[i + 2] : tris[i + 1];
+          var px = tris[i], py = tris[i + 1];
           if (px < minX) minX = px; if (px > maxX) maxX = px;
           if (py < minY) minY = py; if (py > maxY) maxY = py;
         }
@@ -711,26 +708,12 @@
           tris: pt.tris,
           rgb: pt.parte.cor === 'base' ? rgbBase
             : pt.parte.cor === 'sombra' ? rgbSombra : rgbLetras,
-          mapa: g.topper
-            ? function (x, y, z) { return [x - cxm, z - cym, y]; }
-            : function (x, y, z) { return [x - cxm, y - cym, z + dz]; }
+          /* v12: ponteira em T é peça plana deitada (x,y) igual à
+             mesa — o mapa antigo (x,z) mostrava só a silhueta lateral
+             fina, sem nome nem furo, na vista isolada. */
+          mapa: function (x, y, z) { return [x - cxm, y - cym, z + dz]; }
         };
       });
-    }
-    if (item.ponteira) {
-      var par = g.par, trisL = g.trisLetras();
-      var temTopo = false;
-      for (var i = 0; i < trisL.length; i += 3) if (trisL[i] > 40) temTopo = true;
-      var centroY = temTopo ? 10 : item.H / 2;
-      return [
-        { tris: g.trisBase(), rgb: rgbBase,
-          mapa: function (x, y, z) { return [z - 19, x, y]; } },
-        { tris: trisL, rgb: rgbLetras, mapa: function (x, y, z) {
-            if (x > 40) /* topo/estrela no extremo fechado, como colado */
-              return [-19 - z, (x - 52) * 0.62, (y - 10) * 0.62];
-            return [x - 19, y - centroY, par.yFace + z];
-          } }
-      ];
     }
     return [
       { tris: g.trisBase(), rgb: rgbBase,
@@ -780,6 +763,7 @@
   }
   /* Mesa completa: geometria exata de todas as peças arranjadas na
      mesa 256×256, igual à saída 3MF mesa completa. */
+  var ultimosConflitos = [];
   function geometriaMesa(d) {
     var t = d.t;
     var rgbBase = hexRgb(t.corBaseHex), rgbLetras = hexRgb(t.corLetrasHex);
@@ -787,38 +771,22 @@
     var partes = [];
     /* placa da mesa (cenário) */
     partes.push({ tris: [0,0,0, 256,0,0, 256,256,0, 0,0,0, 256,256,0, 0,256,0],
-      rgb: [203, 213, 225], mapa: function (x, y, z) { return [x - 128, y - 128, z - 0.6]; } });
-    var mesa = window.KitEscolar.montarMesa(d.nome, t);
-    mesa.entradas.forEach(function (e) {
-      e.g.partes.forEach(function (parte) {
-        var tris = parte.tris();
-        var rgb = parte.cor === 'base' ? rgbBase
-          : parte.cor === 'sombra' ? rgbSombra : rgbLetras;
-        if (e.item.id === 'protetor-lapis' && parte.aoLado) {
-          var par = e.g.par;
-          partes.push({ tris: tris, rgb: rgb, mapa: function (x, y, z) {
-            return [e.dx + 19 - x - 128, e.dy - par.yFace - z - 128, y + 10];
-          } });
-        } else if (e.item.id === 'protetor-lapis') {
-          partes.push({ tris: tris, rgb: rgb, mapa: function (x, y, z) {
-            return [e.dx - x - 128, e.dy - y - 128, z];
-          } });
-        } else {
-          var dz = parte.dz || 0;
-          partes.push({ tris: tris, rgb: rgb, mapa: function (x, y, z) {
-            return [e.dx + x - 128, e.dy + y - 128, z + dz];
-          } });
-        }
-      });
+      rgb: [71, 85, 105], mapa: function (x, y, z) { return [x - 128, y - 128, z - 0.6]; } });
+    /* MESMAS partes/posições da saída 3MF mesa completa */
+    var completa = window.KitEscolar.partesMesaCompleta(d.nome, t);
+    ultimosConflitos = completa.conflitos || [];
+    completa.partes.forEach(function (parte) {
+      partes.push({ tris: parte.tris,
+        rgb: parte.cor === 'base' ? rgbBase
+          : parte.cor === 'sombra' ? rgbSombra : rgbLetras,
+        mapa: function (x, y, z) {
+          return [parte.dx + x - 128, parte.dy + y - 128, z + (parte.dz || 0)];
+        } });
     });
     return partes;
   }
   function contarPecas(t) {
-    return t.itens.reduce(function (soma, it) {
-      if (it.id === 'marcadores-materias') return soma + (it.materias || []).length;
-      if (it.id === 'clipes-tematicos') return soma + 4;
-      return soma + 1;
-    }, 0);
+    return window.KitEscolar.totalPecasKit(t);
   }
   /* Desenha a peça exata no retângulo (x,y,w,h) do ctx 2D. */
   function desenhar3D(ctx, x, y, w, h, g, t, azGraus, elGraus, zoom, escuro) {
@@ -908,10 +876,27 @@
     sincronizarSeletores(d);
     ultimo = d;
     var t = d.t, item = d.item;
-    var g = item.id === '__mesa__'
-      ? { item: item, cols: 4, rows: 4, baseM: new Uint8Array(16),
-          letrasM: new Uint8Array(16), fonteMm: 0 }
-      : window.KitEscolar.gerarItem(item, d.nome, t.turma);
+    var ehMesaItem = item.id === '__mesa__';
+    /* altura de letra REAL: na mesa, a da régua de formas (item
+       principal); nunca 0 mm inventado. */
+    var g;
+    if (ehMesaItem) {
+      var itemRef = null;
+      t.itens.forEach(function (it) { if (it.id === 'regua') itemRef = it; });
+      if (!itemRef) t.itens.forEach(function (it) {
+        if (!itemRef && it.id !== 'clipes-tematicos') itemRef = it;
+      });
+      var gRef = itemRef ? window.KitEscolar.gerarItem(itemRef, d.nome, t.turma) : null;
+      g = { item: item, cols: 4, rows: 4, baseM: new Uint8Array(16),
+        letrasM: new Uint8Array(16), fonteMm: gRef ? gRef.fonteMm : 0,
+        fonteRefNome: itemRef ? itemRef.nome.split(' — ')[0].toLowerCase() : '' };
+    } else {
+      g = window.KitEscolar.gerarItem(item, d.nome, t.turma);
+    }
+    /* mesa quadrada ocupa a largura toda: canvas mais alto p/ ela */
+    var alturaCanvas = ehMesaItem ? 1330 : 1050;
+    if (cv.height !== alturaCanvas) cv.height = alturaCanvas;
+    ALT = alturaCanvas;
     var peca = item.id === '__mesa__' ? null : montarPeca(g, t);
     var ctx = cv.getContext('2d');
     var escuro = estado.fundo === 'escuro';
@@ -923,13 +908,13 @@
     ctx.fillRect(0, 0, LARG, ALT);
     /* título */
     ctx.fillStyle = escuro ? '#f8fafc' : '#111827';
-    ctx.font = '800 40px Arial, sans-serif';
+    ctx.font = '800 46px Arial, sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     var titulo = item.id === '__mesa__' ? 'Kit completo na mesa'
       : item.id === 'ponteira-lapis' ? 'Ponteira em T com nome'
       : item.nome.split(' — ')[0];
-    ctx.fillText(titulo, 44, 58);
-    ctx.font = '500 25px Arial, sans-serif';
+    ctx.fillText(titulo, 36, 56);
+    ctx.font = '500 30px Arial, sans-serif';
     ctx.fillStyle = escuro ? '#cbd5e1' : '#475569';
     var subtitulo = null;
     var espessura = mm(item.base + item.letra);
@@ -943,21 +928,42 @@
       : d.nome + (t.turma ? ' · ' + t.turma : '') + modeloTxt +
         ' · ' + (item.dimensoesTexto || mm(item.W) + ' × ' + mm(item.H) + ' × ' + espessura + ' mm') +
         ' · base ' + t.corBaseNome + ' / letras ' + t.corLetrasNome + ' · ' + t.material;
-    var fonteSub = 25;
-    while (ctx.measureText(subtitulo).width > LARG - 88 && fonteSub > 15) {
-      fonteSub -= 1;
-      ctx.font = '500 ' + fonteSub + 'px Arial, sans-serif';
+    /* subtítulo em até 2 linhas, fonte legível no celular (v11:
+       antes encolhia até 17px numa linha só e sumia) */
+    var fonteSub = 31;
+    ctx.font = '600 ' + fonteSub + 'px Arial, sans-serif';
+    var linhasSub = [subtitulo];
+    if (ctx.measureText(subtitulo).width > LARG - 72) {
+      var partesSub = subtitulo.split(' · ');
+      var l1 = partesSub[0], li = 1;
+      while (li < partesSub.length &&
+             ctx.measureText(l1 + ' · ' + partesSub[li]).width <= LARG - 72) {
+        l1 += ' · ' + partesSub[li]; li++;
+      }
+      linhasSub = [l1, partesSub.slice(li).join(' · ')];
+      while (fonteSub > 25 &&
+             Math.max(ctx.measureText(linhasSub[0]).width,
+                      ctx.measureText(linhasSub[1]).width) > LARG - 72) {
+        fonteSub -= 1;
+        ctx.font = '600 ' + fonteSub + 'px Arial, sans-serif';
+      }
     }
-    ctx.fillText(subtitulo, 44, 96);
+    ctx.fillText(linhasSub[0], 36, 96);
+    if (linhasSub[1]) ctx.fillText(linhasSub[1], 36, 96 + fonteSub + 8);
+    var topoDesenho = linhasSub[1] ? 96 + fonteSub + 22 : 104;
 
     /* geometria exata (mesma malha do 3MF/STL), fundo neutro */
     var ehMesa = item.id === '__mesa__';
+    var tubo = item.ponteira && item.tipo !== 'nome-topo' && item.tipo !== 'tematica';
     var desenhado3D = ehMesa
-      ? desenhar3DBuf(ctx, 24, 110, LARG - 48, ALT - 110 - 56,
-          buffersPeca(geometriaMesa(d)), -16 + estado.giro, Math.max(estado.inclina, 58),
-          estado.zoom * 1.06, escuro)
-      : desenhar3D(ctx, 44, 116, LARG - 88, ALT - 116 - 64,
-          g, t, (item.ponteira && item.tipo !== 'nome-topo' && item.tipo !== 'tematica' ? -42 : -18) + estado.giro, estado.inclina, estado.zoom, escuro);
+      /* DE FRENTE e GRANDE: mesa quadrada na largura toda do canvas */
+      ? desenhar3DBuf(ctx, 8, topoDesenho, LARG - 16, ALT - topoDesenho - 48,
+          buffersPeca(geometriaMesa(d)), estado.giro, estado.inclina,
+          estado.zoom, escuro)
+      : desenhar3D(ctx, 44, topoDesenho + 12, LARG - 88, ALT - topoDesenho - 76,
+          g, t, (tubo ? -42 : 0) + estado.giro,
+          tubo ? Math.min(estado.inclina, 58) : estado.inclina,
+          estado.zoom, escuro);
     if (!desenhado3D) {
       /* reserva sem WebGL: vista de cima das máscaras (declarado) */
       desenharPeca(ctx, peca, g, 600, 450,
@@ -969,21 +975,33 @@
     }
     /* rodapé */
     ctx.fillStyle = escuro ? '#94a3b8' : '#64748b';
-    ctx.font = '500 21px Arial, sans-serif';
+    ctx.font = '600 25px Arial, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('NVPrint3d Personalizados — geometria exata do arquivo (não é foto da peça impressa)', 44, ALT - 28);
+    ctx.fillText('NVPrint3d Personalizados — geometria exata do arquivo', 36, ALT - 24);
     if (d.exemplo) {
       ctx.textAlign = 'right';
       ctx.fillText('nomes de exemplo', LARG - 44, ALT - 28);
     }
 
     var legenda = $('mockLegenda');
+    var conflitosMesa = item.id === '__mesa__' ? ultimosConflitos : [];
     if (legenda && item.id === '__mesa__') {
       legenda.textContent = 'Kit completo de ' + d.nome + ': ' + contarPecas(t) +
-        ' peças arranjadas na mesa 256 × 256, base ' + t.corBaseNome +
+        ' peças no kit (' + (contarPecas(t) -
+          (t.itens.some(function (i) { return i.id === 'estojo-divisorias'; }) ? 2 : 0)) +
+        ' arranjadas nesta mesa 256 × 256), base ' + t.corBaseNome +
         ', letras ' + t.corLetrasNome + ', tema ' +
         window.KitEscolar.temaValido(t.tema).nome + '. É esta mesa que sai no ' +
-        'projeto 3MF mesa completa (2 cores AMS/BMCU). Arraste para girar.';
+        'projeto 3MF mesa completa (2 cores AMS/BMCU), de frente igual ' +
+        'à saída.' +
+        (t.itens.some(function (i) { return i.id === 'estojo-divisorias'; })
+          ? ' O estojo com divisórias sai em mesa própria (não cabe aqui):' +
+            ' veja em Item → Estojo com divisórias.'
+          : '') +
+        ' Arraste p/ girar/inclinar se quiser ver em 3D.' +
+        (conflitosMesa.length
+          ? ' ATENÇÃO: ' + conflitosMesa.join('; ') + '.'
+          : ' Sem sobreposição: cada peça no seu lugar.');
     } else if (legenda) {
       legenda.textContent = titulo + ' de ' + d.nome + ': ' +
         (item.dimensoesTexto || mm(item.W) + ' × ' + mm(item.H) + ' × ' + espessura + ' mm') +
@@ -1007,8 +1025,12 @@
         (d.exemplo ? ' Digite o nome no passo 1 para ver a turma de verdade.' : '');
     }
     var infoMm = $('letraTamanhoMm');
-    if (infoMm) infoMm.textContent = '— neste item do visor: letra de ' +
-      mm(g.fonteMm) + ' mm de altura';
+    if (infoMm) infoMm.textContent = g.fonteMm > 0
+      ? '— ' + (item.id === '__mesa__'
+          ? 'na ' + (g.fonteRefNome || 'régua') + ' da mesa'
+          : 'neste item do visor') +
+        ': letra de ' + mm(g.fonteMm) + ' mm de altura'
+      : '— este item não tem letra (só desenho)';
     /* grade removida na v7: a mesa completa é a prévia */
   }
 
@@ -1121,10 +1143,10 @@
     });
     var btnCentro = $('mockRecentrar');
     if (btnCentro) btnCentro.addEventListener('click', function () {
-      estado.zoom = 1; estado.giro = 0; estado.inclina = 52;
+      estado.zoom = 1; estado.giro = 0; estado.inclina = 90;
       if (zoom) zoom.value = 100;
       if (giro) giro.value = 0;
-      if (inclina) inclina.value = 52;
+      if (inclina) inclina.value = 90;
       agendar();
     });
     var btnPng = $('mockBaixarPng');
@@ -1140,7 +1162,7 @@
       var dx = e.clientX - arrastando.x, dy = e.clientY - arrastando.y;
       arrastando = { x: e.clientX, y: e.clientY };
       estado.giro = Math.max(-180, Math.min(180, estado.giro + dx * 0.45));
-      estado.inclina = Math.max(5, Math.min(80, estado.inclina + dy * 0.30));
+      estado.inclina = Math.max(20, Math.min(90, estado.inclina + dy * 0.30));
       if (giro) giro.value = Math.round(estado.giro);
       if (inclina) inclina.value = Math.round(estado.inclina);
       agendar();

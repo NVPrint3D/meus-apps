@@ -82,3 +82,15 @@ v8 (29/12/2026): rodada 1 Protocolo Cópia Fiel — matriz referência
 3899969 × nosso; furo do identificador vazado corrigido p/ medida do
 corpo +0,3 mm (era Ø5 fixo), ajuda curta nos campos nome/matérias/
 medida, cache v8. Teste 15/15 caso Ana.
+
+v13 (01/01/2027): referência Central 3D Maker Kit Volta às Aulas
+(vídeos públicos assistidos; matriz em
+~/workspace/nvprint3d/kit-escolar-personalizado-projetos/MATRIZ-CENTRAL3D-2027-01-01.md)
+incorporada com implementação própria: estojo com divisórias
+(caixa 178×74×28, 3 compartimentos, tampa nome/tema relevo 2 cores,
+aro p/ colar, mesa própria no 3MF, sem suporte, encaixe sem teste
+físico), lista de material editável (copiar/imprimir/baixar, LEIA-ME
+e orçamento), temas unicórnio/sereia/leão/raposa, resumo "o que vem
+no kit" com quantidades (23 peças padrão), mão de obra R$20/h,
+tempo padrão 320 min/18 min mão de obra, cache SW v13. Gestão e
+Comercial intactos.

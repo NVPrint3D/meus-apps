@@ -20,26 +20,27 @@
 <nav class="abas" aria-label="Categorias de personalizados">
   <button class="ativa" aria-current="page">🎒 Kit Escolar</button>
   <button disabled title="Em breve">QR útil <span class="badge em-breve">em breve</span></button>
-  <button disabled title="Em breve">Aniversário · topo de bolo <span class="badge em-breve">em breve</span></button>
+  <button disabled title="Em breve">Aniversário <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Casa e quarto <span class="badge em-breve">em breve</span></button>
-  <button disabled title="Em breve">Empresa e evento <span class="badge em-breve">em breve</span></button>
+  <button disabled title="Em breve">Empresa <span class="badge em-breve">em breve</span></button>
 </nav>
 
 <main>
   <h1>Kit Escolar Volta às Aulas</h1>
-  <p class="sub">Kit completo igual mesa de impressão: digite o nome e veja o kit inteiro arranjado na mesa, do jeito que vai sair. Sem login: tudo fica só neste aparelho.</p>
+  <p class="sub">Digite o nome e veja o kit inteiro na mesa, do jeito que vai sair. Sem login: tudo fica só neste aparelho.</p>
 
   <!-- 1. NOME, FONTE E TAMANHO (primeira tela, sem rolar) -->
-  <div class="card nome-card" id="nomeCard">
-    <h2 style="margin-top:0">1. Digite o nome</h2>
+  <details class="card nome-card secao" id="nomeCard" open>
+    <summary><h2 style="display:inline">1. Digite o nome</h2></summary>
     <label for="kitNomes">Nome do aluno (um por linha p/ a turma toda)</label>
-    <textarea id="kitNomes" rows="2" placeholder="Ex.: Ana Flávia Souza&#10;José Miguel"></textarea>
-    <p class="meta">Este nome vai p/ todas as peças do kit: réguas, tag, chaveiros, ponteira e identificador.</p>
+    <textarea id="kitNomes" rows="1" placeholder="Ex.: Ana Flávia Souza&#10;José Miguel"></textarea>
+    <p class="meta">Este nome vai p/ todas as peças do kit. Réguas e identificador levam o nome inteiro/primeiro nome grande; peças pequenas (chaveiros, tag, ponteira e protetor) levam o nome abreviado — ex.: “Ana S.” — p/ a letra não ficar miúda.</p>
     <div class="grid2">
-      <div><label for="kitInicial">Inicial (opcional — vazia usa a 1ª letra)</label><input id="kitInicial" maxlength="1" placeholder="A"></div>
-      <div><label for="kitTurma">Turma / série (opcional)</label><input id="kitTurma" placeholder="Ex.: 8º A"></div>
+      <div><label for="kitInicial">Inicial (opcional)</label><input id="kitInicial" maxlength="1" placeholder="A"><p class="meta">Vazia usa a 1ª letra do nome. Vai na tag e no chaveiro.</p></div>
+      <div><label for="kitTurma">Turma / série (opcional)</label><input id="kitTurma" placeholder="Ex.: 8º A"><p class="meta">Vai na tag e na régua de leitura.</p></div>
     </div>
     <label>Fonte da letra</label>
+    <p class="meta">Toque numa fonte: vale p/ nome de todas as peças.</p>
     <div class="fonte-opcoes" id="fonteOpcoes" role="group" aria-label="Fonte da letra">
       <button type="button" class="fonte-opcao" data-fonte="forte" style="font-family:'NV Forte',sans-serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Forte</span></button>
       <button type="button" class="fonte-opcao" data-fonte="moderna" style="font-family:'NV Moderna',sans-serif"><span class="fonte-previa">Ana Flávia</span><span class="fonte-nome">Moderna</span></button>
@@ -55,72 +56,80 @@
       <label for="letraTamanho">Tamanho da letra: <span id="letraTamanhoValor">automático</span> <span class="meta" id="letraTamanhoMm"></span></label>
       <input id="letraTamanho" type="range" min="50" max="120" step="5" value="100" disabled>
     </div>
-    <p class="meta">A fonte e o tamanho valem p/ todos os itens, no visor e no STL do ZIP. Desmarque o automático e arraste p/ deixar a letra menor; maior que o automático não passa do que cabe na peça.</p>
-  </div>
+    <p class="meta">Fonte e tamanho valem p/ todos os itens, no visor e no arquivo. Automático = maior letra que cabe inteira; desmarque p/ deixar menor.</p>
+  </details>
 
   <!-- VISOR MOCKUP -->
-  <div class="card visor-card" id="visorCard">
-    <div class="linha visor-titulo">
-      <h2 style="margin:0">2. Mesa completa — o kit que vai sair</h2>
-      <span class="badge ativo" id="visorExemplo" style="display:none">exemplo</span>
-    </div>
+  <details class="card visor-card secao" id="visorCard" open>
+    <summary><h2 style="display:inline">2. Mesa completa — o kit que vai sair</h2>
+      <span class="badge ativo" id="visorExemplo" style="display:none">exemplo</span></summary>
+    <p class="meta">Prévia grande e de frente, igual à mesa do arquivo 3MF. Toque em Item p/ ver uma peça só.</p>
     <div class="grid2 visor-seletores">
       <div><label for="mockAluno">Aluno</label><select id="mockAluno"></select></div>
       <div><label for="mockItem">Item</label><select id="mockItem"></select></div>
     </div>
-    <canvas id="mockCanvas" width="1200" height="1050" aria-label="Prévia da mesa completa do kit"></canvas>
+    <canvas id="mockCanvas" width="1200" height="1330" aria-label="Prévia da mesa completa do kit"></canvas>
     <p class="meta" id="mockLegenda"></p>
+    <div id="kitConteudo"></div>
     <div class="visor-controles">
       <div class="visor-slider"><label for="mockZoom">Zoom</label>
         <input id="mockZoom" type="range" min="60" max="160" value="100"></div>
       <div class="visor-slider"><label for="mockGiro">Girar</label>
         <input id="mockGiro" type="range" min="-180" max="180" value="0"></div>
-      <div class="visor-slider"><label for="mockInclina">Inclinar</label>
-        <input id="mockInclina" type="range" min="5" max="80" value="52"></div>
+      <div class="visor-slider"><label for="mockInclina">Inclinar (90 = de frente)</label>
+        <input id="mockInclina" type="range" min="20" max="90" value="90"></div>
     </div>
     <div class="linha">
       <button class="btn" id="mockBaixarPng">Baixar PNG do mockup</button>
       <button class="btn sec" id="mockFundo">Fundo escuro</button>
       <button class="btn sec" id="mockRecentrar">Recentrar</button>
     </div>
-    <p class="meta">Arraste sobre a imagem para girar a peça (zoom nos controles ou pinça). O visor mostra a <strong>geometria exata</strong> que sai no projeto 3MF/STL — nome em relevo sobre a base, nas cores escolhidas — atualizando ao digitar. O PNG serve para o cliente aprovar nome e cores antes de imprimir.</p>
+    <p class="meta">Arraste sobre a imagem p/ girar/inclinar; Recentrar volta de frente. É a <strong>geometria exata</strong> do 3MF/STL, atualizando ao digitar. O PNG serve p/ o cliente aprovar nome e cores.</p>
     <div class="mock-grade" id="mockGrade" style="display:none"></div>
-  </div>
+  </details>
 
   <!-- CORES, MATERIAL E ITENS -->
-  <div class="card">
-    <h2>3. Tema, cores e material</h2>
+  <details class="card secao">
+    <summary><h2 style="display:inline">3. Tema, cores e material</h2></summary>
+    <p class="meta">Paleta troca só as cores (o tema fica). Tema é o desenho das réguas e da ponteira temática; os 4 clipes são sempre carro, bola, dinossauro e foguete.</p>
     <div class="grid2">
-      <div><label for="kitMaterial">Material</label>
+      <div><label for="kitMaterial">Material</label><p class="meta">PLA p/ o kit; PETG p/ ponteira que flexiona.</p>
         <select id="kitMaterial"><option>PLA</option><option>PETG</option></select></div>
       <div><label for="kitCorBaseNome">Cor da base</label>
         <span class="linha" style="gap:6px"><input id="kitCorBaseNome" value="azul" style="flex:1"><input id="kitCorBaseHex" type="color" value="#2563eb" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
-      <div><label for="kitPaleta">Paleta do kit</label>
+      <div><label for="kitPaleta">Paleta do kit</label><p class="meta">Masculino azul/branco, feminino rosa/branco, ou cores suas abaixo. Fica salva.</p>
         <select id="kitPaleta">
           <option value="masculino">Masculino · azul e branco</option>
           <option value="feminino">Feminino · rosa e branco</option>
           <option value="personalizada">Personalizada (cores abaixo)</option>
         </select></div>
-      <div><label for="kitTema">Tema do kit (réguas, clipes, ponteira temática)</label>
+      <div><label for="kitTema">Tema do kit (réguas e ponteira temática)</label><p class="meta">Desenho grande na régua. Não muda os clipes nem as cores.</p>
         <select id="kitTema">
+          <option value="unicornio">Unicórnio</option><option value="sereia">Sereia</option>
+          <option value="leao">Leão</option><option value="raposa">Raposa</option>
           <option value="dinossauro" selected>Dinossauro</option><option value="capivara">Capivara</option>
           <option value="gato">Gato</option><option value="coelho">Coelho</option>
           <option value="urso">Urso</option><option value="borboleta">Borboleta</option>
           <option value="foguete">Foguete</option><option value="estrela">Estrela</option>
           <option value="coracao">Coração</option>
         </select></div>
-      <div><label for="kitEscola">Escola (opcional, vai na régua)</label><input id="kitEscola" placeholder="Ex.: Escola Municipal"></div>
+      <div><label for="kitEscola">Escola (opcional)</label><p class="meta">Vai na régua, depois do nome e da turma.</p><input id="kitEscola" placeholder="Ex.: Escola Municipal"></div>
       <div><label for="kitCorSombraNome">Cor da sombra (chaveiro anime, 3ª cor)</label>
         <span class="linha" style="gap:6px"><input id="kitCorSombraNome" value="preto" style="flex:1"><input id="kitCorSombraHex" type="color" value="#111827" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
       <div><label for="kitCorLetrasNome">Cor das letras</label>
         <span class="linha" style="gap:6px"><input id="kitCorLetrasNome" value="branco" style="flex:1"><input id="kitCorLetrasHex" type="color" value="#ffffff" style="width:56px;padding:4px" title="Cor da prévia"></span></div>
     </div>
-    <h2 style="margin-top:18px">4. Itens e tipos</h2>
+  </details>
+
+  <details class="card secao">
+    <summary><h2 style="display:inline">4. Itens e tipos</h2></summary>
+    <p class="meta">Desligue o que não for imprimir. O kit completo padrão traz 23 peças: estojo com divisórias, 2 réguas, 9 marcadores de matérias, 4 clipes, 2 chaveiros, tag de mochila, protetor, ponteira em T e identificador.</p>
     <div class="grid2">
+      <label><input type="checkbox" id="kitItem-estojo-divisorias" checked> Estojo com divisórias — caixa + tampa com nome/tema (mesa própria)</label>
       <label><input type="checkbox" id="kitItem-regua" checked> Régua 15 cm — formas p/ desenhar</label>
       <label><input type="checkbox" id="kitItem-regua-janela" checked> Régua 15 cm — janela de leitura</label>
       <label><input type="checkbox" id="kitItem-marcadores-materias" checked> Marcadores de matérias (9)</label>
-      <label><input type="checkbox" id="kitItem-clipes-tematicos" checked> Clipes temáticos (4)</label>
+      <label><input type="checkbox" id="kitItem-clipes-tematicos" checked> Clipes carro/bola/dinossauro/foguete (4)</label>
       <label><input type="checkbox" id="kitItem-chaveiro" checked> Chaveiro com nome</label>
       <label><input type="checkbox" id="kitItem-chaveiro-inicial" checked> Chaveiro inicial + nome</label>
       <label><input type="checkbox" id="kitItem-tag-mochila" checked> Tag de mochila (inicial + nome)</label>
@@ -131,18 +140,18 @@
       <label><input type="checkbox" id="kitItem-plaquinha-estojo"> Plaquinha de estojo (extra)</label>
     </div>
     <div class="grid2">
-      <div><label for="kitModelo-chaveiro">Modelo do chaveiro</label>
+      <div><label for="kitModelo-chaveiro">Modelo do chaveiro</label><p class="meta">Cursivo com coração é o do kit completo.</p>
         <select id="kitModelo-chaveiro">
           <option value="placa">Placa com nome</option>
           <option value="cursivo-coracao" selected>Cursivo com coração</option>
           <option value="anime-camadas">Anime em camadas (3 cores)</option>
         </select></div>
-      <div><label for="kitModelo-tag-mochila">Fixação da tag de mochila</label>
+      <div><label for="kitModelo-tag-mochila">Fixação da tag de mochila</label><p class="meta">Olhal p/ argola; fenda passa direto na alça.</p>
         <select id="kitModelo-tag-mochila">
           <option value="olhal">Olhal p/ argola/cordão</option>
           <option value="fenda-alca">Fenda p/ alça da mochila (20 × 4 mm)</option>
         </select></div>
-      <div><label for="kitModelo-regua">Modelo da régua 15 cm</label>
+      <div><label for="kitModelo-regua">Modelo da régua</label><p class="meta">Formas p/ desenhar é a do kit completo; nome inteiro sempre cabe.</p>
         <select id="kitModelo-regua">
           <option value="formas" selected>Formas p/ desenhar (stencil)</option>
           <option value="classica">Clássica reta com nome</option>
@@ -160,20 +169,20 @@
           <option value="topo-coracao">Topo coração</option>
           <option value="topo-foguete">Topo foguete</option>
         </select></div>
-      <div><label for="kitPonteiraTipo">Tipo de ponteira</label>
+      <div><label for="kitPonteiraTipo">Tipo de ponteira</label><p class="meta">Em T com nome é a do kit completo; tubo encaixa no fundo do lápis.</p>
         <select id="kitPonteiraTipo">
           <option value="nome-topo" selected>Em T com nome (kit completo)</option>
           <option value="tubo">Tubo com nome na frente (encaixa no fundo do lápis)</option>
           <option value="tematica">Temática (tema + placa oval com nome)</option>
           <option value="protetora">Protetora da ponta (cobre o grafite/caneta)</option>
         </select></div>
-      <div><label for="kitReguaComp">Comprimento da régua</label>
+      <div><label for="kitReguaComp">Comprimento da régua</label><p class="meta">15 cm cabe na mesa completa; 20 cm sobrepõe os clipes.</p>
         <select id="kitReguaComp"><option value="10">10 cm</option>
           <option value="15" selected>15 cm</option><option value="20">20 cm</option></select></div>
       <div><label for="kitReguaTexto">Texto da régua</label>
         <select id="kitReguaTexto"><option value="relevo">Em relevo (cor das letras)</option>
           <option value="gravado">Gravado (sulco na base, 1 cor)</option></select></div>
-      <div><label><input type="checkbox" id="kitNfc"> NFC na tag de mochila (cavidade p/ etiqueta, pausa no fatiador)</label></div>
+      <div><label><input type="checkbox" id="kitNfc"> NFC na tag de mochila</label><p class="meta">Cavidade p/ etiqueta: programe pausa no fatiador, encaixe e retome.</p></div>
       <div><label for="kitMaterias">Matérias dos marcadores (uma por linha, até 9)</label>
         <p class="meta">Cada linha vira um marcador; o padrão traz as 9 matérias do kit completo.</p>
         <textarea id="kitMaterias" rows="4">Português
@@ -182,7 +191,7 @@ Ciências
 História
 Geografia
 Inglês
-Artes
+Arte
 Educação Física
 Ensino Religioso</textarea></div>
       <div><label for="kitPonteiraMedidaPreset">Ponteira e identificador — medida do corpo</label>
@@ -214,13 +223,32 @@ Ensino Religioso</textarea></div>
           <option value="universal-g">Universal G ajustável ≈10–14 mm</option>
         </select></div>
     </div>
-    <div id="kitMsg" style="margin-top:10px"></div>
+  </details>
+  <div class="card" id="avisosCard">
+    <div id="kitMsg"></div>
     <div id="kitResumo" style="margin-top:10px"></div>
   </div>
 
-  <!-- FIGURA SVG -->
+
+  <!-- LISTA DE MATERIAL -->
   <details class="card secao" open>
-    <summary><h2 style="display:inline">5. Figura SVG (opcional)</h2></summary>
+    <summary><h2 style="display:inline">5. Lista de material</h2></summary>
+    <p class="meta">A lista que vai junto com o kit, com nome, turma e tema do aluno. Marque o que entra, ajuste a quantidade, edite o nome do item ou adicione outro. Fica salva neste aparelho e vai também no LEIA-ME do ZIP e resumida no orçamento.</p>
+    <div id="listaItens"></div>
+    <div class="linha" style="margin-top:10px">
+      <button class="btn sec" id="listaAdicionar" type="button">Adicionar item</button>
+      <button class="btn sec" id="listaRestaurar" type="button">Restaurar lista padrão</button>
+      <button class="btn" id="listaCopiar" type="button">Copiar lista</button>
+      <button class="btn sec" id="listaImprimir" type="button">Imprimir lista</button>
+      <button class="btn sec" id="listaBaixar" type="button">Baixar lista (.txt)</button>
+    </div>
+    <h3 style="margin-top:14px">Prévia da lista (igual à saída)</h3>
+    <pre id="listaPrevia" class="lista-previa"></pre>
+  </details>
+
+  <!-- FIGURA SVG -->
+  <details class="card secao">
+    <summary><h2 style="display:inline">6. Figura SVG (opcional)</h2></summary>
     <p class="sub">Coloque uma figura sua em SVG: ela vira relevo na cor das letras, junto do nome — na régua e no topo da ponteira ela substitui o desenho/topo padrão. Tudo local neste aparelho, nada é enviado. <strong>Só contorno simples</strong>: uma única silhueta fechada, sem detalhes internos, sem várias cores e sem foto (serve estrela, coração, bicho em silhueta; não serve desenho com muitos caminhos ou detalhe dentro). Script, link externo e imagem embutida são removidos; arquivo complexo é recusado com aviso.</p>
     <div class="linha">
       <label class="btn" for="figArquivo" style="cursor:pointer">Colocar figura SVG</label>
@@ -292,11 +320,11 @@ Ensino Religioso</textarea></div>
 
   <!-- PREÇO -->
   <details class="card secao" open>
-    <summary><h2 style="display:inline">6. Preço e saída (3MF / ZIP)</h2></summary>
+    <summary><h2 style="display:inline">7. Preço e saída (3MF / ZIP)</h2></summary>
     <div class="grid2">
-      <div><label for="kitCustoKg">Filamento (R$/kg)</label><input id="kitCustoKg" type="number" min="0" step="1" value="100"></div>
-      <div><label for="kitTempo">Tempo de impressão por kit (min, estimativa editável)</label><input id="kitTempo" type="number" min="0" step="1" value="170"></div>
-      <div><label for="kitMao">Mão de obra por kit (min: colar, conferir, embalar)</label><input id="kitMao" type="number" min="0" step="1" value="12"></div>
+      <div><label for="kitCustoKg">Filamento (R$/kg)</label><p class="meta">Preço que você pagou no kg do rolo.</p><input id="kitCustoKg" type="number" min="0" step="1" value="100"></div>
+      <div><label for="kitTempo">Tempo de impressão por kit (min)</label><p class="meta">Estimativa editável: confira no fatiador e ajuste.</p><input id="kitTempo" type="number" min="0" step="1" value="320"></div>
+      <div><label for="kitMao">Mão de obra por kit (min)</label><p class="meta">Colar, conferir e embalar, em minutos reais.</p><input id="kitMao" type="number" min="0" step="1" value="18"></div>
       <div><label for="kitTipoPreco">Preço usado no orçamento e no WhatsApp</label>
         <select id="kitTipoPreco"><option value="feira">Feira ×2,0</option><option value="atacado">Atacado ×1,7</option><option value="encomenda">Encomenda ×2,4</option></select></div>
     </div>
@@ -311,7 +339,7 @@ Ensino Religioso</textarea></div>
       <button class="btn teal" id="kitCopiarOrcamento">Copiar texto do orçamento</button>
       <a class="btn sec" id="kitWhatsApp" href="#" target="_blank" rel="noopener">Texto pronto no WhatsApp</a>
     </div>
-    <p class="sub" style="margin-top:10px"><strong>Mesa completa (rota principal, 2 cores):</strong> o kit inteiro arranjado numa mesa só, igual à prévia, base no <strong>filamento 1</strong> e letras no <strong>filamento 2</strong> — imprimir com AMS/BMCU. <strong>1 item por mesa</strong> e <strong>ZIP por cor</strong> ficam como alternativas.</p>
+    <p class="sub" style="margin-top:10px"><strong>Mesa completa (rota principal, 2 cores):</strong> o kit arranjado numa mesa só, igual à prévia, base no <strong>filamento 1</strong> e letras no <strong>filamento 2</strong> — imprimir com AMS/BMCU. O <strong>estojo com divisórias</strong> sai numa <strong>mesa própria</strong> dentro do mesmo 3MF (não cabe na mesa completa). <strong>1 item por mesa</strong> e <strong>ZIP por cor</strong> ficam como alternativas.</p>
     <p class="sub" style="margin-top:10px">O WhatsApp só abre com o texto pronto ao tocar no botão — nada é enviado sozinho e nenhum número vai embutido: você escolhe o contato. Próximos personalizados na fila: QR útil (Pix/Instagram, tag de pet), aniversário com topo de bolo, casa e quarto, empresa e evento.</p>
   </details>
 </main>
@@ -321,6 +349,7 @@ Ensino Religioso</textarea></div>
   <a href="manual.html">Manual</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a>
 </footer>
 
+<pre id="listaImpressao" style="display:none"></pre>
 <script src="kit-escolar.js"></script>
 <script src="mockup.js"></script>
 <script>
