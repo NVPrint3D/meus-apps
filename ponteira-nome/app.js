@@ -1,4 +1,4 @@
-/* NV Ponteira Nome v1 — gerador próprio NVPrint3d (uso particular).
+/* NV Ponteira Nome v2 — gerador próprio NVPrint3d (uso particular).
    Comportamento/fluxo inspirados no editor paramétrico que o Marco mandou;
    implementação 100% nossa: nenhum código, desenho ou asset de terceiro.
    Geometria: máscara do nome (grade 0,20 mm) + contorno = base; letras em
@@ -7,7 +7,7 @@
    Motor todo no navegador, sem servidor e sem login. Interface em pt-BR. */
 (function () {
   'use strict';
-  var VERSAO = 'v1';
+  var VERSAO = 'v2';
   var RES = 0.2;               /* grade da máscara (mm) */
   var CAMADA = 0.2;
 
@@ -29,7 +29,7 @@
     'Silk': { dens: 1.24, kg: 120, temp: 220, mesa: 65 }
   };
   var PADRAO = {
-    nomes: ['Alice', 'Marco', 'Sofia', '', ''], fonte: 'forte',
+    nomes: ['Alice'], fonte: 'forte',
     modoTamanho: 'altura', alturaLetra: 11, larguraTexto: 45, espacamento: -0.5,
     modoLetras: 'relevo', relevo: 2, base: 9, margem: 2.5,
     corBase: '#2f4f4f', corLetras: '#ffd700',
@@ -38,13 +38,19 @@
     fenda: true, abertura: 2, reforco: false,
     organizacao: 'colunas', espacamentoColuna: 65, espacamentoFileira: 2.5,
     material: 'PLA', preenchimento: 5, maoObraMin: 3, quantidade: 1,
-    vista: 'girar'
+    vista: 'girar', mostrarLapis: true
   };
   var estado = JSON.parse(JSON.stringify(PADRAO));
   try {
     var salvo = JSON.parse(localStorage.getItem('nv-ponteira-nome') || 'null');
     if (salvo) for (var k in PADRAO) if (salvo[k] !== undefined) estado[k] = salvo[k];
   } catch (e) { /* sem estado salvo */ }
+  /* v2: nomes é lista dinâmica 1–5 (migra o salvo da v1 sem perder nomes) */
+  estado.nomes = (Array.isArray(estado.nomes) ? estado.nomes : ['Alice'])
+    .map(function (n) { return String(n == null ? '' : n); }).slice(0, 5);
+  while (estado.nomes.length > 1 &&
+         !estado.nomes[estado.nomes.length - 1].trim()) estado.nomes.pop();
+  if (!estado.nomes.length) estado.nomes = ['Alice'];
 
   function limitar(v, min, max, padrao) {
     v = +v; if (!isFinite(v)) v = padrao;
@@ -257,8 +263,8 @@
       var px = (ii + 0.5) * RES, py = (jj + 0.5) * RES;
       var dCentro = est.orientacao === 'longitudinal'
         ? Math.abs(py - tunelCy) : Math.abs(px - tunelCx);
-      /* quantiza em 0,05 mm: mesmo passo do ajuste, malha leve */
-      var meiaZ = Math.round(meiaAlturaTunel(dCentro, diametroFinal, est.formatoTunel) / 0.05) * 0.05;
+      /* quantiza em 0,10 mm (v2): metade dos níveis do túnel, erro ≤0,05 */
+      var meiaZ = Math.round(meiaAlturaTunel(dCentro, diametroFinal, est.formatoTunel) / 0.1) * 0.1;
       /* teto/piso do túnel nunca tangente a uma interface (base, fundo do
          gravado, topo do gravado): parede degenerada quebra a malha */
       var interfaces = [base, base - relevo, base - 0.2];
@@ -449,31 +455,58 @@
       });
       return segs;
     }
+    /* paredes laterais: funde trechos colineares vizinhos com o mesmo
+       intervalo de Z num retângulo só (v2 — mesma geometria, muito
+       menos faces; os vértices intermediários entram no leque abaixo) */
+    var paredes = [];
+    function parede(eixo, linha, pos, z0, z1, dir) {
+      paredes.push({ eixo: eixo, linha: linha, ini: pos, fim: pos + 1,
+                     z0: z0, z1: z1, dir: dir });
+    }
     var i, j;
     for (j = 0; j <= rows; j++) for (i = 0; i < cols; i++) {
       var abaixo = j > 0 ? intervalos[(j - 1) * cols + i] : null;
       var acima = j < rows ? intervalos[j * cols + i] : null;
       segmentosDescobertos(abaixo, acima).forEach(function (sg) {
-        quad([i * RES, j * RES, sg[0]], [i * RES, j * RES, sg[1]],
-             [(i + 1) * RES, j * RES, sg[1]], [(i + 1) * RES, j * RES, sg[0]]);
+        parede('y', j, i, sg[0], sg[1], 1);
       });
       segmentosDescobertos(acima, abaixo).forEach(function (sg) {
-        quad([(i + 1) * RES, j * RES, sg[0]], [(i + 1) * RES, j * RES, sg[1]],
-             [i * RES, j * RES, sg[1]], [i * RES, j * RES, sg[0]]);
+        parede('y', j, i, sg[0], sg[1], -1);
       });
     }
     for (i = 0; i <= cols; i++) for (j = 0; j < rows; j++) {
       var esq = i > 0 ? intervalos[j * cols + i - 1] : null;
-      var dir = i < cols ? intervalos[j * cols + i] : null;
-      segmentosDescobertos(esq, dir).forEach(function (sg) {
-        quad([i * RES, (j + 1) * RES, sg[0]], [i * RES, (j + 1) * RES, sg[1]],
-             [i * RES, j * RES, sg[1]], [i * RES, j * RES, sg[0]]);
+      var dir2 = i < cols ? intervalos[j * cols + i] : null;
+      segmentosDescobertos(esq, dir2).forEach(function (sg) {
+        parede('x', i, j, sg[0], sg[1], 1);
       });
-      segmentosDescobertos(dir, esq).forEach(function (sg) {
-        quad([i * RES, j * RES, sg[0]], [i * RES, j * RES, sg[1]],
-             [i * RES, (j + 1) * RES, sg[1]], [i * RES, (j + 1) * RES, sg[0]]);
+      segmentosDescobertos(dir2, esq).forEach(function (sg) {
+        parede('x', i, j, sg[0], sg[1], -1);
       });
     }
+    paredes.sort(function (a, b) {
+      return a.eixo < b.eixo ? -1 : a.eixo > b.eixo ? 1 :
+        a.linha - b.linha || a.dir - b.dir || a.z0 - b.z0 || a.z1 - b.z1 ||
+        a.ini - b.ini;
+    });
+    var fundidas = [];
+    paredes.forEach(function (pd) {
+      var ult = fundidas[fundidas.length - 1];
+      if (ult && ult.eixo === pd.eixo && ult.linha === pd.linha &&
+          ult.dir === pd.dir && ult.z0 === pd.z0 && ult.z1 === pd.z1 &&
+          ult.fim === pd.ini) ult.fim = pd.fim;
+      else fundidas.push(pd);
+    });
+    fundidas.forEach(function (pd) {
+      var a = pd.ini * RES, b = pd.fim * RES, c = pd.linha * RES;
+      if (pd.eixo === 'y') {
+        if (pd.dir > 0) quad([a, c, pd.z0], [a, c, pd.z1], [b, c, pd.z1], [b, c, pd.z0]);
+        else quad([b, c, pd.z0], [b, c, pd.z1], [a, c, pd.z1], [a, c, pd.z0]);
+      } else {
+        if (pd.dir > 0) quad([c, b, pd.z0], [c, b, pd.z1], [c, a, pd.z1], [c, a, pd.z0]);
+        else quad([c, a, pd.z0], [c, a, pd.z1], [c, b, pd.z1], [c, b, pd.z0]);
+      }
+    });
     function chave(v) { return v.toFixed(4); }
     var linhas = [new Map(), new Map(), new Map()], vistos = new Set();
     quads.forEach(function (q) {
@@ -634,8 +667,9 @@
   function modeloObjeto3mf(id, tris) {
     var mapa = new Map(), verts = [], faces = [];
     function fmtN(n) {
-      var v = n.toFixed(6);
-      return v.charAt(0) === '-' && parseFloat(v) === 0 ? v.slice(1) : v;
+      /* 3 casas bastam (grade 0,20 / níveis 0,05): XML bem menor (v2) */
+      var v = n.toFixed(3).replace(/\.?0+$/, '');
+      return v === '-0' || v === '' ? '0' : v;
     }
     function vid(x, y, z) {
       var fx = fmtN(x), fy = fmtN(y), fz = fmtN(z);
@@ -845,7 +879,8 @@
   var $ = function (sel) { return document.querySelector(sel); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
   var geoAtual = null, erroAtual = null;
-  var giro = { az: -18, el: 52 };
+  var giro = { az: -25, el: 52, zoom: 1 };
+  var contadorGeo = 0;
 
   var CORES_BASE = [
     ['Cinza-ardósia', '#2f4f4f'], ['Preto', '#111111'], ['Branco', '#ffffff'],
@@ -904,94 +939,240 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
+  /* ---------- prévia 360° (WebGL, malha real da peça) ---------- */
+  var gl = null, glProg = null, glGeoChave = null, glPartes = null;
+  function iniciarGL() {
+    if (gl !== null) return gl;
+    var tela = $('#tela');
+    try { gl = tela.getContext('webgl', { alpha: true, antialias: true }) || false; }
+    catch (e) { gl = false; }
+    if (!gl) return gl;
+    function shader(tipo, fonte) {
+      var sh = gl.createShader(tipo);
+      gl.shaderSource(sh, fonte); gl.compileShader(sh);
+      return sh;
+    }
+    glProg = gl.createProgram();
+    gl.attachShader(glProg, shader(gl.VERTEX_SHADER,
+      'attribute vec3 pos; attribute vec3 nor; attribute vec3 cor;' +
+      'uniform mat4 mvp; uniform mat3 nm; varying vec3 vNor; varying vec3 vCor;' +
+      'void main(){ vNor = nm * nor; vCor = cor;' +
+      ' gl_Position = mvp * vec4(pos, 1.0); }'));
+    gl.attachShader(glProg, shader(gl.FRAGMENT_SHADER,
+      'precision mediump float; varying vec3 vNor; varying vec3 vCor;' +
+      'uniform float alfa;' +
+      'void main(){ vec3 n = normalize(vNor);' +
+      ' vec3 luz = normalize(vec3(-0.45, -0.55, 0.85));' +
+      ' float dif = max(dot(n, luz), 0.0);' +
+      ' float dif2 = max(dot(n, normalize(vec3(0.6, 0.5, -0.4))), 0.0) * 0.25;' +
+      ' vec3 c = vCor * (0.38 + 0.72 * dif + dif2);' +
+      ' gl_FragColor = vec4(c, alfa); }'));
+    gl.linkProgram(glProg);
+    gl.useProgram(glProg);
+    gl.enable(gl.DEPTH_TEST);
+    return gl;
+  }
+  function bufferGL(tris, corHex) {
+    var n = tris.length / 9;
+    var pos = new Float32Array(tris), nor = new Float32Array(tris.length);
+    var cor = new Float32Array(tris.length);
+    var rgb = hexRgb(corHex).map(function (v) { return v / 255; });
+    for (var t = 0; t < tris.length; t += 9) {
+      var ux = tris[t + 3] - tris[t], uy = tris[t + 4] - tris[t + 1],
+          uz = tris[t + 5] - tris[t + 2];
+      var vx = tris[t + 6] - tris[t], vy = tris[t + 7] - tris[t + 1],
+          vz = tris[t + 8] - tris[t + 2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      var len = Math.hypot(nx, ny, nz) || 1;
+      for (var v = 0; v < 3; v++) {
+        nor[t + v * 3] = nx / len; nor[t + v * 3 + 1] = ny / len;
+        nor[t + v * 3 + 2] = nz / len;
+        cor[t + v * 3] = rgb[0]; cor[t + v * 3 + 1] = rgb[1];
+        cor[t + v * 3 + 2] = rgb[2];
+      }
+    }
+    function buf(dados) {
+      var b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, dados, gl.STATIC_DRAW);
+      return b;
+    }
+    return { pos: buf(pos), nor: buf(nor), cor: buf(cor), n: n * 3 };
+  }
+  /* lápis fantasma: cilindro (ou prisma sextavado) atravessando o túnel */
+  function trisLapis(geo, est) {
+    var tris = [], d = limitar(est.diametro, 5, 12, 7.6);
+    var hex = est.formatoTunel === 'hexagonal';
+    var lados = hex ? 6 : 28;
+    var R = hex ? d / Math.sqrt(3) : d / 2;
+    geo.pecas.forEach(function (p) {
+      var long = est.orientacao === 'longitudinal';
+      var cx = p.deslocX + p.tunelCx, cy = p.deslocY + p.tunelCy, cz = p.tunelCz;
+      var ext = (long ? p.larguraMm : p.alturaMm) / 2 + 17;
+      var centro = long ? p.deslocX + p.x0 + p.larguraMm / 2
+                        : p.deslocY + p.y0 + p.alturaMm / 2;
+      function ponto(eixo, ang) {
+        var a = R * Math.cos(ang), b = R * Math.sin(ang);
+        return long ? [eixo, cy + a, cz + b] : [cx + a, eixo, cz + b];
+      }
+      for (var s2 = 0; s2 < lados; s2++) {
+        var a0 = s2 / lados * Math.PI * 2, a1 = (s2 + 1) / lados * Math.PI * 2;
+        var p00 = ponto(centro - ext, a0), p01 = ponto(centro - ext, a1);
+        var p10 = ponto(centro + ext, a0), p11 = ponto(centro + ext, a1);
+        tris.push.apply(tris, p00.concat(p10, p11));
+        tris.push.apply(tris, p00.concat(p11, p01));
+        var c0 = long ? [centro - ext, cy, cz] : [cx, centro - ext, cz];
+        var c1 = long ? [centro + ext, cy, cz] : [cx, centro + ext, cz];
+        tris.push.apply(tris, c0.concat(p01, p00));
+        tris.push.apply(tris, c1.concat(p10, p11));
+      }
+    });
+    return tris;
+  }
+  function trisGrade(geo) {
+    var tris = [], passo = 10;
+    var x1 = geo.larguraMesaMm + 20, y1 = geo.alturaMesaMm + 20;
+    for (var x = -20; x <= x1; x += passo)
+      tris.push(x, -20, 0, x, y1, 0, x, y1, 0);
+    for (var y = -20; y <= y1; y += passo)
+      tris.push(-20, y, 0, x1, y, 0, x1, y, 0);
+    return tris;
+  }
+  function obterPartes() {
+    if (!geoAtual) return null;
+    if (!geoAtual._partes) geoAtual._partes = partesExportacao(geoAtual);
+    return geoAtual._partes;
+  }
+  function matrizPerspectiva(fov, aspecto, perto, longe) {
+    var f = 1 / Math.tan(fov / 2), m = new Float32Array(16);
+    m[0] = f / aspecto; m[5] = f;
+    m[10] = (longe + perto) / (perto - longe); m[11] = -1;
+    m[14] = 2 * longe * perto / (perto - longe);
+    return m;
+  }
+  function multiplicar(a, b) {
+    var o = new Float32Array(16);
+    for (var c = 0; c < 4; c++) for (var l = 0; l < 4; l++) {
+      var soma = 0;
+      for (var k = 0; k < 4; k++) soma += a[k * 4 + l] * b[c * 4 + k];
+      o[c * 4 + l] = soma;
+    }
+    return o;
+  }
   function desenharPrevia() {
-    var tela = $('#tela'), ctx = tela.getContext('2d');
-    var W = tela.width, H = tela.height;
-    ctx.clearRect(0, 0, W, H);
-    if (!geoAtual) {
-      ctx.fillStyle = '#94a3b8'; ctx.font = '22px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(erroAtual || 'Digite um nome para ver a peça.', W / 2, H / 2);
+    var tela = $('#tela'), telaCorte = $('#telaCorte');
+    var app = $('#app');
+    app.dataset.giroAz = fmt(((giro.az % 360) + 360) % 360, 1);
+    app.dataset.giroEl = fmt(giro.el, 1);
+    app.dataset.zoom = fmt(giro.zoom, 2);
+    if (estado.vista === 'lateral' && geoAtual) {
+      tela.style.display = 'none'; telaCorte.style.display = 'block';
+      $('#dicaGiro').style.display = 'none';
+      $('#btnRecentrar').style.display = 'none';
+      desenharCorte(telaCorte.getContext('2d'), telaCorte.width, telaCorte.height);
       return;
     }
-    if (estado.vista === 'lateral') return desenharCorte(ctx, W, H);
-    var topo = imagemTopo(geoAtual, estado, false);
-    var silhueta = imagemTopo(geoAtual, estado, true);
-    var az = estado.vista === 'topo' ? 0 : giro.az * Math.PI / 180;
-    var el = estado.vista === 'topo' ? Math.PI / 2 : giro.el * Math.PI / 180;
-    var espessura = geoAtual.pecas[0].espessuraTotal;
-    var largPx = topo.canvas.width, altPx = topo.canvas.height;
-    var escala = Math.min((W - 110) / largPx,
-      (H - 170) / (altPx * Math.sin(el) + espessura * 4 * 0.6));
-    var dw = largPx * escala, dh = altPx * escala * Math.sin(el);
-    var cx = W / 2, cy = H / 2 - 16;
-    var profundidade = espessura * 4 * escala * 0.6 * Math.cos(el) + 2;
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + dh / 2 + profundidade + 14, dw * 0.52, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-    function desenharCamada(img, dy, alpha) {
-      ctx.save();
-      ctx.translate(cx, cy + dy);
-      ctx.transform(1, 0, -Math.sin(az) * 0.22, Math.sin(el), 0, 0);
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(img, -dw / 2, -altPx * escala / 2, dw, altPx * escala);
-      ctx.restore();
+    if (!geoAtual || !iniciarGL()) {
+      tela.style.display = 'none'; telaCorte.style.display = 'block';
+      var ctx = telaCorte.getContext('2d');
+      ctx.clearRect(0, 0, telaCorte.width, telaCorte.height);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '22px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(erroAtual || 'Digite um nome para ver a peça.',
+        telaCorte.width / 2, telaCorte.height / 2);
+      return;
     }
-    var passos = Math.max(1, Math.round(profundidade));
-    for (var s2 = passos; s2 >= 1; s2--) desenharCamada(silhueta.canvas, s2, 0.5);
-    desenharCamada(topo.canvas, 0, 1);
-    desenharLapis(ctx, cx, cy, dw, dh, escala, el);
-    if (estado.vista === 'topo') desenharCotas(ctx, cx, cy, dw, dh);
-  }
-  function desenharLapis(ctx, cx, cy, dw, dh, escala, el) {
-    if (!geoAtual || !geoAtual.pecas.length) return;
+    tela.style.display = 'block'; telaCorte.style.display = 'none';
+    $('#dicaGiro').style.display = '';
+    $('#btnRecentrar').style.display = '';
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var largCss = tela.clientWidth || 900, altCss = tela.clientHeight || 430;
+    if (tela.width !== Math.round(largCss * dpr)) {
+      tela.width = Math.round(largCss * dpr);
+      tela.height = Math.round(altCss * dpr);
+    }
+    var chave = [geoAtual.pecas.map(function (p) { return p.nome; }).join('|'),
+      estado.corBase, estado.corLetras, estado.mostrarLapis,
+      estado.diametro, estado.orientacao, estado.formatoTunel,
+      geoAtual.larguraMesaMm.toFixed(1), geoAtual.alturaMesaMm.toFixed(1),
+      geoAtual._carimbo || 0].join(';');
+    if (chave !== glGeoChave) {
+      glGeoChave = chave;
+      var partes = obterPartes();
+      glPartes = {
+        base: bufferGL(partes.base, estado.corBase),
+        letras: bufferGL(partes.letras, estado.corLetras),
+        lapis: estado.mostrarLapis
+          ? bufferGL(trisLapis(geoAtual, estado), '#fbbf24') : null,
+        grade: bufferGL(trisGrade(geoAtual), '#475569')
+      };
+    }
+    var az = (estado.vista === 'topo' ? 0 : giro.az) * Math.PI / 180;
+    var el = (estado.vista === 'topo' ? 85 : giro.el) * Math.PI / 180;
     var geo = geoAtual;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(251,191,36,0.9)';
-    ctx.fillStyle = 'rgba(251,191,36,0.15)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 5]);
-    var pxMm = 4 * escala;
-    if (estado.orientacao === 'longitudinal') {
-      geo.pecas.forEach(function (p) {
-        var mesaY = p.deslocY + p.tunelCy;
-        var y = cy + (geo.alturaMesaMm / 2 - mesaY) * pxMm * Math.sin(el);
-        var xIni = cx + ((p.deslocX + p.x0) - geo.larguraMesaMm / 2) * pxMm - 42;
-        var largura = p.larguraMm * pxMm + 84;
-        var meia = geo.diametroFinal / 2 * pxMm * Math.sin(el);
-        ctx.beginPath(); ctx.rect(xIni, y - meia, largura, meia * 2); ctx.fill(); ctx.stroke();
+    var centro = [geo.larguraMesaMm / 2, geo.alturaMesaMm / 2,
+                  geo.pecas[0].espessuraTotal / 2];
+    var raio = Math.max(geo.larguraMesaMm, geo.alturaMesaMm) * 0.62 + 12;
+    var dist = raio * 2.7 / giro.zoom;
+    var olho = [centro[0] + dist * Math.sin(az) * Math.cos(el),
+                centro[1] - dist * Math.cos(az) * Math.cos(el),
+                centro[2] + dist * Math.sin(el)];
+    var frente = [centro[0] - olho[0], centro[1] - olho[1], centro[2] - olho[2]];
+    var fl = Math.hypot(frente[0], frente[1], frente[2]);
+    frente = frente.map(function (v) { return v / fl; });
+    var cimaRef = Math.abs(frente[2]) > 0.98 ? [0, 1, 0] : [0, 0, 1];
+    var direita = [frente[1] * cimaRef[2] - frente[2] * cimaRef[1],
+                   frente[2] * cimaRef[0] - frente[0] * cimaRef[2],
+                   frente[0] * cimaRef[1] - frente[1] * cimaRef[0]];
+    var dl = Math.hypot(direita[0], direita[1], direita[2]) || 1;
+    direita = direita.map(function (v) { return v / dl; });
+    var cima = [direita[1] * frente[2] - direita[2] * frente[1],
+                direita[2] * frente[0] - direita[0] * frente[2],
+                direita[0] * frente[1] - direita[1] * frente[0]];
+    var vista = new Float32Array([
+      direita[0], cima[0], -frente[0], 0,
+      direita[1], cima[1], -frente[1], 0,
+      direita[2], cima[2], -frente[2], 0,
+      -(direita[0] * olho[0] + direita[1] * olho[1] + direita[2] * olho[2]),
+      -(cima[0] * olho[0] + cima[1] * olho[1] + cima[2] * olho[2]),
+      frente[0] * olho[0] + frente[1] * olho[1] + frente[2] * olho[2], 1
+    ]);
+    var mvp = multiplicar(
+      matrizPerspectiva(0.66, tela.width / tela.height, dist / 20, dist * 6), vista);
+    var nm = new Float32Array([
+      direita[0], cima[0], -frente[0],
+      direita[1], cima[1], -frente[1],
+      direita[2], cima[2], -frente[2]
+    ]);
+    gl.viewport(0, 0, tela.width, tela.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(gl.getUniformLocation(glProg, 'mvp'), false, mvp);
+    gl.uniformMatrix3fv(gl.getUniformLocation(glProg, 'nm'), false, nm);
+    var locAlfa = gl.getUniformLocation(glProg, 'alfa');
+    function desenhar(parte, alfa, modo) {
+      if (!parte) return;
+      [['pos', parte.pos], ['nor', parte.nor], ['cor', parte.cor]].forEach(function (par) {
+        var loc = gl.getAttribLocation(glProg, par[0]);
+        gl.bindBuffer(gl.ARRAY_BUFFER, par[1]);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
       });
-    } else {
-      var p = geo.pecas[0];
-      var mesaX = p.deslocX + p.tunelCx;
-      var x = cx + (mesaX - geo.larguraMesaMm / 2) * pxMm;
-      var meiaX = geo.diametroFinal / 2 * pxMm;
-      ctx.beginPath();
-      ctx.rect(x - meiaX, cy - dh / 2 - 42, meiaX * 2, dh + 84);
-      ctx.fill(); ctx.stroke();
+      gl.uniform1f(locAlfa, alfa);
+      gl.drawArrays(modo, 0, parte.n);
     }
-    ctx.restore();
-  }
-  function desenharCotas(ctx, cx, cy, dw, dh) {
-    ctx.save();
-    ctx.strokeStyle = '#38bdf8'; ctx.fillStyle = '#38bdf8';
-    ctx.lineWidth = 1.6; ctx.font = '600 19px system-ui'; ctx.textAlign = 'center';
-    var y = cy + dh / 2 + 34;
-    ctx.beginPath();
-    ctx.moveTo(cx - dw / 2, y); ctx.lineTo(cx + dw / 2, y);
-    ctx.moveTo(cx - dw / 2, y - 7); ctx.lineTo(cx - dw / 2, y + 7);
-    ctx.moveTo(cx + dw / 2, y - 7); ctx.lineTo(cx + dw / 2, y + 7);
-    ctx.stroke();
-    ctx.fillText(fmt(geoAtual.larguraMesaMm, 1) + ' mm', cx, y + 26);
-    var x = cx + dw / 2 + 30;
-    ctx.beginPath();
-    ctx.moveTo(x, cy - dh / 2); ctx.lineTo(x, cy + dh / 2);
-    ctx.moveTo(x - 7, cy - dh / 2); ctx.lineTo(x + 7, cy - dh / 2);
-    ctx.moveTo(x - 7, cy + dh / 2); ctx.lineTo(x + 7, cy + dh / 2);
-    ctx.stroke();
-    ctx.save(); ctx.translate(x + 24, cy); ctx.rotate(-Math.PI / 2);
-    ctx.fillText(fmt(geoAtual.alturaMesaMm, 1) + ' mm', 0, 0); ctx.restore();
-    ctx.restore();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    desenhar(glPartes.grade, 0.55, gl.LINES);
+    gl.disable(gl.BLEND);
+    desenhar(glPartes.base, 1, gl.TRIANGLES);
+    desenhar(glPartes.letras, 1, gl.TRIANGLES);
+    if (glPartes.lapis) {
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      desenhar(glPartes.lapis, 0.38, gl.TRIANGLES);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
   }
   function desenharCorte(ctx, W, H) {
     var p = geoAtual.pecas[0];
@@ -1048,7 +1229,10 @@
     try { resultado = gerar(estado); }
     catch (e) { resultado = { erro: 'Erro ao gerar: ' + e.message }; }
     if (resultado.erro) { geoAtual = null; erroAtual = resultado.erro; }
-    else { geoAtual = resultado; erroAtual = null; }
+    else {
+      geoAtual = resultado; erroAtual = null;
+      geoAtual._carimbo = ++contadorGeo;
+    }
     desenharPrevia();
     var cotas = $('#cotas'), avisos = $('#avisos');
     avisos.innerHTML = '';
@@ -1138,6 +1322,58 @@
       });
     });
   }
+  function montarNomes(focarUltimo) {
+    var lista = $('#nomesLista');
+    lista.innerHTML = '';
+    estado.nomes.forEach(function (nome, idx) {
+      var linha = document.createElement('div');
+      linha.className = 'nomeLinha';
+      var campo = document.createElement('div');
+      campo.className = 'campoNome';
+      var rotulo = document.createElement('label');
+      rotulo.htmlFor = 'nome' + (idx + 1);
+      rotulo.textContent = idx === 0 ? 'Nome' : 'Nome ' + (idx + 1);
+      var entrada = document.createElement('input');
+      entrada.type = 'text';
+      entrada.id = 'nome' + (idx + 1);
+      entrada.maxLength = 24;
+      entrada.autocomplete = 'off';
+      entrada.value = nome;
+      if (idx === 0) entrada.className = 'nome1';
+      entrada.placeholder = 'digite o nome';
+      entrada.addEventListener('input', function () {
+        estado.nomes[idx] = entrada.value;
+        if (idx === 0) montarGradeFontes();
+        agendar();
+      });
+      campo.appendChild(rotulo); campo.appendChild(entrada);
+      linha.appendChild(campo);
+      if (estado.nomes.length > 1) {
+        var remover = document.createElement('button');
+        remover.type = 'button';
+        remover.className = 'btnRemover';
+        remover.textContent = '✕ Remover';
+        remover.setAttribute('aria-label', 'Remover nome ' + (idx + 1));
+        remover.addEventListener('click', function () {
+          estado.nomes.splice(idx, 1);
+          montarNomes(false); montarGradeFontes(); atualizar();
+        });
+        linha.appendChild(remover);
+      }
+      lista.appendChild(linha);
+    });
+    var btn = $('#btnAdicionarNome');
+    btn.disabled = estado.nomes.length >= 5;
+    btn.textContent = estado.nomes.length >= 5
+      ? 'Máximo de 5 nomes' : '＋ Adicionar nome';
+    $('#contadorNomes').textContent =
+      estado.nomes.length + ' de 5 nomes';
+    $('#app').dataset.nomesCampos = String(estado.nomes.length);
+    if (focarUltimo) {
+      var ultimo = document.getElementById('nome' + estado.nomes.length);
+      if (ultimo) ultimo.focus();
+    }
+  }
   function montarInterface() {
     $('#versao').textContent = VERSAO;
     var selFonte = $('#fonte');
@@ -1151,15 +1387,12 @@
     selFonte.addEventListener('change', function () {
       estado.fonte = selFonte.value; montarGradeFontes(); agendar();
     });
-    for (var i = 1; i <= 5; i++) {
-      (function (idx) {
-        var campo = document.getElementById('nome' + idx);
-        campo.value = estado.nomes[idx - 1] || '';
-        campo.addEventListener('input', function () {
-          estado.nomes[idx - 1] = campo.value; montarGradeFontes(); agendar();
-        });
-      })(i);
-    }
+    montarNomes(false);
+    $('#btnAdicionarNome').addEventListener('click', function () {
+      if (estado.nomes.length >= 5) return;
+      estado.nomes.push('');
+      montarNomes(true);
+    });
     $$('.controle').forEach(function (caixa) {
       var campo = caixa.dataset.campo;
       var faixa = caixa.querySelector('input[type=range]');
@@ -1238,25 +1471,65 @@
     $('#fontesGrade').classList.add('aberta');
     $('#btnFontes').textContent = 'Fechar comparação de fontes';
     montarGradeFontes();
-    /* arrastar p/ girar */
-    var tela = $('#tela'), arrastando = null;
-    tela.addEventListener('pointerdown', function (ev) {
-      arrastando = { x: ev.clientX, y: ev.clientY, az: giro.az, el: giro.el };
-      tela.setPointerCapture(ev.pointerId);
-    });
-    tela.addEventListener('pointermove', function (ev) {
-      if (!arrastando) return;
-      giro.az = Math.max(-70, Math.min(70, arrastando.az + (ev.clientX - arrastando.x) * 0.35));
-      giro.el = Math.max(18, Math.min(82, arrastando.el - (ev.clientY - arrastando.y) * 0.3));
+    /* arrastar p/ girar 360° livre + pinça/roda p/ zoom */
+    var tela = $('#tela'), ponteiros = new Map(), pincaDist = 0;
+    function ativarGiro() {
       if (estado.vista !== 'girar') {
+        if (estado.vista === 'topo') { giro.az = 0; giro.el = 85; }
         estado.vista = 'girar';
         $$('#vistas button').forEach(function (b) {
           b.classList.toggle('ativo', b.dataset.valor === 'girar');
         });
       }
+    }
+    tela.addEventListener('pointerdown', function (ev) {
+      ponteiros.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      try { tela.setPointerCapture(ev.pointerId); } catch (e) {}
+      if (ponteiros.size === 2) {
+        var pts = Array.from(ponteiros.values());
+        pincaDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
+    tela.addEventListener('pointermove', function (ev) {
+      if (!ponteiros.has(ev.pointerId)) return;
+      var antes = ponteiros.get(ev.pointerId);
+      var dx = ev.clientX - antes.x, dy = ev.clientY - antes.y;
+      ponteiros.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      ativarGiro();
+      if (ponteiros.size === 2) {
+        var pts = Array.from(ponteiros.values());
+        var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (pincaDist > 0 && dist > 0)
+          giro.zoom = limitar(giro.zoom * dist / pincaDist, 0.45, 3.2, 1);
+        pincaDist = dist;
+      } else {
+        giro.az = (giro.az + dx * 0.45) % 360;
+        giro.el = limitar(giro.el - dy * 0.35, -85, 85, 52);
+      }
       desenharPrevia();
     });
-    tela.addEventListener('pointerup', function () { arrastando = null; });
+    function soltar(ev) {
+      ponteiros.delete(ev.pointerId);
+      if (ponteiros.size < 2) pincaDist = 0;
+    }
+    tela.addEventListener('pointerup', soltar);
+    tela.addEventListener('pointercancel', soltar);
+    tela.addEventListener('wheel', function (ev) {
+      ev.preventDefault();
+      ativarGiro();
+      giro.zoom = limitar(giro.zoom * (ev.deltaY < 0 ? 1.12 : 0.89), 0.45, 3.2, 1);
+      desenharPrevia();
+    }, { passive: false });
+    $('#btnRecentrar').addEventListener('click', function () {
+      giro = { az: -25, el: 52, zoom: 1 };
+      ativarGiro(); desenharPrevia();
+    });
+    var mostrarLapis = $('#mostrarLapis');
+    mostrarLapis.checked = estado.mostrarLapis !== false;
+    mostrarLapis.addEventListener('change', function () {
+      estado.mostrarLapis = mostrarLapis.checked;
+      glGeoChave = null; salvar(); desenharPrevia();
+    });
     $('#btn3mf').addEventListener('click', baixar3mf);
     $('#btnStl').addEventListener('click', baixarStl);
     $('#btnPng').addEventListener('click', baixarPng);
@@ -1325,7 +1598,7 @@
     if (!geoAtual) return;
     var btn = $('#btn3mf'); btn.disabled = true; btn.textContent = 'Gerando 3MF…';
     setTimeout(function () {
-      montar3mf(geoAtual, partesExportacao(geoAtual), estado).then(function (blob) {
+      montar3mf(geoAtual, obterPartes(), estado).then(function (blob) {
         baixarBlob(blob, nomeArquivo('3mf'));
         btn.disabled = false; btn.textContent = 'Baixar 3MF (2 cores)';
       }).catch(function (e) {
@@ -1336,13 +1609,15 @@
   }
   function baixarStl() {
     if (!geoAtual) return;
-    var partes = partesExportacao(geoAtual);
+    var partes = obterPartes();
     var tris = partes.base.concat(partes.letras);
     baixarBlob(new Blob([stlBinario(tris)], { type: 'model/stl' }), nomeArquivo('stl'));
   }
   function baixarPng() {
     if (!geoAtual) return;
-    $('#tela').toBlob(function (blob) { baixarBlob(blob, nomeArquivo('png')); }, 'image/png');
+    desenharPrevia();
+    var tela = estado.vista === 'lateral' ? $('#telaCorte') : $('#tela');
+    tela.toBlob(function (blob) { baixarBlob(blob, nomeArquivo('png')); }, 'image/png');
   }
 
   window.PonteiraNome = {
@@ -1350,7 +1625,12 @@
     estado: function () { return estado; },
     geo: function () { return geoAtual; },
     gerar: gerar, partes: partesExportacao,
-    atualizar: atualizar
+    atualizar: atualizar, montarNomes: montarNomes,
+    giro: function () { return giro; },
+    definirGiro: function (az, el, zoom) {
+      giro = { az: az, el: el, zoom: zoom || 1 };
+      estado.vista = 'girar'; desenharPrevia();
+    }
   };
 
   if (document.fonts && document.fonts.ready) {

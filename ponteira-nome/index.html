@@ -24,6 +24,23 @@ label{display:block;font-size:13px;color:var(--suave);margin:10px 0 4px}
 input[type=text],select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--borda);
 background:var(--cartao2);color:var(--texto);font-size:16px}
 .nome1{font-size:20px!important;font-weight:700}
+.nomeLinha{display:flex;gap:8px;align-items:flex-end;margin-top:2px}
+.nomeLinha .campoNome{flex:1}
+.nomeLinha label{margin-top:8px}
+.btnRemover{flex:0 0 auto;padding:10px 12px;border-radius:10px;border:1px solid var(--borda);
+background:var(--cartao2);color:var(--erro);font-size:14px;cursor:pointer}
+#btnAdicionarNome{width:100%;margin-top:12px;padding:12px;border-radius:12px;cursor:pointer;
+border:2px dashed var(--destaque);background:transparent;color:var(--destaque);
+font-size:16px;font-weight:700}
+#btnAdicionarNome:disabled{opacity:.4;cursor:not-allowed}
+#contadorNomes{font-size:13px;color:var(--suave);margin-top:6px;text-align:center}
+#visorCaixa{position:relative}
+#dicaGiro{position:absolute;left:10px;bottom:8px;background:rgba(11,18,32,.78);color:#e2e8f0;
+font-size:13px;padding:4px 10px;border-radius:999px;pointer-events:none}
+#btnRecentrar{position:absolute;right:10px;bottom:8px;background:rgba(11,18,32,.78);color:#e2e8f0;
+border:1px solid var(--borda);font-size:13px;padding:5px 12px;border-radius:999px;cursor:pointer}
+#telaCorte{width:100%;height:430px;display:none;background:linear-gradient(180deg,#16233c,#0b1220);
+border:1px solid var(--borda);border-radius:12px}
 .linha{display:flex;gap:8px;align-items:center}
 .linha>*{flex:1}
 .controle{display:grid;grid-template-columns:1fr 76px;gap:8px;align-items:center;margin:4px 0}
@@ -70,23 +87,16 @@ footer a{color:var(--destaque2)}
 <body>
 <header>
   <h1>✏️ NV Ponteira Nome</h1>
-  <span class="versao" id="versao">v1</span>
+  <span class="versao" id="versao">v2</span>
   <p>Ponteira de lápis com o nome em relevo e túnel por dentro. Digite o nome, escolha a fonte, ajuste o túnel e baixe o arquivo. Sem login — tudo fica neste aparelho.</p>
 </header>
 <main id="app">
   <div>
     <section class="secao" aria-label="Nome e fonte">
       <h2>1 · Nome e fonte</h2>
-      <label for="nome1">Nome 1 (principal)</label>
-      <input type="text" id="nome1" class="nome1" maxlength="24" autocomplete="off" value="Alice">
-      <label for="nome2">Nome 2 (opcional)</label>
-      <input type="text" id="nome2" maxlength="24" autocomplete="off" placeholder="deixe vazio para ignorar">
-      <label for="nome3">Nome 3 (opcional)</label>
-      <input type="text" id="nome3" maxlength="24" autocomplete="off" placeholder="deixe vazio para ignorar">
-      <label for="nome4">Nome 4 (opcional)</label>
-      <input type="text" id="nome4" maxlength="24" autocomplete="off" placeholder="deixe vazio para ignorar">
-      <label for="nome5">Nome 5 (opcional)</label>
-      <input type="text" id="nome5" maxlength="24" autocomplete="off" placeholder="deixe vazio para ignorar">
+      <div id="nomesLista"></div>
+      <button type="button" id="btnAdicionarNome">＋ Adicionar nome</button>
+      <div id="contadorNomes" aria-live="polite"></div>
       <label for="fonte">Fonte das letras</label>
       <select id="fonte"></select>
       <div class="opcoes" style="margin-top:8px">
@@ -243,7 +253,13 @@ footer a{color:var(--destaque2)}
         <button type="button" data-valor="topo">De cima</button>
         <button type="button" data-valor="lateral">Corte do túnel</button>
       </div>
-      <canvas id="tela" width="900" height="560" aria-label="Prévia girável da ponteira"></canvas>
+      <div id="visorCaixa">
+        <canvas id="tela" width="900" height="560" aria-label="Prévia 360 graus da ponteira: arraste para girar"></canvas>
+        <canvas id="telaCorte" width="900" height="560" aria-label="Corte do túnel da ponteira"></canvas>
+        <div id="dicaGiro">👆 Arraste para girar 360° · pinça ou roda = zoom</div>
+        <button type="button" id="btnRecentrar">Recentrar</button>
+      </div>
+      <label class="check"><input type="checkbox" id="mostrarLapis" checked> Mostrar lápis fantasma no túnel (só na prévia, não sai no arquivo)</label>
       <div id="cotas"></div>
       <ul id="avisos"></ul>
       <div class="baixar">
