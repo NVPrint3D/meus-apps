@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NV Ponteira Nome — ponteira de lápis com nome</title>
+<meta name="description" content="Gerador NVPrint3d de ponteira de lápis com nome: até 5 nomes, escolha a fonte, túnel regulável, baixar 3MF 2 cores e STL. Sem login.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fontes.css">
+<style>
+:root{--fundo:#0f172a;--cartao:#1e293b;--cartao2:#273449;--texto:#f1f5f9;--suave:#94a3b8;
+--destaque:#f59e0b;--destaque2:#38bdf8;--borda:#334155;--ok:#4ade80;--alerta:#fbbf24;--erro:#f87171}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto)}
+header{padding:14px 16px 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+header h1{font-size:22px;margin:0}
+header .versao{background:var(--destaque);color:#111827;font-weight:700;border-radius:999px;padding:2px 10px;font-size:13px}
+header p{width:100%;margin:2px 0 8px;color:var(--suave);font-size:14px}
+main{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:14px;padding:0 14px 20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.secao{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:14px;margin-bottom:14px}
+.secao h2{font-size:16px;margin:0 0 10px;color:var(--destaque)}
+label{display:block;font-size:13px;color:var(--suave);margin:10px 0 4px}
+input[type=text],select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--borda);
+background:var(--cartao2);color:var(--texto);font-size:16px}
+.nome1{font-size:20px!important;font-weight:700}
+.linha{display:flex;gap:8px;align-items:center}
+.linha>*{flex:1}
+.controle{display:grid;grid-template-columns:1fr 76px;gap:8px;align-items:center;margin:4px 0}
+.controle input[type=range]{width:100%;accent-color:var(--destaque)}
+.controle .valor{display:flex;align-items:center;gap:3px}
+.controle input[type=number]{width:58px;padding:6px;border-radius:8px;border:1px solid var(--borda);
+background:var(--cartao2);color:var(--texto);font-size:14px;text-align:right}
+.controle .unidade{font-size:12px;color:var(--suave)}
+.opcoes{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.opcoes button{flex:1;min-width:96px;padding:9px 6px;border-radius:10px;border:1px solid var(--borda);
+background:var(--cartao2);color:var(--texto);font-size:14px;cursor:pointer}
+.opcoes button.ativo{background:var(--destaque);color:#111827;font-weight:700;border-color:var(--destaque)}
+input[type=color]{width:100%;height:42px;border:1px solid var(--borda);border-radius:10px;background:var(--cartao2);padding:3px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--texto);margin:10px 0 2px}
+.check input{width:20px;height:20px;accent-color:var(--destaque)}
+#previaCartao{position:sticky;top:10px}
+#tela{width:100%;height:430px;display:block;background:linear-gradient(180deg,#16233c,#0b1220);
+border:1px solid var(--borda);border-radius:12px;touch-action:none;cursor:grab}
+#cotas{font-size:15px;margin:10px 0 2px;line-height:1.5}
+#cotas b{color:var(--destaque2)}
+#avisos{margin:8px 0;padding:0;list-style:none}
+#avisos li{background:#3a2f10;border:1px solid var(--alerta);color:#fde68a;border-radius:10px;
+padding:8px 10px;margin:6px 0;font-size:14px}
+#avisos li.erro{background:#3b1111;border-color:var(--erro);color:#fecaca}
+.baixar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.baixar button{padding:14px 8px;border-radius:12px;border:0;font-size:16px;font-weight:700;cursor:pointer}
+#btn3mf{background:var(--destaque);color:#111827}
+#btnStl{background:var(--destaque2);color:#082f49}
+#btnPng{background:var(--cartao2);color:var(--texto);border:1px solid var(--borda)}
+.baixar button:disabled{opacity:.45;cursor:not-allowed}
+#preco{font-size:15px;line-height:1.65}
+#preco .grande{font-size:20px;font-weight:800;color:var(--ok)}
+#fontesGrade{display:none;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+#fontesGrade.aberta{display:grid}
+.fonteCartao{border:2px solid var(--borda);border-radius:12px;padding:8px;cursor:pointer;background:var(--cartao2);text-align:center}
+.fonteCartao.ativo{border-color:var(--destaque)}
+.fonteCartao canvas{width:100%;height:56px;display:block}
+.fonteCartao span{font-size:13px;color:var(--suave)}
+.dica{font-size:13px;color:var(--suave);line-height:1.5}
+footer{padding:0 16px 24px;color:var(--suave);font-size:13px}
+footer a{color:var(--destaque2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>✏️ NV Ponteira Nome</h1>
+  <span class="versao" id="versao">v1</span>
+  <p>Ponteira de lápis com o nome em relevo e túnel por dentro. Digite o nome, escolha a fonte, ajuste o túnel e baixe o arquivo. Sem login — tudo fica neste aparelho.</p>
+</header>
+<main id="app">
+  <div>
+    <section class="secao" aria-label="Nome e fonte">
+      <h2>1 · Nome e fonte</h2>
+      <label for="nome1">Nome 1 (principal)</label>
+      <input type="text" id="nome1" class="nome1" maxlength="24" autocomplete="off" value="Alice">
+      <label for="nome2">Nome 2 (opcional)</label>
+      <input type="text" id="nome2" maxlength="24" autocomplete="off" placeholder="deixe vazio para ignorar">
+      <label for="nome3">Nome 3 (opcional)</label>
+      <input type="text" id="nome3" maxlength="24" autocomplete="off" placeholder="deixe vazio para ignorar">
+      <label for="nome4">Nome 4 (opcional)</label>
+      <input type="text" id="nome4" maxlength="24" autocomplete="off" placeholder="deixe vazio para ignorar">
+      <label for="nome5">Nome 5 (opcional)</label>
+      <input type="text" id="nome5" maxlength="24" autocomplete="off" placeholder="deixe vazio para ignorar">
+      <label for="fonte">Fonte das letras</label>
+      <select id="fonte"></select>
+      <div class="opcoes" style="margin-top:8px">
+        <button type="button" id="btnFontes">Comparar todas as fontes</button>
+      </div>
+      <div id="fontesGrade" aria-label="Comparação de fontes"></div>
+      <label>Tamanho do texto</label>
+      <div class="opcoes" id="modoTamanho">
+        <button type="button" data-valor="altura" class="ativo">Altura da letra</button>
+        <button type="button" data-valor="largura">Largura do texto</button>
+      </div>
+      <div class="controle" data-campo="alturaLetra" data-min="6" data-max="26" data-passo="0.5" data-unidade="mm">
+        <input type="range" aria-label="Altura da letra em milímetros">
+        <span class="valor"><input type="number" aria-label="Altura da letra"><span class="unidade">mm</span></span>
+      </div>
+      <div class="controle" data-campo="larguraTexto" data-min="20" data-max="110" data-passo="1" data-unidade="mm" style="display:none">
+        <input type="range" aria-label="Largura do texto em milímetros">
+        <span class="valor"><input type="number" aria-label="Largura do texto"><span class="unidade">mm</span></span>
+      </div>
+      <label>Espaçamento entre letras</label>
+      <div class="controle" data-campo="espacamento" data-min="-1" data-max="4" data-passo="0.1">
+        <input type="range" aria-label="Espaçamento entre letras em milímetros">
+        <span class="valor"><input type="number" aria-label="Espaçamento"><span class="unidade">mm</span></span>
+      </div>
+    </section>
+
+    <section class="secao" aria-label="Peça e cores">
+      <h2>2 · Peça e cores</h2>
+      <label>Letras</label>
+      <div class="opcoes" id="modoLetras">
+        <button type="button" data-valor="relevo" class="ativo">Em relevo</button>
+        <button type="button" data-valor="gravado">Gravadas (embutidas)</button>
+      </div>
+      <label>Altura do relevo das letras</label>
+      <div class="controle" data-campo="relevo" data-min="0.6" data-max="5" data-passo="0.2">
+        <input type="range" aria-label="Altura do relevo em milímetros">
+        <span class="valor"><input type="number" aria-label="Relevo"><span class="unidade">mm</span></span>
+      </div>
+      <label>Espessura da base</label>
+      <div class="controle" data-campo="base" data-min="7" data-max="16" data-passo="0.5">
+        <input type="range" aria-label="Espessura da base em milímetros">
+        <span class="valor"><input type="number" aria-label="Base"><span class="unidade">mm</span></span>
+      </div>
+      <label>Margem ao redor do nome (contorno)</label>
+      <div class="controle" data-campo="margem" data-min="1" data-max="6" data-passo="0.1">
+        <input type="range" aria-label="Margem em milímetros">
+        <span class="valor"><input type="number" aria-label="Margem"><span class="unidade">mm</span></span>
+      </div>
+      <div class="linha">
+        <div><label for="corBase">Cor da base</label><input type="color" id="corBase" value="#2f4f4f"></div>
+        <div><label for="corLetras">Cor das letras</label><input type="color" id="corLetras" value="#ffd700"></div>
+      </div>
+      <label>Cores rápidas da base</label>
+      <div class="opcoes coresRapidas" data-alvo="corBase"></div>
+      <label>Cores rápidas das letras</label>
+      <div class="opcoes coresRapidas" data-alvo="corLetras"></div>
+      <p class="dica">Impressão em 2 cores com uma troca só: a base inteira sai na cor 1 e só as letras na cor 2 (troca na altura da base).</p>
+    </section>
+
+    <section class="secao" aria-label="Túnel do lápis">
+      <h2>3 · Túnel do lápis</h2>
+      <label>Orientação do furo</label>
+      <div class="opcoes" id="orientacao">
+        <button type="button" data-valor="longitudinal" class="ativo">Ao longo do nome</button>
+        <button type="button" data-valor="transversal">Atravessando (em pé)</button>
+      </div>
+      <label>Formato do túnel</label>
+      <div class="opcoes" id="formatoTunel">
+        <button type="button" data-valor="redondo" class="ativo">Redondo</button>
+        <button type="button" data-valor="hexagonal">Hexagonal</button>
+      </div>
+      <label>Medida do lápis (entre faces, se hexagonal)</label>
+      <div class="controle" data-campo="diametro" data-min="5" data-max="12" data-passo="0.05">
+        <input type="range" aria-label="Medida do lápis em milímetros">
+        <span class="valor"><input type="number" aria-label="Medida do lápis"><span class="unidade">mm</span></span>
+      </div>
+      <div class="opcoes">
+        <button type="button" class="preset" data-diametro="7.2" data-formato="hexagonal">Lápis sextavado 7,20</button>
+        <button type="button" class="preset" data-diametro="7.6" data-formato="redondo">Lápis comum 7,60</button>
+        <button type="button" class="preset" data-diametro="8.6" data-formato="redondo">Caneta 8,60</button>
+      </div>
+      <label>Folga extra do túnel (somada à medida)</label>
+      <div class="controle" data-campo="folga" data-min="0" data-max="0.6" data-passo="0.05">
+        <input type="range" aria-label="Folga em milímetros">
+        <span class="valor"><input type="number" aria-label="Folga"><span class="unidade">mm</span></span>
+      </div>
+      <label>Ajuste do centro do túnel</label>
+      <div class="controle" data-campo="ajusteCentro" data-min="-4" data-max="4" data-passo="0.1">
+        <input type="range" aria-label="Ajuste do centro em milímetros">
+        <span class="valor"><input type="number" aria-label="Ajuste do centro"><span class="unidade">mm</span></span>
+      </div>
+      <label class="check"><input type="checkbox" id="fenda"> Fenda lateral de encaixe (encaixa de lado, sem enfiar pela ponta)</label>
+      <div id="fendaCaixa" style="display:none">
+        <label>Abertura da fenda</label>
+        <div class="controle" data-campo="abertura" data-min="1" data-max="8" data-passo="0.1">
+          <input type="range" aria-label="Abertura da fenda em milímetros">
+          <span class="valor"><input type="number" aria-label="Abertura"><span class="unidade">mm</span></span>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="reforco"> Reforço ao redor do túnel (fecha vãos entre letras)</label>
+    </section>
+
+    <section class="secao" aria-label="Organização na mesa">
+      <h2>Organização na mesa</h2>
+      <label>Como arrumar as peças (até 5 nomes)</label>
+      <div class="opcoes" id="organizacao">
+        <button type="button" data-valor="colunas" class="ativo">Colunas lado a lado</button>
+        <button type="button" data-valor="fileiras">Fileiras empilhadas</button>
+      </div>
+      <label>Espaçamento entre colunas</label>
+      <div class="controle" data-campo="espacamentoColuna" data-min="20" data-max="140" data-passo="1">
+        <input type="range" aria-label="Espaçamento entre colunas em milímetros">
+        <span class="valor"><input type="number" aria-label="Espaçamento entre colunas"><span class="unidade">mm</span></span>
+      </div>
+      <label>Espaçamento entre fileiras</label>
+      <div class="controle" data-campo="espacamentoFileira" data-min="0" data-max="20" data-passo="0.5">
+        <input type="range" aria-label="Espaçamento entre fileiras em milímetros">
+        <span class="valor"><input type="number" aria-label="Espaçamento entre fileiras"><span class="unidade">mm</span></span>
+      </div>
+    </section>
+
+    <section class="secao" aria-label="Material e preço">
+      <h2>4 · Material e preço</h2>
+      <label for="material">Material</label>
+      <select id="material">
+        <option value="PLA">PLA (R$ 100/kg)</option>
+        <option value="PETG">PETG (R$ 80/kg)</option>
+        <option value="Silk">Silk (R$ 120/kg)</option>
+      </select>
+      <label>Preenchimento</label>
+      <div class="controle" data-campo="preenchimento" data-min="5" data-max="40" data-passo="1">
+        <input type="range" aria-label="Preenchimento em por cento">
+        <span class="valor"><input type="number" aria-label="Preenchimento"><span class="unidade">%</span></span>
+      </div>
+      <label>Mão de obra (minutos reais por peça)</label>
+      <div class="controle" data-campo="maoObraMin" data-min="0" data-max="30" data-passo="0.5">
+        <input type="range" aria-label="Mão de obra em minutos">
+        <span class="valor"><input type="number" aria-label="Mão de obra"><span class="unidade">min</span></span>
+      </div>
+      <label>Quantidade de conjuntos</label>
+      <div class="controle" data-campo="quantidade" data-min="1" data-max="50" data-passo="1">
+        <input type="range" aria-label="Quantidade">
+        <span class="valor"><input type="number" aria-label="Quantidade"><span class="unidade">un</span></span>
+      </div>
+      <div id="preco" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div>
+    <section class="secao" id="previaCartao" aria-label="Prévia e baixar">
+      <h2>Prévia da peça</h2>
+      <div class="opcoes" id="vistas">
+        <button type="button" data-valor="girar" class="ativo">Girar (arraste)</button>
+        <button type="button" data-valor="topo">De cima</button>
+        <button type="button" data-valor="lateral">Corte do túnel</button>
+      </div>
+      <canvas id="tela" width="900" height="560" aria-label="Prévia girável da ponteira"></canvas>
+      <div id="cotas"></div>
+      <ul id="avisos"></ul>
+      <div class="baixar">
+        <button type="button" id="btn3mf">Baixar 3MF (2 cores)</button>
+        <button type="button" id="btnStl">Baixar STL</button>
+        <button type="button" id="btnPng">Baixar imagem da prévia</button>
+        <button type="button" id="btnManual" style="background:var(--cartao2);color:var(--texto);border:1px solid var(--borda)">Manual de uso</button>
+      </div>
+      <p class="dica">Imprima com a base na mesa e o nome para cima, sem suporte, camada 0,20 mm. Confira o encaixe em 1 lápis antes de imprimir lote: se ficar apertado, aumente a folga de 0,05 em 0,05 mm.</p>
+    </section>
+  </div>
+</main>
+<footer>
+  NVPrint3d · uso particular · <a href="manual.html">Manual</a> ·
+  Fontes livres embutidas (licenças no manual). Peça gerada 100% neste aparelho.
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
