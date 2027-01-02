@@ -141,3 +141,38 @@ details.secao > summary h2 { margin: 0; }
   .fonte-opcao .fonte-nome { font-size: 11px; margin-top: 2px; }
   .visor-seletores { grid-template-columns: 1fr 1fr; gap: 8px; }
 }
+
+/* chaveiro com nome (v14) */
+.cn-grade { display: grid; grid-template-columns: 340px 1fr; gap: 14px;
+  grid-template-areas: "controles previa" "letra numeros"; align-items: start; }
+.cn-controles { grid-area: controles; } .cn-letra { grid-area: letra; }
+.cn-previa { grid-area: previa; } .cn-numeros { grid-area: numeros; }
+.cn-grade .card { margin-bottom: 0; }
+.cn-grade h2 { margin-top: 0; }
+.cn-icones { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 4px 0 6px; }
+.cn-icone { border: 2px solid var(--borda); background: #fff; border-radius: 10px;
+  padding: 6px 2px; font-size: 12px; font-weight: 700; display: flex;
+  align-items: center; justify-content: center; min-height: 44px; }
+.cn-icone canvas { width: 30px; height: 30px; display: block; }
+.cn-icone.selecionado { border-color: var(--teal); box-shadow: 0 0 0 2px #0d948833; }
+.cn-comprimento { display: flex; gap: 8px; align-items: center; }
+.cn-comprimento input { width: 84px; text-align: center; }
+.cn-comprimento .btn { margin-top: 0; padding: 10px 16px; }
+.cn-fonte-caixa { border: 2px dashed var(--borda); border-radius: 12px;
+  padding: 12px; margin-top: 12px; }
+.cn-fonte-caixa .btn { margin-top: 0; }
+#cnCanvas { width: 100%; height: auto; display: block; border: 1px solid var(--borda);
+  border-radius: 14px; background: #eef2f7; touch-action: none; cursor: grab; }
+#cnCanvas:active { cursor: grabbing; }
+.cn-previa-botoes .btn { margin-top: 10px; }
+.cn-faixa { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1.1fr; gap: 10px; }
+.cn-faixa .cn-rotulo { display: block; font-size: 12px; color: var(--cinza); font-weight: 600; }
+.cn-faixa strong { font-size: 15px; }
+.cn-numeros input[type=color] { height: 44px; padding: 4px; }
+@media (max-width: 760px) {
+  .cn-grade { grid-template-columns: 1fr;
+    grid-template-areas: "controles" "letra" "previa" "numeros"; }
+  .cn-icones { grid-template-columns: repeat(6, 1fr); }
+  .cn-faixa { grid-template-columns: repeat(2, 1fr); }
+  .cn-numeros .linha .btn { flex: 1 1 44%; text-align: center; }
+}

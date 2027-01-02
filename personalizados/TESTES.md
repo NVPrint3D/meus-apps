@@ -178,3 +178,13 @@ peças, mão de obra R$20/h. Teste caso Ana Flávia 8º A tema unicórnio:
 capturas celular 1ª tela/mesa/estojo/lista lidas visualmente, 3MF
 reaberto 2 mesas extruder 2, ZIP com lista e STLs do estojo).
 Limite: encaixe tampa/aro/caixa sem teste físico.
+
+## v14 (01/01/2027) — Chaveiro com nome (clone-fiel)
+Seção nova em aba própria (#chaveiro), kit v13 sem regressão.
+Teste reproduzível: ~/workspace/nvprint3d/clone-fiel/chaveiro-com-nome/teste_v14.py
+(Playwright do venv-corte3d + trimesh; casos Sofia/Marco/nome longo/
+vazio/trocas de letra-comprimento-material-preenchimento/downloads
+3MF-STL-ZIP 2×/fechar-reabrir/console/regressão kit; geometria relida:
+watertight, Z=0, dimensões, furo, 3MF 2 partes extruders 1/2).
+Resultado e evidências na pasta do clone. NÃO publicado nesta rodada
+(publicação é lote do coordenador); gate = clique do Marco.

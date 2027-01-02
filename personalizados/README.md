@@ -94,3 +94,20 @@ e orçamento), temas unicórnio/sereia/leão/raposa, resumo "o que vem
 no kit" com quantidades (23 peças padrão), mão de obra R$20/h,
 tempo padrão 320 min/18 min mão de obra, cache SW v13. Gestão e
 Comercial intactos.
+
+v14 (01/01/2027): seção "Chaveiro com nome" DENTRO do app (aba própria,
+link direto #chaveiro), cópia fiel autorizada por Marco da tela da
+Central 3D Maker a partir do print dele — comportamento/fluxo/tela
+funcional, implementação 100% própria (`chaveiro-nome.js`, ícones
+desenhados em canvas, cores nossas). Texto → imagem depois do nome
+(Sem + 23 ícones) → O que fazer (só Chaveiro) → letra (6 fontes
+embutidas, Cursiva=Pacifico) + comprimento total mm automático na
+altura + usar minha fonte (.ttf/.otf/.woff local) → prévia girável
+sobre grade com cotas, expandir e PNG → tamanho/peso/tempo/trocas
+estimados (modelo declarado) → Baixar 3MF (2 cores, extruders 1/2),
+STL, um STL por parte (ZIP base/nome/ícone), calcular preço (conta
+Marco visível) → material PLA/PETG/Silk, preenchimento %. Geometria:
+base contorno do nome+ícone com offset + olhal Ø3 parede ≥1,8,
+3 mm total (nome embutido 1 mm), arquivo virado nome na mesa Z=0,
+watertight, sem suporte. Registro/matriz em
+~/workspace/nvprint3d/clone-fiel/chaveiro-com-nome/. Cache SW v14.

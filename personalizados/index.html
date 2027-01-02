@@ -18,7 +18,8 @@
 </header>
 
 <nav class="abas" aria-label="Categorias de personalizados">
-  <button class="ativa" aria-current="page">🎒 Kit Escolar</button>
+  <button class="ativa" aria-current="page" data-aba="kit">🎒 Kit Escolar</button>
+  <button data-aba="chaveiro">🔑 Chaveiro com nome</button>
   <button disabled title="Em breve">QR útil <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Aniversário <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Casa e quarto <span class="badge em-breve">em breve</span></button>
@@ -26,6 +27,7 @@
 </nav>
 
 <main>
+<div id="abaKit">
   <h1>Kit Escolar Volta às Aulas</h1>
   <p class="sub">Digite o nome e veja o kit inteiro na mesa, do jeito que vai sair. Sem login: tudo fica só neste aparelho.</p>
 
@@ -342,16 +344,105 @@ Ensino Religioso</textarea></div>
     <p class="sub" style="margin-top:10px"><strong>Mesa completa (rota principal, 2 cores):</strong> o kit arranjado numa mesa só, igual à prévia, base no <strong>filamento 1</strong> e letras no <strong>filamento 2</strong> — imprimir com AMS/BMCU. O <strong>estojo com divisórias</strong> sai numa <strong>mesa própria</strong> dentro do mesmo 3MF (não cabe na mesa completa). <strong>1 item por mesa</strong> e <strong>ZIP por cor</strong> ficam como alternativas.</p>
     <p class="sub" style="margin-top:10px">O WhatsApp só abre com o texto pronto ao tocar no botão — nada é enviado sozinho e nenhum número vai embutido: você escolhe o contato. Próximos personalizados na fila: QR útil (Pix/Instagram, tag de pet), aniversário com topo de bolo, casa e quarto, empresa e evento.</p>
   </details>
+
+</div><!-- /abaKit -->
+
+<!-- CHAVEIRO COM NOME (v14): secao propria dentro do Personalizados -->
+<div id="abaChaveiro" style="display:none">
+  <h1>Chaveiro com nome <span class="badge ativo">v14</span></h1>
+  <p class="sub">Digite o nome, escolha a imagem e a letra, veja na prévia girável e baixe o arquivo com as cores separadas. Sem login: tudo fica só neste aparelho.</p>
+  <div id="cnMsg" style="display:none"></div>
+  <div class="cn-grade">
+    <div class="card cn-controles">
+      <label for="cnTexto">Texto</label>
+      <input id="cnTexto" value="Sofia" maxlength="40" autocomplete="off">
+      <label>Imagem depois do nome</label>
+      <div id="cnIcones" class="cn-icones" role="group" aria-label="Imagem depois do nome"></div>
+      <p class="meta">Desenhos próprios da NVPrint3d, feitos aqui no app.</p>
+      <label for="cnOque">O que fazer</label>
+      <select id="cnOque"><option value="chaveiro">Chaveiro</option></select>
+      <p class="meta">Por enquanto só chaveiro (nota nossa).</p>
+    </div>
+    <div class="card cn-letra">
+      <h2>Letra e tamanho</h2>
+      <label for="cnLetra">Letra</label>
+      <select id="cnLetra">
+        <option value="cursiva">Cursiva (Pacifico)</option>
+        <option value="forte">Forte</option>
+        <option value="moderna">Moderna</option>
+        <option value="larga">Larga</option>
+        <option value="classica">Clássica</option>
+        <option value="estreita">Estreita</option>
+      </select>
+      <label for="cnComprimento">Comprimento</label>
+      <div class="cn-comprimento">
+        <button type="button" class="btn sec" id="cnMenos" aria-label="Diminuir comprimento">−</button>
+        <input id="cnComprimento" type="number" min="30" max="120" step="1" value="50">
+        <span class="meta">mm</span>
+        <button type="button" class="btn sec" id="cnMais" aria-label="Aumentar comprimento">+</button>
+      </div>
+      <p class="meta">Automático, conforme o nome: o comprimento é o total da peça (com o olhal) e a altura se ajusta sozinha à letra.</p>
+      <div class="cn-fonte-caixa">
+        <button type="button" class="btn sec" id="cnFonteBtn">⬆ Usar minha fonte</button>
+        <input id="cnFonteArquivo" type="file" accept=".ttf,.otf,.woff,.woff2" style="display:none">
+        <p class="meta">Arquivo .ttf/.otf/.woff do seu aparelho; fica só nesta sessão, nada é enviado.</p>
+      </div>
+    </div>
+    <div class="card cn-previa" id="cnPreviaCaixa">
+      <canvas id="cnCanvas" width="900" height="620" aria-label="Prévia girável do chaveiro (arraste p/ girar)"></canvas>
+      <div class="linha cn-previa-botoes">
+        <button type="button" class="btn sec" id="cnExpandir">⛶ Expandir</button>
+        <button type="button" class="btn sec" id="cnBaixarPng">⬇ Baixar PNG da prévia</button>
+      </div>
+      <p class="meta">Prévia da peça pronta, pela face do nome. Arraste p/ girar; roda do mouse dá zoom.</p>
+    </div>
+    <div class="card cn-numeros">
+      <div class="cn-faixa">
+        <div><span class="cn-rotulo">Tamanho</span><strong id="cnTamanho">—</strong></div>
+        <div><span class="cn-rotulo">Peso</span><strong id="cnPeso">—</strong></div>
+        <div><span class="cn-rotulo">Tempo</span><strong id="cnTempo">—</strong></div>
+        <div><span class="cn-rotulo">Trocas de cor</span><strong id="cnTrocas">—</strong></div>
+      </div>
+      <div class="linha">
+        <button type="button" class="btn" id="cnBaixar3mf">⬇ Baixar 3MF</button>
+        <button type="button" class="btn sec" id="cnBaixarStl">⬇ STL</button>
+        <button type="button" class="btn sec" id="cnBaixarPartes">⬇ Um STL por parte</button>
+        <button type="button" class="btn sec" id="cnPrecoBtn">🧮 Calcular preço</button>
+      </div>
+      <div class="grid2">
+        <div><label for="cnMaterial">Material</label>
+          <select id="cnMaterial"><option>PLA</option><option>PETG</option><option>Silk</option></select></div>
+        <div><label for="cnPreenchimento">Preenchimento</label>
+          <select id="cnPreenchimento">
+            <option value="5">5%</option><option value="10">10%</option>
+            <option value="15">15%</option><option value="20" selected>20%</option>
+            <option value="30">30%</option><option value="40">40%</option>
+            <option value="100">100%</option>
+          </select></div>
+        <div><label for="cnCorBase">Cor da base (nossa opção)</label>
+          <input id="cnCorBase" type="color" value="#f8fafc"></div>
+        <div><label for="cnCorNome">Cor do nome (nossa opção)</label>
+          <input id="cnCorNome" type="color" value="#0d9488"></div>
+        <div><label for="cnMaoMin">Mão de obra por peça (min)</label>
+          <input id="cnMaoMin" type="number" min="0" step="1" value="5"></div>
+      </div>
+      <div id="cnPreco" style="display:none;margin-top:10px"></div>
+      <p class="meta" style="margin-top:10px">Peso e tempo são <strong>estimativas</strong> (modelo declarado no manual; camada 0,20, 3 paredes, giroide — padrão Marco é 5%, aqui o padrão é 20% e você pode trocar). O 3MF abre no Bambu Studio e no OrcaSlicer com as cores separadas (base no filamento 1, nome no filamento 2): confira impressora, perfil e cores antes de fatiar.</p>
+      <p class="meta">O arquivo já sai virado, com o nome encostado na mesa: a face fica lisa e imprime sem suporte — no fatiador o nome aparece espelhado, é assim mesmo. Com o nome embutido, é preciso impressora com troca automática de cor (AMS/BMCU).</p>
+    </div>
+  </div>
+</div><!-- /abaChaveiro -->
 </main>
 
 <footer>
-  NVPrint3d Personalizados · app separado, sem login, dados só neste aparelho ·
+  NVPrint3d Personalizados <strong>v14</strong> · app separado, sem login, dados só neste aparelho ·
   <a href="manual.html">Manual</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a>
 </footer>
 
 <pre id="listaImpressao" style="display:none"></pre>
 <script src="kit-escolar.js"></script>
 <script src="mockup.js"></script>
+<script src="chaveiro-nome.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   navigator.serviceWorker.register('sw.js').catch(function () {});
