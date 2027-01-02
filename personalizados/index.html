@@ -22,7 +22,8 @@
   <button data-aba="chaveiro">🔑 Chaveiro com nome</button>
   <button data-aba="chaveiro-imagem">🖼️ Chaveiro com imagem</button>
   <button data-aba="caneca">☕ Caneca personalizada</button>
-  <button disabled title="Em breve">QR útil <span class="badge em-breve">em breve</span></button>
+  <button data-aba="letreiro">💡 Letreiro LED</button>
+  <button data-aba="placa-qr">🔳 Placa QR</button>
   <button disabled title="Em breve">Aniversário <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Casa e quarto <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Empresa <span class="badge em-breve">em breve</span></button>
@@ -745,12 +746,322 @@ Ensino Religioso</textarea></div>
     </div>
   </div>
 </div><!-- /abaCaneca -->
+<!-- LETREIRO LED COM PALAVRA (v18): secao propria dentro do Personalizados -->
+<div id="abaLetreiro" style="display:none">
+  <h1>Letreiro LED com palavra <span class="badge ativo">v18</span></h1>
+  <p class="sub">Digite a palavra, escolha a letra e o tamanho: sai a <strong>caixa</strong> no contorno da palavra (cavidade interna p/ a fita) e a <strong>tampa/difusor</strong> separada, com encaixe. Sem login: tudo fica só neste aparelho.</p>
+  <div class="aviso"><strong>Fita LED, fonte e bateria NÃO estão inclusas</strong> — o app gera só a caixa e a tampa p/ imprimir. A medida interna p/ a sua fita aparece embaixo da prévia. Imprima a tampa em filamento <strong>translúcido ou branco</strong> p/ a luz passar, teste o encaixe com um cupom/peça antes de vender lote, e a parte elétrica é do cliente/instalador.</div>
+  <div id="ltMsg" style="display:none"></div>
+  <div class="lt-grade">
+    <div class="card lt-controles">
+      <label for="ltPalavra">1. Palavra do letreiro</label>
+      <input id="ltPalavra" value="Sofia" maxlength="30" autocomplete="off">
+      <label for="ltFonte">Letra</label>
+      <select id="ltFonte">
+        <option value="cursiva">Cursiva (Pacifico)</option>
+        <option value="forte">Forte</option>
+        <option value="moderna">Moderna</option>
+        <option value="larga">Larga</option>
+        <option value="classica">Clássica</option>
+        <option value="estreita">Estreita</option>
+      </select>
+      <p class="meta">Cursiva costuma ligar as letras numa peça só; nas outras fontes cada letra pode sair separada (o app avisa quantas peças).</p>
+      <label for="ltLargura">Largura total do letreiro</label>
+      <div class="cn-comprimento">
+        <button type="button" class="btn sec" id="ltMenos" aria-label="Diminuir largura">−</button>
+        <input id="ltLargura" type="number" min="40" max="500" step="1" value="180">
+        <span class="meta">mm</span>
+        <button type="button" class="btn sec" id="ltMais" aria-label="Aumentar largura">+</button>
+      </div>
+      <p class="meta">A altura acompanha a proporção da letra. Mesa da A1: 256 mm — maior que isso o download trava e o app avisa (reduzir ou dividir).</p>
+      <div class="cn-ajuste">
+        <label for="ltEspacamento">Espaçamento das letras <output id="ltEspacamentoVal"></output></label>
+        <input id="ltEspacamento" type="range" min="-2" max="6" step="0.25" value="0">
+      </div>
+      <div class="grid2">
+        <div><label for="ltCorCaixa">Cor da caixa</label>
+          <div id="ltPaletaCaixa" class="cn-paleta"></div>
+          <input id="ltCorCaixa" type="color" value="#111827"></div>
+        <div><label for="ltCorTampa">Cor da tampa (difusor)</label>
+          <div id="ltPaletaTampa" class="cn-paleta"></div>
+          <input id="ltCorTampa" type="color" value="#ffffff"></div>
+      </div>
+      <label class="tamanho-auto"><input type="checkbox" id="ltAceso" checked> Simulação aceso na prévia (brilho é simulação, não é foto)</label>
+    </div>
+    <div class="card lt-previa" id="ltPreviaCaixa">
+      <canvas id="ltCanvas" width="900" height="620" aria-label="Prévia girável do letreiro (arraste p/ girar)"></canvas>
+      <div class="linha cn-previa-botoes">
+        <button type="button" class="btn sec" id="ltExpandir">⛶ Expandir</button>
+        <button type="button" class="btn sec" id="ltBaixarPng">⬇ Baixar PNG da prévia</button>
+      </div>
+      <p class="meta" id="ltInterna"></p>
+      <p class="meta">Prévia com cotas, arraste p/ girar, roda do mouse ou pinça dá zoom. O brilho do modo aceso é <strong>simulação</strong> desenhada no app.</p>
+    </div>
+    <div class="card lt-ajustes">
+      <details open>
+        <summary><h2 style="display:inline">Caixa, tampa e cabo</h2></summary>
+        <div class="cn-ajuste">
+          <label for="ltProfundidade">Profundidade da caixa <output id="ltProfundidadeVal"></output></label>
+          <input id="ltProfundidade" type="range" min="12" max="60" step="1" value="30">
+        </div>
+        <div class="grid2">
+          <div class="cn-ajuste">
+            <label for="ltParede">Espessura da parede <output id="ltParedeVal"></output></label>
+            <input id="ltParede" type="range" min="1.6" max="4" step="0.2" value="2.4">
+          </div>
+          <div class="cn-ajuste">
+            <label for="ltFundo">Espessura do fundo <output id="ltFundoVal"></output></label>
+            <input id="ltFundo" type="range" min="1.2" max="3" step="0.2" value="2">
+          </div>
+          <div class="cn-ajuste">
+            <label for="ltTampaEsp">Espessura da tampa (aba) <output id="ltTampaEspVal"></output></label>
+            <input id="ltTampaEsp" type="range" min="0.8" max="2.4" step="0.2" value="1.2">
+          </div>
+          <div class="cn-ajuste">
+            <label for="ltFolga">Folga do encaixe da tampa <output id="ltFolgaVal"></output></label>
+            <input id="ltFolga" type="range" min="0.1" max="0.5" step="0.1" value="0.2">
+          </div>
+        </div>
+        <p class="meta">A tampa tem uma aba que apoia na frente da caixa e um plugue que entra na cavidade com a folga escolhida de cada lado. Encaixe apertado/solto se acerta na folga — teste antes de vender lote.</p>
+        <div class="grid2">
+          <div><label for="ltCaboPos">Passagem do cabo</label>
+            <select id="ltCaboPos">
+              <option value="inferior">Lateral inferior (baixo)</option>
+              <option value="esquerda">Lateral esquerda</option>
+              <option value="direita">Lateral direita</option>
+              <option value="traseira">Traseira (furo no fundo)</option>
+              <option value="sem">Sem passagem</option>
+            </select></div>
+          <div class="cn-ajuste">
+            <label for="ltCaboDiam">Diâmetro da passagem <output id="ltCaboDiamVal"></output></label>
+            <input id="ltCaboDiam" type="range" min="4" max="16" step="1" value="8">
+          </div>
+        </div>
+        <label class="tamanho-auto"><input type="checkbox" id="ltPendurar" checked> Furos p/ pendurar no fundo (Ø4 mm, parafuso por dentro)</label>
+      </details>
+    </div>
+    <div class="card lt-numeros">
+      <div class="cn-faixa">
+        <div><span class="cn-rotulo">Tamanho</span><strong id="ltTamanho">—</strong></div>
+        <div><span class="cn-rotulo">Peso</span><strong id="ltPeso">—</strong></div>
+        <div><span class="cn-rotulo">Tempo</span><strong id="ltTempo">—</strong></div>
+        <div><span class="cn-rotulo">Mesas</span><strong id="ltMesas">—</strong></div>
+      </div>
+      <div class="linha">
+        <button type="button" class="btn" id="ltBaixar3mf">⬇ Baixar 3MF</button>
+        <button type="button" class="btn sec" id="ltBaixarStl">⬇ STL</button>
+        <button type="button" class="btn sec" id="ltBaixarPartes">⬇ Um STL por parte</button>
+        <button type="button" class="btn sec" id="ltPrecoBtn">🧮 Calcular preço</button>
+      </div>
+      <div class="grid2">
+        <div><label for="ltMaterial">Material</label>
+          <select id="ltMaterial"><option>PLA</option><option>PETG</option><option>Silk</option></select></div>
+        <div><label for="ltPreenchimento">Preenchimento</label>
+          <select id="ltPreenchimento">
+            <option value="5">5%</option><option value="10">10%</option>
+            <option value="15" selected>15%</option><option value="20">20%</option>
+            <option value="30">30%</option><option value="40">40%</option>
+            <option value="100">100%</option>
+          </select></div>
+        <div><label for="ltMaoMin">Mão de obra por letreiro (min)</label>
+          <input id="ltMaoMin" type="number" min="0" step="1" value="15"></div>
+        <div><label for="ltCustoLed">Custo fita LED + fonte (R$, opcional)</label>
+          <input id="ltCustoLed" type="number" min="0" step="0.01" placeholder="Vazio = sem LED na conta">
+          <p class="meta">Só entra no preço se você preencher com o que pagou. O app não inventa esse custo.</p></div>
+      </div>
+      <div id="ltPreco" style="display:none;margin-top:10px"></div>
+      <p class="meta" style="margin-top:10px">Peso e tempo são <strong>estimativas</strong> (modelo declarado no manual; camada 0,20, 3 paredes, giroide). O 3MF abre no OrcaSlicer/Bambu Studio com <strong>caixa no filamento 1 e tampa no filamento 2</strong> — juntas numa mesa se couber, senão em mesas separadas (o app declara qual). Caixa imprime com o fundo na mesa e tampa com a aba na mesa, sem suporte.</p>
+    </div>
+  </div>
+</div><!-- /abaLetreiro -->
+
+<!-- PLACA QR (v19): secao propria dentro do Personalizados -->
+<div id="abaPlacaQr" style="display:none">
+  <h1>Placa QR <span class="badge ativo">v19</span></h1>
+  <p class="sub">Instagram, link, Wi-Fi ou Pix viram <strong>placa em 2 cores</strong> (base + QR em relevo), com suporte de mesa ou furo p/ pendurar. O QR é gerado aqui no aparelho, sem internet. Sem login: tudo fica só neste aparelho.</p>
+  <div class="aviso"><strong>Teste a leitura com o celular antes de vender</strong> (mais de um aparelho, se puder). QR <strong>escuro em base clara</strong> lê melhor; invertido ou com pouco contraste pode não ler. No <strong>Pix</strong>, confira recebedor e valor no app do banco antes de pagar ou colar a placa na feira.</div>
+  <div id="pqMsg" style="display:none"></div>
+  <div class="pq-grade">
+    <div class="card pq-controles">
+      <label for="pqTipo">1. Tipo do QR</label>
+      <select id="pqTipo">
+        <option value="instagram">Instagram (@usuário)</option>
+        <option value="pix">Pix (BR Code)</option>
+        <option value="wifi">Wi-Fi (conectar na rede)</option>
+        <option value="link">Link ou texto livre</option>
+      </select>
+      <div id="pqSecInstagram">
+        <label for="pqInstagram">@usuário do Instagram</label>
+        <input id="pqInstagram" value="nvprint3d.goiania" autocomplete="off" placeholder="Ex.: nvprint3d.goiania">
+        <p class="meta">O QR abre o perfil: instagram.com/usuário.</p>
+      </div>
+      <div id="pqSecLink" style="display:none">
+        <label for="pqLink">Link ou texto livre</label>
+        <textarea id="pqLink" rows="3" placeholder="Ex.: https://wa.me/5562999999999 ou um texto qualquer"></textarea>
+        <p class="meta">Vai exatamente como digitado. Texto muito longo não cabe no QR e o app avisa o limite.</p>
+      </div>
+      <div id="pqSecWifi" style="display:none">
+        <label for="pqWifiSsid">Nome da rede Wi-Fi (SSID)</label>
+        <input id="pqWifiSsid" autocomplete="off" placeholder="Ex.: MinhaRede_5G">
+        <label for="pqWifiSenha">Senha do Wi-Fi</label>
+        <input id="pqWifiSenha" autocomplete="off" placeholder="Senha da rede">
+        <div class="grid2">
+          <div><label for="pqWifiTipo">Tipo de segurança</label>
+            <select id="pqWifiTipo">
+              <option value="WPA">WPA/WPA2 (comum)</option>
+              <option value="WEP">WEP (antiga)</option>
+              <option value="aberta">Aberta (sem senha)</option>
+            </select></div>
+          <div><label class="tamanho-auto"><input type="checkbox" id="pqWifiOculta"> Rede oculta</label></div>
+        </div>
+        <p class="meta">Quem apontar a câmera conecta direto, sem digitar a senha. Caractere especial na senha é escapado do jeito certo.</p>
+      </div>
+      <div id="pqSecPix" style="display:none">
+        <label for="pqPixChave">Chave Pix</label>
+        <input id="pqPixChave" autocomplete="off" placeholder="E-mail, CPF, CNPJ, celular +55 ou aleatória">
+        <div class="grid2">
+          <div><label for="pqPixNome">Nome do recebedor</label>
+            <input id="pqPixNome" autocomplete="off" placeholder="Como aparece no banco"></div>
+          <div><label for="pqPixCidade">Cidade</label>
+            <input id="pqPixCidade" autocomplete="off" placeholder="Ex.: GOIANIA"></div>
+          <div><label for="pqPixValor">Valor (R$, opcional)</label>
+            <input id="pqPixValor" autocomplete="off" inputmode="decimal" placeholder="Vazio = quem paga digita"></div>
+          <div><label for="pqPixTxid">Identificador (opcional)</label>
+            <input id="pqPixTxid" autocomplete="off" maxlength="25" placeholder="Letras/números, ex.: FEIRA01"></div>
+        </div>
+        <p class="meta">BR Code oficial com CRC: nome/cidade saem em maiúsculas sem acento, como a norma exige. Confira recebedor e valor no app do banco antes de colar na feira.</p>
+      </div>
+      <label for="pqEc">Correção de erro do QR</label>
+      <select id="pqEc">
+        <option value="L">L — baixa (QR menor)</option>
+        <option value="M" selected>M — média (recomendada)</option>
+        <option value="Q">Q — alta</option>
+        <option value="H">H — máxima (QR maior)</option>
+      </select>
+      <p class="meta">Correção maior aguenta mais sujeira/risco, mas o QR ganha módulos e pede placa maior p/ ler de longe.</p>
+      <label for="pqConteudo">Conteúdo exato que vai no QR</label>
+      <code id="pqConteudo" class="pq-conteudo"></code>
+      <div class="linha">
+        <button type="button" class="btn sec" id="pqCopiarConteudo">Copiar conteúdo do QR</button>
+        <button type="button" class="btn sec" id="pqLimpar">Limpar dados desta aba</button>
+      </div>
+      <p class="meta">Os dados desta aba (incl. senha Wi-Fi e chave Pix) ficam salvos só neste aparelho p/ você não redigitar. “Limpar” apaga e volta ao padrão.</p>
+    </div>
+    <div class="card pq-previa" id="pqPreviaCaixa">
+      <canvas id="pqCanvas" width="900" height="700" aria-label="Prévia girável da placa QR (arraste p/ girar)"></canvas>
+      <div class="linha cn-previa-botoes">
+        <button type="button" class="btn sec" id="pqExpandir">⛶ Expandir</button>
+        <button type="button" class="btn sec" id="pqBaixarPng">⬇ PNG da prévia</button>
+        <button type="button" class="btn sec" id="pqBaixarPngPlaca">⬇ PNG da placa (plano)</button>
+      </div>
+      <p class="meta" id="pqInfo"></p>
+      <p class="meta">Prévia com cotas, arraste p/ girar, roda do mouse ou pinça dá zoom. O PNG plano é a face da placa p/ testar a leitura na tela antes de imprimir.</p>
+    </div>
+    <div class="card pq-ajustes">
+      <details open>
+        <summary><h2 style="display:inline">Placa, cores e fixação</h2></summary>
+        <label for="pqTamanhoPlaca">Largura da placa</label>
+        <div class="cn-comprimento">
+          <button type="button" class="btn sec" id="pqMenos" aria-label="Diminuir placa">−</button>
+          <input id="pqTamanhoPlaca" type="number" min="50" max="240" step="1" value="120">
+          <span class="meta">mm</span>
+          <button type="button" class="btn sec" id="pqMais" aria-label="Aumentar placa">+</button>
+        </div>
+        <p class="meta">A altura acompanha (QR quadrado + faixa do texto/furo). O app calcula o tamanho de cada módulo e avisa se a placa ficar pequena p/ leitura.</p>
+        <div class="grid2">
+          <div><label for="pqCorBase">Cor da base</label>
+            <div id="pqPaletaBase" class="cn-paleta"></div>
+            <input id="pqCorBase" type="color" value="#ffffff"></div>
+          <div><label for="pqCorQr">Cor do QR e do texto</label>
+            <div id="pqPaletaQr" class="cn-paleta"></div>
+            <input id="pqCorQr" type="color" value="#111827"></div>
+        </div>
+        <label class="tamanho-auto"><input type="checkbox" id="pqMostrarTexto" checked> Texto abaixo do QR</label>
+        <label for="pqTexto">Texto da placa</label>
+        <input id="pqTexto" value="Aponte a câmera" maxlength="60" autocomplete="off" placeholder="Ex.: @nvprint3d.goiania">
+        <label for="pqFixacao">Fixação</label>
+        <select id="pqFixacao">
+          <option value="suporte" selected>Suporte de mesa (pé com rasgo, peça separada)</option>
+          <option value="furo">Furo p/ pendurar (faixa no topo)</option>
+          <option value="nenhuma">Nenhuma (só a placa)</option>
+        </select>
+        <div id="pqFuroControles" style="display:none">
+          <div class="grid2">
+            <div><label for="pqFuroPos">Posição do furo</label>
+              <select id="pqFuroPos">
+                <option value="esquerda">Esquerda</option>
+                <option value="centro" selected>Centro</option>
+                <option value="direita">Direita</option>
+              </select></div>
+            <div class="cn-ajuste">
+              <label for="pqFuroDiam">Tamanho do furo <output id="pqFuroDiamVal"></output></label>
+              <input id="pqFuroDiam" type="range" min="2" max="8" step="0.5" value="5">
+            </div>
+            <div class="cn-ajuste">
+              <label for="pqFuroDx">Ajuste fino ↔ <output id="pqFuroDxVal"></output></label>
+              <input id="pqFuroDx" type="range" min="-30" max="30" step="1" value="0">
+            </div>
+            <div class="cn-ajuste">
+              <label for="pqFuroDy">Ajuste fino ↕ <output id="pqFuroDyVal"></output></label>
+              <input id="pqFuroDy" type="range" min="-6" max="6" step="0.5" value="0">
+            </div>
+          </div>
+          <p class="meta">O furo fica na faixa do topo, fora da zona de silêncio do QR, com parede de pelo menos 1,8 mm (o app limita e avisa).</p>
+        </div>
+        <div class="grid2">
+          <div class="cn-ajuste">
+            <label for="pqEspessura">Espessura da placa <output id="pqEspessuraVal"></output></label>
+            <input id="pqEspessura" type="range" min="2" max="6" step="0.5" value="3">
+          </div>
+          <div class="cn-ajuste">
+            <label for="pqAlturaQr">Altura do QR em relevo <output id="pqAlturaQrVal"></output></label>
+            <input id="pqAlturaQr" type="range" min="0.4" max="1.6" step="0.2" value="0.8">
+          </div>
+          <div class="cn-ajuste">
+            <label for="pqBorda">Borda em volta do QR <output id="pqBordaVal"></output></label>
+            <input id="pqBorda" type="range" min="4" max="16" step="1" value="8">
+          </div>
+        </div>
+        <p class="meta">Além da borda, a zona de silêncio de 4 módulos em volta do QR é sempre respeitada. O suporte tem rasgo com folga de 0,3 mm de cada lado e encaixe de 9 mm — teste antes de vender lote.</p>
+      </details>
+    </div>
+    <div class="card pq-numeros">
+      <div class="cn-faixa">
+        <div><span class="cn-rotulo">Tamanho</span><strong id="pqTamanho">—</strong></div>
+        <div><span class="cn-rotulo">Peso</span><strong id="pqPeso">—</strong></div>
+        <div><span class="cn-rotulo">Tempo</span><strong id="pqTempo">—</strong></div>
+        <div><span class="cn-rotulo">Mesas</span><strong id="pqMesas">—</strong></div>
+      </div>
+      <div class="linha">
+        <button type="button" class="btn" id="pqBaixar3mf">⬇ Baixar 3MF</button>
+        <button type="button" class="btn sec" id="pqBaixarStl">⬇ STL</button>
+        <button type="button" class="btn sec" id="pqBaixarPartes">⬇ Um STL por parte</button>
+        <button type="button" class="btn sec" id="pqPrecoBtn">🧮 Calcular preço</button>
+      </div>
+      <div class="grid2">
+        <div><label for="pqMaterial">Material</label>
+          <select id="pqMaterial"><option>PLA</option><option>PETG</option><option>Silk</option></select></div>
+        <div><label for="pqPreenchimento">Preenchimento</label>
+          <select id="pqPreenchimento">
+            <option value="5">5%</option><option value="10">10%</option>
+            <option value="15" selected>15%</option><option value="20">20%</option>
+            <option value="30">30%</option><option value="40">40%</option>
+            <option value="100">100%</option>
+          </select></div>
+        <div><label for="pqMaoMin">Mão de obra por placa (min)</label>
+          <input id="pqMaoMin" type="number" min="0" step="1" value="8"></div>
+      </div>
+      <div id="pqPreco" style="display:none;margin-top:10px"></div>
+      <p class="meta" style="margin-top:10px">Peso e tempo são <strong>estimativas</strong> (modelo declarado no manual; camada 0,20, 3 paredes, giroide). O 3MF abre no OrcaSlicer/Bambu Studio com <strong>base e suporte no filamento 1 e QR+texto no filamento 2</strong>, montados na placa. Imprime com a face do QR p/ cima, sem suporte de impressão.</p>
+    </div>
+  </div>
+</div><!-- /abaPlacaQr -->
 </main>
 
 
 
 <footer>
-  NVPrint3d Personalizados <strong>v17</strong> · app separado, sem login, dados só neste aparelho ·
+  NVPrint3d Personalizados <strong>v19</strong> · app separado, sem login, dados só neste aparelho ·
   <a href="manual.html">Manual</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a>
 </footer>
 
@@ -760,6 +1071,8 @@ Ensino Religioso</textarea></div>
 <script src="chaveiro-nome.js"></script>
 <script src="chaveiro-imagem.js"></script>
 <script src="caneca.js"></script>
+<script src="letreiro-led.js"></script>
+<script src="placa-qr.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   navigator.serviceWorker.register('sw.js').catch(function () {});

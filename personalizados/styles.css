@@ -29,7 +29,7 @@ button { cursor: pointer; font: inherit; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
 nav.abas { display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px 0; max-width: 960px; margin: 0 auto; -webkit-overflow-scrolling: touch; }
-nav.abas button { border: 1px solid var(--borda); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+nav.abas button { border: 1px solid var(--borda); background: #fff; border-radius: 999px; padding: 8px 11px; font-size: 13.5px; white-space: nowrap; }
 nav.abas button.ativa { background: var(--preto); color: #fff; border-color: var(--preto); font-weight: 700; }
 nav.abas button:disabled { color: var(--cinza); cursor: not-allowed; opacity: .75; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -222,4 +222,44 @@ details.secao > summary h2 { margin: 0; }
     grid-template-areas: "controles" "previa" "cores" "arte" "preco"; }
   .mc-previa .linha .btn, .mc-arte .linha .btn { flex: 1 1 100%;
     text-align: center; }
+}
+
+/* letreiro LED (v18) */
+.lt-grade { display: grid; grid-template-columns: 340px 1fr; gap: 14px;
+  grid-template-areas: "controles previa" "ajustes numeros";
+  align-items: start; }
+.lt-controles { grid-area: controles; } .lt-ajustes { grid-area: ajustes; }
+.lt-previa { grid-area: previa; } .lt-numeros { grid-area: numeros; }
+.lt-grade .card { margin-bottom: 0; }
+.lt-grade h2 { margin-top: 0; }
+#ltCanvas { width: 100%; height: auto; display: block; border: 1px solid var(--borda);
+  border-radius: 14px; background: #1f2430; touch-action: none; cursor: grab; }
+#ltCanvas:active { cursor: grabbing; }
+#abaLetreiro input[type=color] { height: 44px; padding: 4px; width: 100%; }
+@media (max-width: 760px) {
+  .lt-grade { grid-template-columns: 1fr;
+    grid-template-areas: "controles" "previa" "ajustes" "numeros"; }
+  .lt-numeros .linha .btn { flex: 1 1 44%; text-align: center; }
+}
+
+/* placa QR (v19) */
+.pq-grade { display: grid; grid-template-columns: 340px 1fr; gap: 14px;
+  grid-template-areas: "controles previa" "ajustes numeros";
+  align-items: start; }
+.pq-controles { grid-area: controles; } .pq-ajustes { grid-area: ajustes; }
+.pq-previa { grid-area: previa; } .pq-numeros { grid-area: numeros; }
+.pq-grade .card { margin-bottom: 0; }
+.pq-grade h2 { margin-top: 0; }
+#pqCanvas { width: 100%; height: auto; display: block; border: 1px solid var(--borda);
+  border-radius: 14px; background: #eef2f7; touch-action: none; cursor: grab; }
+#pqCanvas:active { cursor: grabbing; }
+#abaPlacaQr input[type=color] { height: 44px; padding: 4px; width: 100%; }
+.pq-conteudo { display: block; word-break: break-all; background: #f8fafc;
+  border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px;
+  font-size: 12.5px; line-height: 1.5; margin: 4px 0 8px; min-height: 20px; }
+#abaPlacaQr .pq-controles .btn { margin-right: 6px; margin-bottom: 6px; }
+@media (max-width: 760px) {
+  .pq-grade { grid-template-columns: 1fr;
+    grid-template-areas: "controles" "previa" "ajustes" "numeros"; }
+  .pq-numeros .linha .btn { flex: 1 1 44%; text-align: center; }
 }

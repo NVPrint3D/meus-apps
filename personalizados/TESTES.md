@@ -229,3 +229,48 @@ estouro/texto longo, regressão kit 23 peças + Sofia/Vitória + chaveiro
 imagem, celular 390px, console limpo). Screenshots v17-* nas evidências
 do lote. Sem prova física/sublimação real; medida conferir na caneca
 real antes de vender. Resultado no registro do lote.
+
+## v18 (02/01/2027) — Letreiro LED com palavra (Lote C)
+Teste reproduzível: ~/workspace/nvprint3d/clone-fiel/letreiro-led/teste_v18.py
+49/49 (Sofia 150mm prof20 e Aberto 220mm Forte prof35 downloads
+3MF/STL/ZIP 2 rodadas, fontes, espaçamento, parede/fundo/tampa/folga,
+cabo 5 posições+Ø, pendurar, cores, aceso/apagado, girar, PNG, 2 mesas
+Sofia 240, preço sem/com LED conferido à mão, bordas vazia/longa/
+profundidade/>256, regressão kit 23 + Sofia/Vitória + imagem + caneca,
+celular 390px, console limpo; geometria relida trimesh watertight Z=0
+dimensões/volume, 3MF mesas/extruder/XML) + adversarial_v18.py 9/9
+(cavidade vazia/parede sólida por contains, furo pendurar, cabo
+inferior aberto × sem fechado, traseira fura fundo, plugue/aba, folga
+medida ~0,25mm/lado por amostragem — alvo 0,2 na grade de 0,2).
+Screenshots v18-* nas evidências do lote. Sem prova física; encaixe,
+brilho e fita só se provam imprimindo/montando.
+
+## v19 (02/01/2027) — Placa QR (Lote D)
+Teste reproduzível: ~/workspace/nvprint3d/clone-fiel/placa-qr/teste_v19.py
+(venv-teste com zxing-cpp — decodificador independente só no teste,
+nunca no app) 57/57: cada tipo gera e decodifica de volta p/ o
+conteúdo EXATO a partir da matriz e do PNG da placa (Instagram, link,
+Wi-Fi senha com caracteres especiais escapada + oculta, Wi-Fi aberta,
+Pix sem valor, Pix com valor+txid+chave aleatória), BR Code campos
+EMV e CRC16 conferidos por cálculo independente no teste, nome
+cortado 25/cidade sem acento, placas 80/120mm módulo calculado
+(1,561/2,537mm), furo Ø5 parede 5,5 × suporte 86×40×14 rasgo vazio/
+parede sólida por contains, cores invertidas e contraste baixo
+avisando, EC L×H muda módulos, downloads 2 rodadas (Instagram 120
+suporte e Pix 100 furo: 3MF 1 mesa extruder 2 XML válido, STL, ZIP
+por parte + LEIA-ME), geometria relida trimesh watertight/Z=0
+(base 120×138×3, QR relevo z3–3,8 dentro da zona de silêncio,
+suporte, base Pix 100×132 furo vazado), preço conferido à mão
+(Pix 100: 42,1g/117,6min custo R$10,91 feira R$21,81), bordas
+(vazios/inválidos por tipo, chave estranha e CPF errado avisam sem
+travar, txid/valor inválidos travam, texto 3000 bytes estoura
+capacidade, placa 60 Pix módulo 0,83 avisa+recomenda 96mm, 240+texto+
+furo >256 trava), girar arrastando, regressão kit 23 + Sofia/Vitória
++ imagem + caneca + letreiro v18 Sofia, celular 390px, console limpo
++ adversarial_v19.py 14/14 (160/160 versões×EC do app decodificando
+exatas no zxing, limite capacidade M 2331/L 2953 exato, UTF-8
+acento/emoji, valor 1.234,56, CRC detecta adulteração, txid 25/26,
+chave >77, furo Ø8 extremo parede 1,80, rasgo medido ~3,4mm na grade
+0,2). Screenshots v19-* nas evidências do lote. Sem prova física/
+leitura em celular real; publicação v18+v19 pendente do cartão do
+Marco (push não tentado nesta rodada).

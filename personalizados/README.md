@@ -162,3 +162,49 @@ licença. Modelo 3D imprimível NÃO incluído (parcial declarado: PLA não
 serve p/ bebida quente/contato alimentar; prioridade sublimação+
 mockup). Registro em ~/workspace/nvprint3d/clone-fiel/caneca/. Cache
 SW v17. Sem prova física/sublimação real ainda.
+
+v18 (02/01/2027): Lote C da rodada "termine as outras partes". Nova aba
+"Letreiro LED com palavra" (#letreiro, `letreiro-led.js`, implementação
+própria): palavra/nome, 6 fontes embutidas (incl. Cursiva), espaçamento
+−2..+6mm, largura total mm com altura proporcional, profundidade da
+caixa 12–60mm, parede 1,6–4/fundo 1,2–3 declarados, tampa/difusor
+separada (aba 0,8–2,4mm + plugue 5mm com folga 0,1–0,5mm/lado, padrão
+0,2), passagem de cabo inferior/esquerda/direita/traseira/sem Ø4–16mm,
+furos p/ pendurar Ø4 no fundo opcionais, cor caixa/tampa paleta+livre,
+prévia girável com cotas + PNG + simulação aceso/apagado rotulada,
+3MF caixa filamento 1/tampa filamento 2 (1 mesa se couber, senão 2
+mesas declaradas), STL, ZIP caixa/tampa+LEIA-ME watertight Z=0, medida
+interna/folga declaradas tela+LEIA-ME, preço fórmula Marco conta aberta
++ campo opcional custo fita LED+fonte (vazio=sem, não inventa), aviso
+LED/fonte/bateria NÃO inclusas + tampa translúcida/branca + testar
+encaixe antes de vender lote + elétrica do cliente/instalador. Bordas:
+vazia trava, longa avisa traço/altura, profundidade pequena avisa,
+>256mm trava download. Registro em
+~/workspace/nvprint3d/clone-fiel/letreiro-led/. Cache SW v18. Sem
+prova física ainda.
+
+v19 (02/01/2027): Lote D da rodada "termine as outras partes". Nova aba
+"Placa QR" (#placa-qr, `placa-qr.js`, implementação própria): tipos
+Instagram (@usuário → URL do perfil), link/texto livre, Wi-Fi (SSID,
+senha escapada, WPA/WEP/aberta, oculta) e Pix BR Code EMV com
+CRC16-CCITT (nome ≤25/cidade ≤15 maiúsculas sem acento, valor e txid
+opcionais, "***" sem txid, chave classificada com aviso sem bloquear
+aleatória). Codificador QR próprio no arquivo (modo byte UTF-8,
+versões 1–40, EC L/M/Q/H padrão M, máscara por penalidade; constantes
+das tabelas da especificação ISO/IEC 18004), sem API externa. Placa
+50–240mm, borda 4–16, espessura 2–6, QR relevo 0,4–1,6, cor base/QR
+paleta+livre com aviso invertido/contraste, texto editável, fixação
+suporte de mesa (pé com rasgo folga 0,3/lado, encaixe 9mm) ou furo
+Ø2–8 posição+ajuste fino parede ≥1,8 fora da zona de silêncio (4
+módulos sempre), prévia girável com cotas + PNG prévia + PNG placa
+plano, módulo mm calculado com aviso/recomendação de tamanho mínimo,
+3MF base+suporte fil.1 / QR+texto fil.2 (1 mesa ou suporte separado
+declarado), STL, ZIP base/QR-texto/suporte+LEIA-ME watertight Z=0,
+preço fórmula Marco conta aberta, conteúdo exato visível+copiar,
+limpar dados da aba. Prova automatizada: decodificador independente
+(zxing-cpp, só no teste) lê de volta o conteúdo EXATO de cada tipo a
+partir da matriz e do PNG da placa, CRC/campos BR Code conferidos por
+cálculo independente, 160/160 versões×EC. Registro em
+~/workspace/nvprint3d/clone-fiel/placa-qr/. Cache SW v19. Sem prova
+física/leitura em celular real ainda. Publicação v18+v19 juntas
+pendente do cartão do Marco (push não tentado nesta rodada).
