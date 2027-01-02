@@ -188,3 +188,13 @@ vazio/trocas de letra-comprimento-material-preenchimento/downloads
 watertight, Z=0, dimensões, furo, 3MF 2 partes extruders 1/2).
 Resultado e evidências na pasta do clone. NÃO publicado nesta rodada
 (publicação é lote do coordenador); gate = clique do Marco.
+
+## v15 (02/01/2027) — Ajustes da peça (Chaveiro com nome)
+Teste reproduzível: ~/workspace/nvprint3d/clone-fiel/chaveiro-com-nome/teste_v15.py
+31/31: caso exato Marco Vitória 70mm Cursiva maçã (~69×17×3), Sofia padrão
+v14 intacta, furo Ø5 medido ~4,9mm e parede real 1,84mm na geometria relida (margem de grade +0,3 após revisão cruzada pegou 1,56mm) e Ø8, furo direita/
+ajuste fino/extremos limitados com aviso, espaçamento −1/+2/+4, borda
+0,8/3,6, paleta de cores, espessura 4 + letra 1,6 (trocas 8), imagem
+antes/150%, base retangular, downloads 3MF/STL/ZIP 2× watertight/Z=0/
+extruders 1/2, nome vazio travando, regressão kit, celular 390px, console
+limpo. Screenshots v15-* nas evidências do clone. Sem prova física ainda.

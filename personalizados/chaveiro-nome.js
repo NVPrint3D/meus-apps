@@ -1,4 +1,4 @@
-/* NVPrint3d Personalizados — seção "Chaveiro com nome" (v14).
+/* NVPrint3d Personalizados — seção "Chaveiro com nome" (v15).
    Implementação 100% própria (comportamento/fluxo inspirados na tela de
    referência que o Marco mandou em print; nenhum código/asset/ícone de
    terceiro — ícones desenhados aqui em canvas, cores nossas).
@@ -282,92 +282,187 @@
       right: m.actualBoundingBoxRight != null ? m.actualBoundingBoxRight : m.width
     };
   }
+  function limitar(v, min, max, padrao) {
+    v = +v; if (!isFinite(v)) v = padrao;
+    return Math.max(min, Math.min(max, v));
+  }
   function gerar(estado) {
     var texto = String(estado.texto || '').trim();
     if (!texto) return { erro: 'Digite o texto do chaveiro.' };
+    var avisos = [];
     var familia = estado.familia;
     var med = medirTexto(texto, familia);
     var icone = iconePorId(estado.icone);
-    var iconeLado100 = icone ? med.asc * 1.02 : 0;
+    /* --- ajustes v15 (pedido do Marco no gate; padrão = v14) --- */
+    var furoDiam = limitar(estado.furoDiametro, 2, 8, 3);
+    var furoR = furoDiam / 2;
+    var furoLado = estado.furoLado === 'direita' ? 'direita' : 'esquerda';
+    var furoDXped = limitar(estado.furoDX, -10, 10, 0);
+    var furoDYped = limitar(estado.furoDY, -10, 10, 0);
+    var espacamento = limitar(estado.espacamento, -2, 4, 0);
+    var bordaPedida = limitar(estado.borda, 0, 4, 0); /* 0 = automática (v14) */
+    var espessura = limitar(estado.espessuraBase, 2, 5, 3);
+    var nomeZ = limitar(estado.alturaLetra, 0.4, 3, 1);
+    if (nomeZ > espessura - 0.8) {
+      nomeZ = Math.max(0.4, espessura - 0.8);
+      avisos.push('Altura da letra limitada a ' + nomeZ.toFixed(1).replace('.', ',') +
+        ' mm p/ sobrar base atrás do nome.');
+    }
+    var imagemPosicao = estado.imagemPosicao === 'antes' ? 'antes' : 'depois';
+    var imagemTamanho = limitar(estado.imagemTamanho, 50, 150, 100);
+    var formatoBase = estado.formatoBase === 'retangular' ? 'retangular' : 'contorno';
+    var caracteres = Array.from(texto);
+    var nEspacos = Math.max(0, caracteres.length - 1);
+    var iconeLado100 = icone ? med.asc * 1.02 * imagemTamanho / 100 : 0;
     var vao100 = icone ? med.asc * 0.07 : 0;
-    var conteudoW100 = (med.left + med.right) + vao100 + iconeLado100;
-    var conteudoH100 = med.asc + med.desc;
+    var textoW100 = med.left + med.right;
+    var conteudoH100 = Math.max(med.asc + med.desc, iconeLado100);
     var L = Math.max(30, Math.min(120, +estado.comprimento || 50));
-    /* resolve a escala p/ o comprimento TOTAL (olhal + nome + offset) = L;
-       a altura sai automática conforme o nome/letra */
-    var s = L / conteudoW100, d = 1.6, rOut = 4, conteudoX0 = 6, k;
-    for (k = 0; k < 6; k++) {
-      d = Math.max(1.4, Math.min(2.2, 0.075 * conteudoH100 * s));
-      rOut = Math.max(FURO_R + PAREDE_MIN, Math.min(6.0, 0.22 * (conteudoH100 * s + 2 * d)));
-      conteudoX0 = rOut + rOut * 0.45;
-      var totalW = conteudoX0 + conteudoW100 * s + d;
+    var s = L / (textoW100 + vao100 + iconeLado100), d = 1.6, rOut = 4, conteudoX0 = 6, k;
+    var conteudoW100 = textoW100 + vao100 + iconeLado100;
+    for (k = 0; k < 8; k++) {
+      d = bordaPedida > 0 ? bordaPedida
+        : Math.max(1.4, Math.min(2.2, 0.075 * conteudoH100 * s));
+      rOut = Math.max(furoR + PAREDE_MIN + 0.3, /* +0,3 margem da grade 0,2: parede real >=1,8 */
+        Math.min(9.0, 0.22 * (conteudoH100 * s + 2 * d)));
+      conteudoX0 = furoLado === 'esquerda' ? rOut * 1.45 : d;
+      conteudoW100 = textoW100 + (espacamento / s) * nEspacos + vao100 + iconeLado100;
+      var margemDir = furoLado === 'direita' ? rOut * 1.45 : d;
+      var totalW = conteudoX0 + conteudoW100 * s + margemDir;
       s *= L / totalW;
     }
-    d = Math.max(1.4, Math.min(2.2, 0.075 * conteudoH100 * s));
-    rOut = Math.max(FURO_R + PAREDE_MIN, Math.min(6.0, 0.22 * (conteudoH100 * s + 2 * d)));
-    conteudoX0 = rOut + rOut * 0.45;
+    d = bordaPedida > 0 ? bordaPedida
+      : Math.max(1.4, Math.min(2.2, 0.075 * conteudoH100 * s));
+    rOut = Math.max(furoR + PAREDE_MIN + 0.3, /* +0,3 margem da grade 0,2: parede real >=1,8 */
+      Math.min(9.0, 0.22 * (conteudoH100 * s + 2 * d)));
+    conteudoX0 = furoLado === 'esquerda' ? rOut * 1.45 : d;
+    conteudoW100 = textoW100 + (espacamento / s) * nEspacos + vao100 + iconeLado100;
     var cols = Math.round(L / RES);
     var conteudoHmm = conteudoH100 * s;
-    var rows = Math.ceil((conteudoHmm + 2 * d) / RES) + 2;
-    var baseYmm = d + med.asc * s;                 /* linha de base (y p/ baixo no canvas) */
-    /* máscara do texto */
+    var olhalCxPadrao = furoLado === 'esquerda' ? rOut : L - rOut;
+    var olhalCyPadrao = d + conteudoHmm / 2;
+    var olhalCx = olhalCxPadrao + furoDXped;
+    var olhalCy = olhalCyPadrao + furoDYped;
+    var cxLimitado = Math.max(rOut, Math.min(L - rOut, olhalCx));
+    if (cxLimitado !== olhalCx) {
+      olhalCx = cxLimitado;
+      avisos.push('Posição do furo limitada: ele não pode sair da peça.');
+    }
+    var deslocY = Math.max(0, rOut + 0.2 - olhalCy);
+    olhalCy += deslocY; olhalCyPadrao += deslocY;
+    var topoConteudo = deslocY + d;
+    var rowsMm = Math.max(deslocY + conteudoHmm + 2 * d, olhalCy + rOut + 0.2);
+    if (Math.abs(furoDYped) > 0.01 && rowsMm > deslocY + conteudoHmm + 2 * d + 0.01)
+      avisos.push('Furo deslocado na vertical: a peça cresceu p/ acompanhar o olhal — confira o tamanho final.');
+    var rows = Math.ceil(rowsMm / RES) + 2;
+    var baseYmm = topoConteudo + med.asc * s;
+    var textoX0 = conteudoX0 + (icone && imagemPosicao === 'antes'
+      ? (iconeLado100 + vao100) * s : 0);
     var cTexto = novoCanvas(cols, rows), xTexto = cTexto.getContext('2d');
     xTexto.fillStyle = '#000'; xTexto.textBaseline = 'alphabetic';
     xTexto.font = (100 * s / RES) + 'px ' + familia;
-    xTexto.fillText(texto, (conteudoX0 + med.left * s) / RES, baseYmm / RES);
+    if (espacamento === 0) {
+      xTexto.fillText(texto, (textoX0 + med.left * s) / RES, baseYmm / RES);
+    } else {
+      var medCtx = novoCanvas(8, 8).getContext('2d');
+      medCtx.font = '100px ' + familia;
+      caracteres.forEach(function (ch, idx) {
+        var avanco = medCtx.measureText(texto.slice(0, idx)).width;
+        xTexto.fillText(ch,
+          (textoX0 + med.left * s + avanco * s + espacamento * idx) / RES,
+          baseYmm / RES);
+      });
+    }
     var mascTexto = limparMascara(lerMascara(cTexto, cols, rows), cols, rows);
-    /* máscara do ícone (depois do nome, centrado na altura da letra) */
     var mascIcone = new Uint8Array(cols * rows);
     if (icone) {
       var cIc = novoCanvas(cols, rows), xIc = cIc.getContext('2d');
-      var icCxMm = conteudoX0 + (med.left + med.right) * s + vao100 * s + iconeLado100 * s / 2;
-      var icCyMm = d + med.asc * s / 2;
-      desenharIcone(xIc, icone, icCxMm / RES, icCyMm / RES, iconeLado100 * s / 2 / RES, '#000');
+      var icCxMm = imagemPosicao === 'antes'
+        ? conteudoX0 + iconeLado100 * s / 2
+        : textoX0 + textoW100 * s + espacamento * nEspacos + vao100 * s +
+          iconeLado100 * s / 2;
+      var icCyMm = imagemTamanho === 100
+        ? topoConteudo + med.asc * s / 2
+        : topoConteudo + conteudoHmm / 2;
+      desenharIcone(xIc, icone, icCxMm / RES, icCyMm / RES,
+        iconeLado100 * s / 2 / RES, '#000');
       mascIcone = limparMascara(lerMascara(cIc, cols, rows), cols, rows);
     }
     var mascNome = new Uint8Array(cols * rows);
     for (k = 0; k < cols * rows; k++) mascNome[k] = (mascTexto[k] || mascIcone[k]) ? 1 : 0;
-    /* olhal à esquerda (na peça pronta) */
-    var olhalCx = rOut, olhalCy = d + conteudoHmm / 2;   /* mm, y p/ baixo */
+    function nomeApagado(cx, cy) {
+      var n = 0, raio = furoR + PAREDE_MIN;
+      for (var k2 = 0; k2 < cols * rows; k2++) {
+        if (!mascNome[k2]) continue;
+        var i2 = k2 % cols, j2 = (k2 / cols) | 0;
+        if (Math.hypot((i2 + 0.5) * RES - cx, (rows - j2 - 0.5) * RES - cy) < raio) n++;
+      }
+      return n;
+    }
+    var totalNome = 0;
+    for (k = 0; k < cols * rows; k++) totalNome += mascNome[k];
+    var apagadoPadrao = nomeApagado(olhalCxPadrao, olhalCyPadrao);
+    var tetoApagado = apagadoPadrao + Math.max(10, totalNome * 0.005);
+    if ((furoDXped || furoDYped) && nomeApagado(olhalCx, olhalCy) > tetoApagado) {
+      var t = 1;
+      while (t > 0 && nomeApagado(olhalCx, olhalCy) > tetoApagado) {
+        t -= 0.1;
+        olhalCx = olhalCxPadrao + (olhalCx - olhalCxPadrao) * 0.9;
+        olhalCy = olhalCyPadrao + (olhalCy - olhalCyPadrao) * 0.9;
+      }
+      avisos.push('Posição do furo limitada p/ não invadir a letra.');
+    }
+    var furoDX = olhalCx - olhalCxPadrao, furoDY = olhalCy - olhalCyPadrao;
     for (k = 0; k < cols * rows; k++) {
       if (!mascNome[k]) continue;
       var i = k % cols, j = (k / cols) | 0;
       var xMm = (i + 0.5) * RES, yMmBaixo = (rows - j - 0.5) * RES;
-      if (Math.hypot(xMm - olhalCx, yMmBaixo - olhalCy) < FURO_R + PAREDE_MIN) mascNome[k] = 0;
+      if (Math.hypot(xMm - olhalCx, yMmBaixo - olhalCy) < furoR + PAREDE_MIN) mascNome[k] = 0;
     }
     limparMascara(mascNome, cols, rows);
-    /* base = contorno do nome+ícone com offset + disco do olhal − furo.
-       Se o contorno separar em ilhas (ponto do i, ícone), aumenta o
-       offset aos poucos até conectar seguindo a letra; a barra de
-       ligação abaixo é só o último recurso. */
     var dist = distancias(mascNome, cols, rows, false);
     function montarBase(offsetMm) {
       var m = new Uint8Array(cols * rows), raioCel = offsetMm / RES;
+      var retY0 = topoConteudo - d, retY1 = topoConteudo + conteudoHmm + d;
       for (var k2 = 0; k2 < cols * rows; k2++) {
         var i2 = k2 % cols, j2 = (k2 / cols) | 0;
         var x2 = (i2 + 0.5) * RES, y2 = (rows - j2 - 0.5) * RES;
         var dOlhal = Math.hypot(x2 - olhalCx, y2 - olhalCy);
-        if ((dist[k2] <= raioCel || dOlhal <= rOut) && dOlhal >= FURO_R) m[k2] = 1;
+        var dentro;
+        if (formatoBase === 'retangular') {
+          var canto = 3;
+          var qx = Math.max(canto - x2, x2 - (L - canto), 0);
+          var qy = Math.max((retY0 + canto) - y2, y2 - (retY1 - canto), 0);
+          dentro = x2 >= 0 && x2 <= L && y2 >= retY0 && y2 <= retY1 &&
+            Math.hypot(qx, qy) <= canto;
+          dentro = dentro || dOlhal <= rOut;
+        } else {
+          dentro = dist[k2] <= raioCel || dOlhal <= rOut;
+        }
+        if (dentro && dOlhal >= furoR) m[k2] = 1;
       }
       return limparMascara(m, cols, rows);
     }
     var mascBase = montarBase(d), offsetUsado = d;
-    while (componentes(mascBase, cols, rows) > 1 && offsetUsado < 2.8) {
+    while (formatoBase === 'contorno' && componentes(mascBase, cols, rows) > 1 &&
+           offsetUsado < Math.max(2.8, d)) {
       offsetUsado += 0.3;
       mascBase = montarBase(offsetUsado);
     }
-    /* letra não-cursiva separa a base em ilhas: barra de ligação nossa
-       (rotulada) ao longo da linha de base, só quando precisa */
+    if (bordaPedida > 0 && offsetUsado > bordaPedida + 0.01)
+      avisos.push('Borda aumentou p/ ' + offsetUsado.toFixed(1).replace('.', ',') +
+        ' mm p/ a peça não sair em ilhas soltas.');
     var ligacao = false;
     if (componentes(mascBase, cols, rows) > 1) {
       ligacao = true;
       var yTopo = baseYmm - 0.30 * med.asc * s, yBaixo = baseYmm + 0.10 * med.asc * s;
-      var xFim = conteudoX0 + conteudoW100 * s;
+      var xIni = Math.min(olhalCx, conteudoX0);
+      var xFim = Math.max(olhalCx, conteudoX0 + conteudoW100 * s);
       for (k = 0; k < cols * rows; k++) {
         var i3 = k % cols, j3 = (k / cols) | 0;
         var x3 = (i3 + 0.5) * RES, y3 = (rows - j3 - 0.5) * RES;
         var dOlhal3 = Math.hypot(x3 - olhalCx, y3 - olhalCy);
-        if (x3 >= olhalCx && x3 <= xFim && y3 >= yTopo && y3 <= yBaixo && dOlhal3 >= FURO_R)
+        if (x3 >= xIni && x3 <= xFim && y3 >= yTopo && y3 <= yBaixo && dOlhal3 >= furoR)
           mascBase[k] = 1;
       }
       limparMascara(mascBase, cols, rows);
@@ -380,12 +475,19 @@
       texto: texto, cols: cols, rows: rows,
       mascBase: mascBase, mascNome: mascNome,
       mascTexto: mascTexto, mascIcone: mascIcone,
-      larguraMm: bb.w, alturaMm: bb.h, espessuraMm: TOTAL_Z,
+      larguraMm: bb.w, alturaMm: bb.h, espessuraMm: espessura,
+      nomeZ: nomeZ, totalZ: espessura,
       areaBaseMm2: areaBase, areaNomeMm2: areaNome,
-      volumeSolidoMm3: areaBase * TOTAL_Z,
+      volumeSolidoMm3: areaBase * espessura,
       tracoMm: estimarTraco(mascTexto, cols, rows),
       alturaLetraMm: conteudoHmm, ligacao: ligacao, offsetMm: offsetUsado,
-      componentesBase: componentes(mascBase, cols, rows)
+      componentesBase: componentes(mascBase, cols, rows),
+      furoDiametro: furoDiam, furoLado: furoLado,
+      furoCx: olhalCx, furoCy: olhalCy, furoDX: furoDX, furoDY: furoDY,
+      paredeOlhal: rOut - furoR, raioOlhal: rOut,
+      espacamento: espacamento, bordaPedida: bordaPedida,
+      imagemPosicao: imagemPosicao, imagemTamanho: imagemTamanho,
+      formatoBase: formatoBase, avisos: avisos
     };
   }
 
@@ -522,19 +624,20 @@
       for (var k = 0; k < cols * rows; k++) iv[k] = fn(k);
       return iv;
     }
+    var nomeZ = geo.nomeZ || NOME_Z, totalZ = geo.totalZ || TOTAL_Z;
     return {
       base: malhaIntervalos(intervalos(function (k) {
         if (!base[k]) return null;
-        return nome[k] ? [[NOME_Z, TOTAL_Z]] : [[0, TOTAL_Z]];
+        return nome[k] ? [[nomeZ, totalZ]] : [[0, totalZ]];
       }), cols, rows),
       nome: malhaIntervalos(intervalos(function (k) {
-        return nome[k] ? [[0, NOME_Z]] : null;
+        return nome[k] ? [[0, nomeZ]] : null;
       }), cols, rows),
       texto: malhaIntervalos(intervalos(function (k) {
-        return texto[k] ? [[0, NOME_Z]] : null;
+        return texto[k] ? [[0, nomeZ]] : null;
       }), cols, rows),
       icone: malhaIntervalos(intervalos(function (k) {
-        return iconeM[k] ? [[0, NOME_Z]] : null;
+        return iconeM[k] ? [[0, nomeZ]] : null;
       }), cols, rows)
     };
   }
@@ -762,7 +865,7 @@
     var fracao = 0.78 + 0.22 * (estado.preenchimento / 100);
     var volImpresso = geo.volumeSolidoMm3 * fracao;
     var pesoG = volImpresso / 1000 * mat.dens;
-    var trocas = Math.round(NOME_Z / CAMADA); /* 1 por camada do nome embutido */
+    var trocas = Math.round((geo.nomeZ || NOME_Z) / CAMADA); /* 1 por camada do nome embutido */
     /* tempo: fluxo efetivo declarado 2,3 mm³/s + 36 s por troca + 1 min início */
     var tempoMin = volImpresso / 2.3 / 60 + trocas * 0.6 + 1;
     return { pesoG: pesoG, tempoMin: tempoMin, trocas: trocas,
@@ -789,6 +892,9 @@
     texto: 'Sofia', icone: 'sem', oque: 'chaveiro', letra: 'cursiva',
     familia: FONTES[0].familia, comprimento: 50, material: 'PLA',
     preenchimento: 20, corBase: '#f8fafc', corNome: '#0d9488', maoMin: 5,
+    furoDiametro: 3, furoLado: 'esquerda', furoDX: 0, furoDY: 0,
+    espacamento: 0, borda: 0, espessuraBase: 3, alturaLetra: 1,
+    imagemPosicao: 'depois', imagemTamanho: 100, formatoBase: 'contorno',
     fontePropria: null
   };
   var geoAtual = null, giro = -24, incl = 0.55, zoom = 1;
@@ -903,9 +1009,9 @@
     }
     var passos = 14;
     for (var passo = 0; passo <= passos; passo++)
-      desenharFace(imgLateral, TOTAL_Z * passo / passos);
-    desenharFace(imgBase, TOTAL_Z);
-    desenharFace(imgNome, TOTAL_Z);
+      desenharFace(imgLateral, geo.espessuraMm * passo / passos);
+    desenharFace(imgBase, geo.espessuraMm);
+    desenharFace(imgNome, geo.espessuraMm);
     /* cotas */
     ctx.fillStyle = '#374151'; ctx.font = '600 21px system-ui, sans-serif';
     ctx.textAlign = 'left';
@@ -941,7 +1047,9 @@
     $('cnPeso').textContent = fmt(est.pesoG) + ' g';
     $('cnTempo').textContent = Math.round(est.tempoMin) + ' min';
     $('cnTrocas').textContent = String(est.trocas);
-    var avisos = [];
+    var avisos = (geoAtual.avisos || []).slice();
+    if (geoAtual.paredeOlhal < PAREDE_MIN - 0.01)
+      avisos.push('Parede do olhal fina: ' + fmt(geoAtual.paredeOlhal) + ' mm.');
     if (geoAtual.tracoMm < TRACO_MIN)
       avisos.push('Traço da letra estimado em ' + fmt(geoAtual.tracoMm) +
         ' mm (abaixo de 1,5 mm): aumente o comprimento ou encurte o texto.');
@@ -968,6 +1076,23 @@
       sec.setAttribute('data-traco', fmt(geoAtual.tracoMm, 2));
       sec.setAttribute('data-material', estado.material);
       sec.setAttribute('data-preenchimento', String(estado.preenchimento));
+      sec.setAttribute('data-furo', fmt(geoAtual.furoDiametro, 1));
+      sec.setAttribute('data-furo-lado', geoAtual.furoLado);
+      sec.setAttribute('data-furo-cx', fmt(geoAtual.furoCx, 2));
+      sec.setAttribute('data-furo-cy', fmt(geoAtual.furoCy, 2));
+      sec.setAttribute('data-furo-dx', fmt(geoAtual.furoDX, 2));
+      sec.setAttribute('data-furo-dy', fmt(geoAtual.furoDY, 2));
+      sec.setAttribute('data-parede-olhal', fmt(geoAtual.paredeOlhal, 2));
+      sec.setAttribute('data-espacamento', fmt(geoAtual.espacamento, 2));
+      sec.setAttribute('data-borda', fmt(geoAtual.bordaPedida, 2));
+      sec.setAttribute('data-offset', fmt(geoAtual.offsetMm, 2));
+      sec.setAttribute('data-espessura', fmt(geoAtual.espessuraMm, 2));
+      sec.setAttribute('data-altura-letra', fmt(geoAtual.nomeZ, 2));
+      sec.setAttribute('data-imagem-posicao', geoAtual.imagemPosicao);
+      sec.setAttribute('data-imagem-tamanho', String(geoAtual.imagemTamanho));
+      sec.setAttribute('data-formato-base', geoAtual.formatoBase);
+      sec.setAttribute('data-cor-base', estado.corBase);
+      sec.setAttribute('data-cor-nome', estado.corNome);
     }
     desenharPrevia();
     if ($('cnPreco') && $('cnPreco').style.display !== 'none') mostrarPreco();
@@ -1047,6 +1172,57 @@
     $('cnCorBase').value = estado.corBase;
     $('cnCorNome').value = estado.corNome;
     $('cnMaoMin').value = estado.maoMin;
+    /* ajustes v15: sliders/selects a partir do estado */
+    function mostrarValor(id, texto) { if ($(id)) $(id).textContent = texto; }
+    function textoMm(v, casas) { return fmt(+v, casas == null ? 1 : casas) + ' mm'; }
+    var RANGES = [
+      ['cnFuroDiam', 'furoDiametro', function (v) { return 'Ø ' + textoMm(v); }],
+      ['cnFuroDX', 'furoDX', function (v) { return textoMm(v); }],
+      ['cnFuroDY', 'furoDY', function (v) { return textoMm(v); }],
+      ['cnEspacamento', 'espacamento', function (v) {
+        return (+v > 0 ? '+' : '') + textoMm(v, 2); }],
+      ['cnBorda', 'borda', function (v) {
+        return +v === 0 ? 'automática' : textoMm(v); }],
+      ['cnEspessura', 'espessuraBase', textoMm],
+      ['cnAlturaLetra', 'alturaLetra', textoMm],
+      ['cnImagemTamanho', 'imagemTamanho', function (v) { return v + '%'; }]
+    ];
+    RANGES.forEach(function (r) {
+      var el = $(r[0]); if (!el) return;
+      el.value = estado[r[1]];
+      mostrarValor(r[0] + 'Val', r[2](estado[r[1]]));
+      el.addEventListener('input', function () {
+        estado[r[1]] = +this.value;
+        mostrarValor(r[0] + 'Val', r[2](this.value));
+        atualizar();
+      });
+    });
+    [['cnFuroLado', 'furoLado'], ['cnImagemPosicao', 'imagemPosicao'],
+     ['cnFormatoBase', 'formatoBase']].forEach(function (r) {
+      var el = $(r[0]); if (!el) return;
+      el.value = estado[r[1]];
+      el.addEventListener('change', function () {
+        estado[r[1]] = this.value; atualizar();
+      });
+    });
+    /* paleta rápida de cores (base/nome) + cor livre nos inputs */
+    var PALETA = ['#f8fafc', '#111827', '#0d9488', '#16a34a', '#2563eb',
+      '#db2777', '#dc2626', '#f59e0b', '#7c3aed', '#92400e'];
+    [['cnPaletaBase', 'corBase', 'cnCorBase'],
+     ['cnPaletaNome', 'corNome', 'cnCorNome']].forEach(function (cfg) {
+      var caixa = $(cfg[0]); if (!caixa) return;
+      PALETA.forEach(function (cor) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'cn-cor-amostra';
+        b.style.background = cor; b.title = cor;
+        b.setAttribute('data-cor', cor);
+        b.setAttribute('aria-label', 'Cor ' + cor);
+        b.addEventListener('click', function () {
+          estado[cfg[1]] = cor; $(cfg[2]).value = cor; atualizar();
+        });
+        caixa.appendChild(b);
+      });
+    });
     montarGradeIcones();
 
     document.querySelectorAll('nav.abas button[data-aba]').forEach(function (b) {

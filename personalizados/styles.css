@@ -142,10 +142,11 @@ details.secao > summary h2 { margin: 0; }
   .visor-seletores { grid-template-columns: 1fr 1fr; gap: 8px; }
 }
 
-/* chaveiro com nome (v14) */
+/* chaveiro com nome (v15) */
 .cn-grade { display: grid; grid-template-columns: 340px 1fr; gap: 14px;
-  grid-template-areas: "controles previa" "letra numeros"; align-items: start; }
+  grid-template-areas: "controles previa" "letra numeros" "ajustes numeros"; align-items: start; }
 .cn-controles { grid-area: controles; } .cn-letra { grid-area: letra; }
+.cn-ajustes { grid-area: ajustes; }
 .cn-previa { grid-area: previa; } .cn-numeros { grid-area: numeros; }
 .cn-grade .card { margin-bottom: 0; }
 .cn-grade h2 { margin-top: 0; }
@@ -171,8 +172,18 @@ details.secao > summary h2 { margin: 0; }
 .cn-numeros input[type=color] { height: 44px; padding: 4px; }
 @media (max-width: 760px) {
   .cn-grade { grid-template-columns: 1fr;
-    grid-template-areas: "controles" "letra" "previa" "numeros"; }
+    grid-template-areas: "controles" "letra" "ajustes" "previa" "numeros"; }
   .cn-icones { grid-template-columns: repeat(6, 1fr); }
   .cn-faixa { grid-template-columns: repeat(2, 1fr); }
   .cn-numeros .linha .btn { flex: 1 1 44%; text-align: center; }
 }
+
+.cn-ajustes summary { cursor: pointer; }
+.cn-ajuste { margin: 10px 0; }
+.cn-ajuste label { display: flex; justify-content: space-between; gap: 8px; }
+.cn-ajuste output { font-weight: 700; color: var(--teal); white-space: nowrap; }
+.cn-ajuste input[type=range] { width: 100%; min-height: 36px; }
+.cn-ajustes input[type=color] { height: 44px; padding: 4px; width: 100%; }
+.cn-paleta { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.cn-cor-amostra { width: 30px; height: 30px; border-radius: 9px;
+  border: 2px solid var(--borda); padding: 0; cursor: pointer; }

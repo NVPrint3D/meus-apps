@@ -111,3 +111,13 @@ base contorno do nome+ícone com offset + olhal Ø3 parede ≥1,8,
 3 mm total (nome embutido 1 mm), arquivo virado nome na mesa Z=0,
 watertight, sem suporte. Registro/matriz em
 ~/workspace/nvprint3d/clone-fiel/chaveiro-com-nome/. Cache SW v14.
+
+v15 (02/01/2027): "Ajustes da peça" no Chaveiro com nome — expansão nossa a
+pedido do Marco no gate real (Vitória 70mm maçã, olhal circulado): tamanho
+do furo Ø2–8mm parede ≥1,8, posição do furo esquerda/direita + ajuste fino
+H/V limitado com aviso, espaçamento das letras −2..+4mm, borda da letra
+(0=automática v14, ou 0,2–4mm), espessura da base 2–5mm, altura da letra
+0,4–2,4mm, imagem antes/depois + tamanho 50–150%, formato da base
+contorno/retangular, cor base/nome com paleta rápida + cor livre. Padrões
+= v14 (Sofia padrão intacta no teste). Matriz CF-034..041, cobertura
+91,9%. Cache SW v15.

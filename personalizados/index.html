@@ -347,9 +347,9 @@ Ensino Religioso</textarea></div>
 
 </div><!-- /abaKit -->
 
-<!-- CHAVEIRO COM NOME (v14): secao propria dentro do Personalizados -->
+<!-- CHAVEIRO COM NOME (v15): secao propria dentro do Personalizados -->
 <div id="abaChaveiro" style="display:none">
-  <h1>Chaveiro com nome <span class="badge ativo">v14</span></h1>
+  <h1>Chaveiro com nome <span class="badge ativo">v15</span></h1>
   <p class="sub">Digite o nome, escolha a imagem e a letra, veja na prévia girável e baixe o arquivo com as cores separadas. Sem login: tudo fica só neste aparelho.</p>
   <div id="cnMsg" style="display:none"></div>
   <div class="cn-grade">
@@ -388,6 +388,75 @@ Ensino Religioso</textarea></div>
         <p class="meta">Arquivo .ttf/.otf/.woff do seu aparelho; fica só nesta sessão, nada é enviado.</p>
       </div>
     </div>
+    <div class="card cn-ajustes">
+      <details open>
+        <summary><h2 style="display:inline">Ajustes da peça</h2></summary>
+        <p class="meta">Tudo aqui muda a prévia e o arquivo baixado. Padrão = como era na v14.</p>
+        <div class="cn-ajuste">
+          <label for="cnFuroDiam">Tamanho do furo <output id="cnFuroDiamVal"></output></label>
+          <input id="cnFuroDiam" type="range" min="2" max="8" step="0.5" value="3">
+        </div>
+        <div class="grid2">
+          <div><label for="cnFuroLado">Posição do furo (lado)</label>
+            <select id="cnFuroLado">
+              <option value="esquerda">Esquerda</option>
+              <option value="direita">Direita</option>
+            </select></div>
+          <div><label for="cnFormatoBase">Formato da base (nossa opção)</label>
+            <select id="cnFormatoBase">
+              <option value="contorno">Contorno</option>
+              <option value="retangular">Retangular</option>
+            </select></div>
+        </div>
+        <div class="cn-ajuste">
+          <label for="cnFuroDX">Furo: ajuste fino horizontal <output id="cnFuroDXVal"></output></label>
+          <input id="cnFuroDX" type="range" min="-6" max="6" step="0.5" value="0">
+        </div>
+        <div class="cn-ajuste">
+          <label for="cnFuroDY">Furo: ajuste fino vertical <output id="cnFuroDYVal"></output></label>
+          <input id="cnFuroDY" type="range" min="-6" max="6" step="0.5" value="0">
+          <p class="meta">Positivo desce o furo. Se não couber ou invadir a letra, o app limita e avisa.</p>
+        </div>
+        <div class="cn-ajuste">
+          <label for="cnEspacamento">Espaçamento das letras <output id="cnEspacamentoVal"></output></label>
+          <input id="cnEspacamento" type="range" min="-2" max="4" step="0.25" value="0">
+          <p class="meta">Negativo junta as letras, positivo separa (mm entre uma e outra).</p>
+        </div>
+        <div class="cn-ajuste">
+          <label for="cnBorda">Borda da letra <output id="cnBordaVal"></output></label>
+          <input id="cnBorda" type="range" min="0" max="4" step="0.2" value="0">
+          <p class="meta">Contorno da base ao redor das letras. 0 = automática, como na v14.</p>
+        </div>
+        <div class="cn-ajuste">
+          <label for="cnEspessura">Espessura da base (total) <output id="cnEspessuraVal"></output></label>
+          <input id="cnEspessura" type="range" min="2" max="5" step="0.2" value="3">
+        </div>
+        <div class="cn-ajuste">
+          <label for="cnAlturaLetra">Altura da letra (nome embutido) <output id="cnAlturaLetraVal"></output></label>
+          <input id="cnAlturaLetra" type="range" min="0.4" max="2.4" step="0.2" value="1">
+        </div>
+        <div class="grid2">
+          <div><label for="cnImagemPosicao">Imagem: posição</label>
+            <select id="cnImagemPosicao">
+              <option value="depois">Depois do nome</option>
+              <option value="antes">Antes do nome</option>
+            </select></div>
+          <div class="cn-ajuste">
+            <label for="cnImagemTamanho">Imagem: tamanho <output id="cnImagemTamanhoVal"></output></label>
+            <input id="cnImagemTamanho" type="range" min="50" max="150" step="10" value="100">
+          </div>
+        </div>
+        <div class="grid2">
+          <div><label for="cnCorBase">Cor da base</label>
+            <div id="cnPaletaBase" class="cn-paleta"></div>
+            <input id="cnCorBase" type="color" value="#f8fafc"></div>
+          <div><label for="cnCorNome">Cor do nome</label>
+            <div id="cnPaletaNome" class="cn-paleta"></div>
+            <input id="cnCorNome" type="color" value="#0d9488"></div>
+        </div>
+        <p class="meta">Toque numa cor da paleta ou escolha cor livre no seletor. O 3MF continua com 2 cores separadas (base filamento 1, nome filamento 2).</p>
+      </details>
+    </div>
     <div class="card cn-previa" id="cnPreviaCaixa">
       <canvas id="cnCanvas" width="900" height="620" aria-label="Prévia girável do chaveiro (arraste p/ girar)"></canvas>
       <div class="linha cn-previa-botoes">
@@ -419,10 +488,6 @@ Ensino Religioso</textarea></div>
             <option value="30">30%</option><option value="40">40%</option>
             <option value="100">100%</option>
           </select></div>
-        <div><label for="cnCorBase">Cor da base (nossa opção)</label>
-          <input id="cnCorBase" type="color" value="#f8fafc"></div>
-        <div><label for="cnCorNome">Cor do nome (nossa opção)</label>
-          <input id="cnCorNome" type="color" value="#0d9488"></div>
         <div><label for="cnMaoMin">Mão de obra por peça (min)</label>
           <input id="cnMaoMin" type="number" min="0" step="1" value="5"></div>
       </div>
@@ -435,7 +500,7 @@ Ensino Religioso</textarea></div>
 </main>
 
 <footer>
-  NVPrint3d Personalizados <strong>v14</strong> · app separado, sem login, dados só neste aparelho ·
+  NVPrint3d Personalizados <strong>v15</strong> · app separado, sem login, dados só neste aparelho ·
   <a href="manual.html">Manual</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a>
 </footer>
 
