@@ -198,3 +198,23 @@ ajuste fino/extremos limitados com aviso, espaçamento −1/+2/+4, borda
 antes/150%, base retangular, downloads 3MF/STL/ZIP 2× watertight/Z=0/
 extruders 1/2, nome vazio travando, regressão kit, celular 390px, console
 limpo. Screenshots v15-* nas evidências do clone. Sem prova física ainda.
+
+## v16 (02/01/2027) — Chaveiro com imagem + arrastar furo + Buscar SVG
+Teste reproduzível: ~/workspace/nvprint3d/clone-fiel/chaveiro-com-imagem/teste_v16.py
+53/53: imagens próprias geradas por script (logo 3 cores fundo branco,
+6 cores, branco interior, cor única, inválida; SVG contorno/colorido/
+complexo/inválido), separação 2/3/6 cores com hex conferido, fundo
+ligado/desligado, branco interior preservado+aviso, paleta trocada,
+largura 50/80mm (49,6/79,0 reais), furo Ø5 parede 3,0 e direita, arrastar
+furo mouse na imagem (cx 5,5→7,2 limitado+slider sincronizado 1,5) e no
+nome (5,85→18,35 slider 12,5), arrastar fora gira, toque 390px move furo,
+Buscar SVG nome (estrela antes 130%, ZIP relido, complexo/inválido
+recusados sem quebrar, remover), SVG colorido 3 cores exatas, preço
+conferido à mão (custo R$ 3,56 = conta), downloads 3MF/STL/ZIP 2×
+(198.537/1.248.384/169.626 bytes), geometria relida trimesh (base+3 cores
+watertight Z=0, furo Ø5,0 medido, centro exportado 54,50 = geometria,
+parede real 2,80mm, 3MF extruders 1/2/3/4 XML válido), regressão Sofia/
+Vitória/kit 23 peças, celular 390px upload 1ª tela, console limpo.
+Regressão suíte v15 inteira rerodada: 31/31. Screenshots v16-* nas
+evidências do lote. Sem prova física ainda; abertura no Orca não provada
+nesta rodada (estrutura 3MF igual à provada no kit/nome).

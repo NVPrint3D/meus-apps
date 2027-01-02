@@ -187,3 +187,17 @@ details.secao > summary h2 { margin: 0; }
 .cn-paleta { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
 .cn-cor-amostra { width: 30px; height: 30px; border-radius: 9px;
   border: 2px solid var(--borda); padding: 0; cursor: pointer; }
+
+/* chaveiro com imagem (v16) */
+#ciCanvas { width: 100%; height: auto; display: block; border: 1px solid var(--borda);
+  border-radius: 14px; background: #eef2f7; touch-action: none; cursor: grab; }
+#ciCanvas:active { cursor: grabbing; }
+.ci-cor-linha { display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin: 6px 0; font-size: 14px; font-weight: 600; }
+.ci-cor-linha input[type=color] { width: 64px; height: 40px; padding: 4px; flex: none; }
+#abaChaveiroImagem .cn-controles .btn { margin-right: 6px; }
+#abaChaveiroImagem .cn-controles .grid2 { grid-template-columns: 118px 1fr; }
+@media (max-width: 600px) {
+  #abaChaveiroImagem .cn-controles .grid2 { grid-template-columns: 1fr; }
+}
+#ciCorBase { height: 44px; padding: 4px; width: 100%; }

@@ -293,12 +293,15 @@
     var familia = estado.familia;
     var med = medirTexto(texto, familia);
     var icone = iconePorId(estado.icone);
+    var iconeProprio = (estado.icone === 'minha' && estado.imagemPropria)
+      ? estado.imagemPropria : null;
+    var temImagem = !!(icone || iconeProprio);
     /* --- ajustes v15 (pedido do Marco no gate; padrão = v14) --- */
     var furoDiam = limitar(estado.furoDiametro, 2, 8, 3);
     var furoR = furoDiam / 2;
     var furoLado = estado.furoLado === 'direita' ? 'direita' : 'esquerda';
-    var furoDXped = limitar(estado.furoDX, -10, 10, 0);
-    var furoDYped = limitar(estado.furoDY, -10, 10, 0);
+    var furoDXped = limitar(estado.furoDX, -60, 60, 0); /* v16: arrastar na previa pode ir alem dos +-6 antigos */
+    var furoDYped = limitar(estado.furoDY, -60, 60, 0);
     var espacamento = limitar(estado.espacamento, -2, 4, 0);
     var bordaPedida = limitar(estado.borda, 0, 4, 0); /* 0 = automática (v14) */
     var espessura = limitar(estado.espessuraBase, 2, 5, 3);
@@ -313,8 +316,8 @@
     var formatoBase = estado.formatoBase === 'retangular' ? 'retangular' : 'contorno';
     var caracteres = Array.from(texto);
     var nEspacos = Math.max(0, caracteres.length - 1);
-    var iconeLado100 = icone ? med.asc * 1.02 * imagemTamanho / 100 : 0;
-    var vao100 = icone ? med.asc * 0.07 : 0;
+    var iconeLado100 = temImagem ? med.asc * 1.02 * imagemTamanho / 100 : 0;
+    var vao100 = temImagem ? med.asc * 0.07 : 0;
     var textoW100 = med.left + med.right;
     var conteudoH100 = Math.max(med.asc + med.desc, iconeLado100);
     var L = Math.max(30, Math.min(120, +estado.comprimento || 50));
@@ -356,7 +359,7 @@
       avisos.push('Furo deslocado na vertical: a peça cresceu p/ acompanhar o olhal — confira o tamanho final.');
     var rows = Math.ceil(rowsMm / RES) + 2;
     var baseYmm = topoConteudo + med.asc * s;
-    var textoX0 = conteudoX0 + (icone && imagemPosicao === 'antes'
+    var textoX0 = conteudoX0 + (temImagem && imagemPosicao === 'antes'
       ? (iconeLado100 + vao100) * s : 0);
     var cTexto = novoCanvas(cols, rows), xTexto = cTexto.getContext('2d');
     xTexto.fillStyle = '#000'; xTexto.textBaseline = 'alphabetic';
@@ -375,7 +378,7 @@
     }
     var mascTexto = limparMascara(lerMascara(cTexto, cols, rows), cols, rows);
     var mascIcone = new Uint8Array(cols * rows);
-    if (icone) {
+    if (temImagem) {
       var cIc = novoCanvas(cols, rows), xIc = cIc.getContext('2d');
       var icCxMm = imagemPosicao === 'antes'
         ? conteudoX0 + iconeLado100 * s / 2
@@ -384,8 +387,26 @@
       var icCyMm = imagemTamanho === 100
         ? topoConteudo + med.asc * s / 2
         : topoConteudo + conteudoHmm / 2;
-      desenharIcone(xIc, icone, icCxMm / RES, icCyMm / RES,
-        iconeLado100 * s / 2 / RES, '#000');
+      if (icone) {
+        desenharIcone(xIc, icone, icCxMm / RES, icCyMm / RES,
+          iconeLado100 * s / 2 / RES, '#000');
+      } else {
+        /* SVG proprio do usuario: mascara rasterizada, encaixada na caixa */
+        var caixaMm = iconeLado100 * s, asp = iconeProprio.aspecto || 1;
+        var largMm = asp >= 1 ? caixaMm : caixaMm * asp;
+        var altMm = asp >= 1 ? caixaMm / asp : caixaMm;
+        var cFonte = novoCanvas(iconeProprio.cols, iconeProprio.rows);
+        var xFonte = cFonte.getContext('2d');
+        var imgFonte = xFonte.createImageData(iconeProprio.cols, iconeProprio.rows);
+        for (var kf = 0; kf < iconeProprio.mascara.length; kf++) {
+          if (!iconeProprio.mascara[kf]) continue;
+          imgFonte.data[kf * 4 + 3] = 255;
+        }
+        xFonte.putImageData(imgFonte, 0, 0);
+        xIc.imageSmoothingEnabled = true;
+        xIc.drawImage(cFonte, (icCxMm - largMm / 2) / RES,
+          (icCyMm - altMm / 2) / RES, largMm / RES, altMm / RES);
+      }
       mascIcone = limparMascara(lerMascara(cIc, cols, rows), cols, rows);
     }
     var mascNome = new Uint8Array(cols * rows);
@@ -484,6 +505,8 @@
       componentesBase: componentes(mascBase, cols, rows),
       furoDiametro: furoDiam, furoLado: furoLado,
       furoCx: olhalCx, furoCy: olhalCy, furoDX: furoDX, furoDY: furoDY,
+      furoCxPadrao: olhalCxPadrao, furoCyPadrao: olhalCyPadrao,
+      comprimentoMm: L, iconeProprio: !!iconeProprio,
       paredeOlhal: rOut - furoR, raioOlhal: rOut,
       espacamento: espacamento, bordaPedida: bordaPedida,
       imagemPosicao: imagemPosicao, imagemTamanho: imagemTamanho,
@@ -895,9 +918,9 @@
     furoDiametro: 3, furoLado: 'esquerda', furoDX: 0, furoDY: 0,
     espacamento: 0, borda: 0, espessuraBase: 3, alturaLetra: 1,
     imagemPosicao: 'depois', imagemTamanho: 100, formatoBase: 'contorno',
-    fontePropria: null
+    fontePropria: null, imagemPropria: null
   };
-  var geoAtual = null, giro = -24, incl = 0.55, zoom = 1;
+  var geoAtual = null, giro = -24, incl = 0.55, zoom = 1, projAtual = null;
   var CHAVE = 'nvprint3d_personalizados_chaveiro_v1';
   function $(id) { return document.getElementById(id); }
   function fmt(n, casas) {
@@ -910,7 +933,9 @@
   }
   function salvar() {
     try {
-      var copia = Object.assign({}, estado); delete copia.fontePropria;
+      var copia = Object.assign({}, estado);
+      delete copia.fontePropria; delete copia.imagemPropria;
+      if (copia.icone === 'minha') copia.icone = 'sem';
       if (copia.letra === 'minha') { copia.letra = 'cursiva'; copia.familia = FONTES[0].familia; }
       localStorage.setItem(CHAVE, JSON.stringify(copia));
     } catch (e) { /* sem armazenamento: segue na sessão */ }
@@ -919,6 +944,7 @@
     try {
       var salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
       if (salvo) Object.assign(estado, salvo);
+      if (estado.icone === 'minha' && !estado.imagemPropria) estado.icone = 'sem';
     } catch (e) { /* padrão declarado */ }
   }
 
@@ -968,6 +994,7 @@
       return [cx + (dx * ex[0] + dy * ey[0]) * k,
               cy + (dx * ex[1] + dy * ey[1]) * k - (zMm || 0) * k * 0.9];
     }
+    projAtual = { ex: ex, ey: ey, k: k, cx: cx, cy: cy, Wmm: Wmm, Hmm: Hmm };
     /* grade da mesa (10 mm) */
     ctx.strokeStyle = '#d7dee8'; ctx.lineWidth = 1;
     var gx, gy, p1, p2;
@@ -1017,7 +1044,21 @@
     ctx.textAlign = 'left';
     ctx.fillText(fmt(geo.larguraMm) + ' × ' + fmt(geo.alturaMm, 0) + ' × ' +
       fmt(geo.espessuraMm, 0) + ' mm', 16, H - 16);
-    if (sec) sec.setAttribute('data-giro', String(Math.round(giro)));
+    /* marcador do furo arrastavel (v16, pedido do Marco) */
+    var furoTela = proj(geo.furoCx, geo.rows * RES - geo.furoCy, geo.espessuraMm);
+    ctx.save();
+    ctx.strokeStyle = '#0d9488'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.arc(furoTela[0], furoTela[1], Math.max(15, geo.raioOlhal * k), 0, Math.PI * 2);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#0d9488';
+    ctx.beginPath(); ctx.arc(furoTela[0], furoTela[1], 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (sec) {
+      sec.setAttribute('data-giro', String(Math.round(giro)));
+      sec.setAttribute('data-furo-tela', Math.round(furoTela[0]) + ',' +
+        Math.round(furoTela[1]) + ',' + Math.round(Math.max(15, geo.raioOlhal * k)));
+    }
   }
 
   function baixar(blob, nome) {
@@ -1066,6 +1107,8 @@
       sec.removeAttribute('data-erro');
       sec.setAttribute('data-texto', estado.texto);
       sec.setAttribute('data-icone', estado.icone);
+      sec.setAttribute('data-imagem-propria',
+        estado.imagemPropria ? estado.imagemPropria.nome : '');
       sec.setAttribute('data-letra', estado.letra);
       sec.setAttribute('data-comprimento', String(estado.comprimento));
       sec.setAttribute('data-tamanho', fmt(geoAtual.larguraMm) + 'x' +
@@ -1145,20 +1188,174 @@
       grade.appendChild(b);
     }
     botao('sem', 'Sem imagem', null);
+    if (estado.imagemPropria) {
+      var bMinha = document.createElement('button');
+      bMinha.type = 'button'; bMinha.className = 'cn-icone';
+      bMinha.title = 'Minha imagem SVG: ' + estado.imagemPropria.nome;
+      bMinha.setAttribute('data-icone', 'minha');
+      bMinha.setAttribute('aria-label', 'Imagem depois do nome: minha imagem SVG');
+      var cMinha = novoCanvas(72, 72), xMinha = cMinha.getContext('2d');
+      var fonte = novoCanvas(estado.imagemPropria.cols, estado.imagemPropria.rows);
+      var xFonte2 = fonte.getContext('2d');
+      var imgF = xFonte2.createImageData(fonte.width, fonte.height);
+      for (var k2 = 0; k2 < estado.imagemPropria.mascara.length; k2++)
+        if (estado.imagemPropria.mascara[k2]) {
+          imgF.data[k2 * 4] = 17; imgF.data[k2 * 4 + 1] = 24;
+          imgF.data[k2 * 4 + 2] = 39; imgF.data[k2 * 4 + 3] = 255;
+        }
+      xFonte2.putImageData(imgF, 0, 0);
+      xMinha.drawImage(fonte, 6, 6, 60, 60);
+      bMinha.appendChild(cMinha);
+      if (estado.icone === 'minha') bMinha.classList.add('selecionado');
+      bMinha.addEventListener('click', function () {
+        estado.icone = 'minha'; montarGradeIcones(); atualizar();
+      });
+      grade.appendChild(bMinha);
+    }
     ICONES.forEach(function (ic) { botao(ic.id, ic.nome, ic); });
   }
 
   function mostrarAba(qual) {
-    var kit = $('abaKit'), chav = $('abaChaveiro');
-    if (kit) kit.style.display = qual === 'kit' ? '' : 'none';
-    if (chav) chav.style.display = qual === 'chaveiro' ? '' : 'none';
+    var mapa = { kit: 'abaKit', chaveiro: 'abaChaveiro',
+                 'chaveiro-imagem': 'abaChaveiroImagem' };
+    Object.keys(mapa).forEach(function (chave) {
+      var el = $(mapa[chave]);
+      if (el) el.style.display = chave === qual ? '' : 'none';
+    });
     document.querySelectorAll('nav.abas button[data-aba]').forEach(function (b) {
       var ativa = b.getAttribute('data-aba') === qual;
       b.classList.toggle('ativa', ativa);
       if (ativa) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    if (qual === 'chaveiro') { atualizar(); }
+    if (qual === 'chaveiro') atualizar();
+    if (qual === 'chaveiro-imagem' && window.ChaveiroImagem)
+      window.ChaveiroImagem.atualizar();
+  }
+
+  /* ---------- SVG proprio do usuario (v16, pedido do Marco:
+     "buscar imagem svg em outro lugar no computador") ----------
+     Tudo local; script/link externo/imagem embutida removidos
+     (mesmo criterio do Kit Escolar); contorno simples vira relevo
+     na cor do nome; complexo demais e recusado com aviso claro. */
+  function statusSvgNome(texto, erro) {
+    var el = $('cnSvgStatus');
+    if (el) {
+      el.textContent = texto;
+      el.style.color = erro ? '#b91c1c' : '';
+      el.style.fontWeight = erro ? '700' : '';
+    }
+    var rem = $('cnSvgRemover');
+    if (rem) rem.style.display = estado.imagemPropria ? '' : 'none';
+  }
+  function processarSvgNome(arquivo) {
+    if (!arquivo) return;
+    if (!/\.svg$/i.test(arquivo.name) && arquivo.type !== 'image/svg+xml') {
+      statusSvgNome('Arquivo não aceito: busque um arquivo .svg do computador.', true);
+      return;
+    }
+    arquivo.text().then(function (texto) {
+      var doc = new DOMParser().parseFromString(texto, 'image/svg+xml');
+      var raiz = doc.documentElement;
+      if (!raiz || raiz.tagName.toLowerCase() !== 'svg' ||
+          doc.querySelector('parsererror'))
+        throw new Error('arquivo não é um SVG válido');
+      if (raiz.querySelector('image, text, foreignObject'))
+        throw new Error('esse SVG tem foto/imagem embutida ou texto convertido ' +
+          'em imagem — aqui ele precisa ser desenho em vetor (contorno simples). ' +
+          'Exporte como vetor, sem foto e sem texto, e busque de novo');
+      var permitidas = ['svg', 'g', 'path', 'rect', 'circle', 'ellipse',
+        'polygon', 'polyline', 'line'];
+      var formas = 0, comandos = 0;
+      Array.prototype.slice.call(raiz.querySelectorAll('*')).forEach(function (el) {
+        var tag = el.tagName.toLowerCase();
+        if (permitidas.indexOf(tag) < 0) { el.remove(); return; }
+        if (tag !== 'g' && tag !== 'svg') formas++;
+        if (tag === 'path')
+          comandos += ((el.getAttribute('d') || '')
+            .match(/[MmLlHhVvCcSsQqTtAaZz]/g) || []).length;
+        Array.prototype.slice.call(el.attributes).forEach(function (at) {
+          var nomeAt = at.name.toLowerCase();
+          if (nomeAt.indexOf('on') === 0 || nomeAt === 'href' ||
+              nomeAt.indexOf('xlink') === 0 || nomeAt === 'style' ||
+              /url\s*\(/i.test(at.value))
+            el.removeAttribute(at.name);
+        });
+        if (tag !== 'g' && tag !== 'svg') {
+          var preench = (el.getAttribute('fill') || '').toLowerCase();
+          var traco = (el.getAttribute('stroke') || '').toLowerCase();
+          if (preench !== 'none') el.setAttribute('fill', '#000');
+          if (traco && traco !== 'none') {
+            el.setAttribute('stroke', '#000');
+            if (!el.getAttribute('stroke-width'))
+              el.setAttribute('stroke-width', '2');
+          }
+          if (preench === 'none' && (!traco || traco === 'none'))
+            el.setAttribute('stroke', '#000');
+        }
+      });
+      if (!formas)
+        throw new Error('não achei desenho em vetor nesse SVG (só contorno ' +
+          'simples serve aqui)');
+      if (formas > 80 || comandos > 3000)
+        throw new Error('esse SVG é complexo demais p/ virar relevo limpo ' +
+          '(' + formas + ' formas). Simplifique o desenho (menos detalhes, ' +
+          'traço grosso) ou use a aba Chaveiro com imagem, que separa cores');
+      raiz.setAttribute('width', '400'); raiz.setAttribute('height', '400');
+      raiz.style.position = 'fixed'; raiz.style.left = '-9999px';
+      raiz.style.top = '0'; raiz.style.opacity = '0';
+      document.body.appendChild(raiz);
+      var caixa;
+      try { caixa = raiz.getBBox(); } catch (e) { caixa = null; }
+      document.body.removeChild(raiz);
+      if (!caixa || !(caixa.width > 0) || !(caixa.height > 0))
+        throw new Error('não consegui medir as formas do SVG');
+      var aspecto = caixa.width / caixa.height;
+      var largPx = 480, altPx = Math.max(24, Math.round(480 / aspecto));
+      if (altPx > 480) { altPx = 480; largPx = Math.max(24, Math.round(480 * aspecto)); }
+      raiz.removeAttribute('style');
+      raiz.setAttribute('viewBox',
+        caixa.x + ' ' + caixa.y + ' ' + caixa.width + ' ' + caixa.height);
+      raiz.setAttribute('width', String(largPx));
+      raiz.setAttribute('height', String(altPx));
+      var serial = new XMLSerializer().serializeToString(raiz);
+      var url = URL.createObjectURL(new Blob([serial], { type: 'image/svg+xml' }));
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = novoCanvas(largPx, altPx);
+          var ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, largPx, altPx);
+          var dados = ctx.getImageData(0, 0, largPx, altPx).data;
+          var mascara = new Uint8Array(largPx * altPx), acesos = 0;
+          for (var k = 0; k < largPx * altPx; k++) {
+            mascara[k] = dados[k * 4 + 3] > 128 ? 1 : 0;
+            if (mascara[k]) acesos++;
+          }
+          if (!acesos) throw new Error('a imagem ficou vazia ao converter');
+          estado.imagemPropria = { nome: arquivo.name, mascara: mascara,
+            cols: largPx, rows: altPx, aspecto: aspecto };
+          estado.icone = 'minha';
+          montarGradeIcones();
+          statusSvgNome('Imagem SVG "' + arquivo.name + '" aplicada em relevo ' +
+            'na cor do nome. Posição (antes/depois) e tamanho ficam nos Ajustes ' +
+            'da peça. Fica só nesta sessão, nada foi enviado. P/ trocar, busque ' +
+            'outro SVG; p/ tirar, toque em Remover imagem SVG.');
+          atualizar();
+        } catch (e) {
+          statusSvgNome('Não consegui usar esse SVG: ' + e.message, true);
+        }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        statusSvgNome('Não consegui desenhar esse SVG. Tente uma figura ' +
+          'simples de silhueta, exportada como vetor.', true);
+      };
+      img.src = url;
+    }).catch(function (e) {
+      statusSvgNome('Não consegui usar esse arquivo: ' + e.message + '.', true);
+    });
   }
 
   function ligar() {
@@ -1229,7 +1426,7 @@
       b.addEventListener('click', function () {
         var qual = b.getAttribute('data-aba');
         if (history.replaceState)
-          history.replaceState(null, '', qual === 'chaveiro' ? '#chaveiro' : '#kit');
+          history.replaceState(null, '', '#' + qual);
         mostrarAba(qual);
       });
     });
@@ -1304,19 +1501,132 @@
       });
       this.value = '';
     });
-    /* prévia: arrastar gira, roda dá zoom */
-    var canvas = $('cnCanvas'), arrastando = null;
+    /* buscar SVG no computador (v16) */
+    if ($('cnSvgBtn')) $('cnSvgBtn').addEventListener('click', function () {
+      $('cnSvgArquivo').click();
+    });
+    if ($('cnSvgArquivo')) $('cnSvgArquivo').addEventListener('change', function () {
+      processarSvgNome(this.files && this.files[0]);
+      this.value = '';
+    });
+    if ($('cnSvgRemover')) $('cnSvgRemover').addEventListener('click', function () {
+      estado.imagemPropria = null;
+      if (estado.icone === 'minha') estado.icone = 'sem';
+      montarGradeIcones();
+      statusSvgNome('Imagem SVG removida. Voltaram os desenhos da grade. ' +
+        'P/ usar outra, toque em Buscar SVG no computador.');
+      atualizar();
+    });
+    /* prévia (v16): arrastar NO furo move o olhal (pedido do Marco),
+       arrastar FORA gira, roda/pinça dá zoom */
+    var canvas = $('cnCanvas'), arrastando = null, ponteiros = new Map();
+    var pincaDist = 0;
+    function posCanvas(e) {
+      var r = canvas.getBoundingClientRect();
+      return [(e.clientX - r.left) * canvas.width / r.width,
+              (e.clientY - r.top) * canvas.height / r.height];
+    }
+    function pertoDoFuro(px, py) {
+      if (!geoAtual || geoAtual.erro || !projAtual) return false;
+      var sec = $('abaChaveiro');
+      var ft = (sec.getAttribute('data-furo-tela') || '').split(',').map(Number);
+      if (ft.length < 3) return false;
+      return Math.hypot(px - ft[0], py - ft[1]) <= Math.max(30, ft[2] * 1.2);
+    }
+    function sincronizarFuroUI() {
+      if ($('cnFuroLado')) $('cnFuroLado').value = estado.furoLado;
+      [['cnFuroDX', estado.furoDX], ['cnFuroDY', estado.furoDY]].forEach(function (r) {
+        var el = $(r[0]); if (!el) return;
+        el.value = r[1];
+        mostrarValor(r[0] + 'Val', textoMm(r[1]));
+      });
+    }
+    function moverFuroPara(px, py) {
+      if (!geoAtual || geoAtual.erro || !projAtual) return;
+      var pr = projAtual;
+      var u = (px - pr.cx) / pr.k;
+      var v = (py - pr.cy + geoAtual.espessuraMm * pr.k * 0.9) / pr.k;
+      var det = pr.ex[0] * pr.ey[1] - pr.ex[1] * pr.ey[0];
+      if (Math.abs(det) < 1e-6) return;
+      var dx = (u * pr.ey[1] - v * pr.ey[0]) / det;
+      var dy = (pr.ex[0] * v - pr.ex[1] * u) / det;
+      var xMm = dx + pr.Wmm / 2;
+      var yProj = dy + pr.Hmm / 2; /* proj Y cresce p/ o topo da peca */
+      var cyTopo = geoAtual.rows * RES - yProj; /* furoCy e medido do topo */
+      estado.furoLado = xMm < geoAtual.comprimentoMm / 2 ? 'esquerda' : 'direita';
+      var padraoCx = estado.furoLado === 'esquerda'
+        ? geoAtual.raioOlhal : geoAtual.comprimentoMm - geoAtual.raioOlhal;
+      estado.furoDX = Math.max(-30, Math.min(30,
+        Math.round((xMm - padraoCx) * 2) / 2));
+      estado.furoDY = Math.max(-30, Math.min(30,
+        Math.round((cyTopo - geoAtual.furoCyPadrao) * 2) / 2));
+      sincronizarFuroUI();
+      atualizar();
+      /* se o limite cortou o arrasto, sliders voltam ao efetivo (sync 2 vias) */
+      if (geoAtual && !geoAtual.erro &&
+          (Math.abs(estado.furoDX - geoAtual.furoDX) > 0.01 ||
+           Math.abs(estado.furoDY - geoAtual.furoDY) > 0.01)) {
+        estado.furoDX = Math.round(geoAtual.furoDX * 2) / 2;
+        estado.furoDY = Math.round(geoAtual.furoDY * 2) / 2;
+        sincronizarFuroUI();
+      }
+    }
     canvas.addEventListener('pointerdown', function (e) {
-      arrastando = { x: e.clientX, y: e.clientY, giro: giro, incl: incl };
-      canvas.setPointerCapture(e.pointerId);
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* toque sintetico */ }
+      var pos = posCanvas(e);
+      ponteiros.set(e.pointerId, pos);
+      if (ponteiros.size === 2) {
+        var pts = Array.from(ponteiros.values());
+        pincaDist = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+        arrastando = null;
+        return;
+      }
+      if (pertoDoFuro(pos[0], pos[1])) {
+        arrastando = { modo: 'furo' };
+        canvas.style.cursor = 'grabbing';
+      } else {
+        arrastando = { modo: 'giro', x: e.clientX, y: e.clientY, giro: giro, incl: incl };
+        canvas.style.cursor = 'grabbing';
+      }
     });
     canvas.addEventListener('pointermove', function (e) {
-      if (!arrastando) return;
+      var pos = posCanvas(e);
+      if (ponteiros.has(e.pointerId)) ponteiros.set(e.pointerId, pos);
+      if (ponteiros.size === 2) {
+        var pts = Array.from(ponteiros.values());
+        var d2 = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+        if (pincaDist > 0 && d2 > 0) {
+          zoom = Math.max(0.6, Math.min(2.2, zoom * d2 / pincaDist));
+          desenharPrevia();
+        }
+        pincaDist = d2;
+        return;
+      }
+      if (!arrastando) {
+        canvas.style.cursor = pertoDoFuro(pos[0], pos[1]) ? 'move' : 'grab';
+        return;
+      }
+      if (arrastando.modo === 'furo') { moverFuroPara(pos[0], pos[1]); return; }
       giro = Math.max(-80, Math.min(80, arrastando.giro + (e.clientX - arrastando.x) * 0.35));
       incl = Math.max(0.18, Math.min(0.95, arrastando.incl + (e.clientY - arrastando.y) * 0.003));
       desenharPrevia();
     });
-    canvas.addEventListener('pointerup', function () { arrastando = null; });
+    function soltarPonteiro(e) {
+      ponteiros.delete(e.pointerId);
+      if (ponteiros.size < 2) pincaDist = 0;
+      if (arrastando && arrastando.modo === 'furo') {
+        atualizar();
+        if (geoAtual && !geoAtual.erro) {
+          estado.furoDX = Math.round(geoAtual.furoDX * 2) / 2;
+          estado.furoDY = Math.round(geoAtual.furoDY * 2) / 2;
+          sincronizarFuroUI();
+        }
+      }
+      arrastando = null;
+      canvas.style.cursor = 'grab';
+    }
+    canvas.addEventListener('pointerup', soltarPonteiro);
+    canvas.addEventListener('pointercancel', soltarPonteiro);
     canvas.addEventListener('wheel', function (e) {
       e.preventDefault();
       zoom = Math.max(0.6, Math.min(2.2, zoom * (e.deltaY < 0 ? 1.08 : 0.93)));
@@ -1373,7 +1683,8 @@
         return document.fonts.load('40px ' + f.familia.split(',')[0]);
       })).then(function () { atualizar(); }).catch(function () {});
     }
-    mostrarAba(location.hash === '#chaveiro' ? 'chaveiro' : 'kit');
+    mostrarAba(location.hash === '#chaveiro' ? 'chaveiro'
+      : location.hash === '#chaveiro-imagem' ? 'chaveiro-imagem' : 'kit');
     atualizar();
   }
 

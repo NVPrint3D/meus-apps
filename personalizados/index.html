@@ -20,6 +20,7 @@
 <nav class="abas" aria-label="Categorias de personalizados">
   <button class="ativa" aria-current="page" data-aba="kit">🎒 Kit Escolar</button>
   <button data-aba="chaveiro">🔑 Chaveiro com nome</button>
+  <button data-aba="chaveiro-imagem">🖼️ Chaveiro com imagem</button>
   <button disabled title="Em breve">QR útil <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Aniversário <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Casa e quarto <span class="badge em-breve">em breve</span></button>
@@ -251,9 +252,9 @@ Ensino Religioso</textarea></div>
   <!-- FIGURA SVG -->
   <details class="card secao">
     <summary><h2 style="display:inline">6. Figura SVG (opcional)</h2></summary>
-    <p class="sub">Coloque uma figura sua em SVG: ela vira relevo na cor das letras, junto do nome — na régua e no topo da ponteira ela substitui o desenho/topo padrão. Tudo local neste aparelho, nada é enviado. <strong>Só contorno simples</strong>: uma única silhueta fechada, sem detalhes internos, sem várias cores e sem foto (serve estrela, coração, bicho em silhueta; não serve desenho com muitos caminhos ou detalhe dentro). Script, link externo e imagem embutida são removidos; arquivo complexo é recusado com aviso.</p>
+    <p class="sub">Busque uma figura sua em SVG em qualquer pasta do computador (seletor de arquivo do sistema; tudo local, nada é enviado): ela vira relevo na cor das letras, junto do nome — na régua e no topo da ponteira ela substitui o desenho/topo padrão. Tudo local neste aparelho, nada é enviado. <strong>Só contorno simples</strong>: uma única silhueta fechada, sem detalhes internos, sem várias cores e sem foto (serve estrela, coração, bicho em silhueta; não serve desenho com muitos caminhos ou detalhe dentro). Script, link externo e imagem embutida são removidos; arquivo complexo é recusado com aviso.</p>
     <div class="linha">
-      <label class="btn" for="figArquivo" style="cursor:pointer">Colocar figura SVG</label>
+      <label class="btn" for="figArquivo" style="cursor:pointer">Buscar SVG no computador</label>
       <input id="figArquivo" type="file" accept=".svg,image/svg+xml" style="display:none">
       <button class="btn sec" id="figRemover" type="button">Remover figura</button>
     </div>
@@ -349,7 +350,7 @@ Ensino Religioso</textarea></div>
 
 <!-- CHAVEIRO COM NOME (v15): secao propria dentro do Personalizados -->
 <div id="abaChaveiro" style="display:none">
-  <h1>Chaveiro com nome <span class="badge ativo">v15</span></h1>
+  <h1>Chaveiro com nome <span class="badge ativo">v16</span></h1>
   <p class="sub">Digite o nome, escolha a imagem e a letra, veja na prévia girável e baixe o arquivo com as cores separadas. Sem login: tudo fica só neste aparelho.</p>
   <div id="cnMsg" style="display:none"></div>
   <div class="cn-grade">
@@ -359,6 +360,12 @@ Ensino Religioso</textarea></div>
       <label>Imagem depois do nome</label>
       <div id="cnIcones" class="cn-icones" role="group" aria-label="Imagem depois do nome"></div>
       <p class="meta">Desenhos próprios da NVPrint3d, feitos aqui no app.</p>
+      <div class="cn-fonte-caixa">
+        <button type="button" class="btn sec" id="cnSvgBtn">⬆ Buscar SVG no computador</button>
+        <input id="cnSvgArquivo" type="file" accept=".svg,image/svg+xml" style="display:none">
+        <button type="button" class="btn sec" id="cnSvgRemover" style="display:none">Remover imagem SVG</button>
+        <p class="meta" id="cnSvgStatus">Ou busque um SVG seu em qualquer pasta: contorno simples vira relevo na cor do nome, antes ou depois dele (posição e tamanho nos Ajustes). Tudo local neste aparelho, nada é enviado; script, link externo e imagem embutida são removidos e SVG complexo demais é recusado com aviso.</p>
+      </div>
       <label for="cnOque">O que fazer</label>
       <select id="cnOque"><option value="chaveiro">Chaveiro</option></select>
       <p class="meta">Por enquanto só chaveiro (nota nossa).</p>
@@ -410,12 +417,12 @@ Ensino Religioso</textarea></div>
         </div>
         <div class="cn-ajuste">
           <label for="cnFuroDX">Furo: ajuste fino horizontal <output id="cnFuroDXVal"></output></label>
-          <input id="cnFuroDX" type="range" min="-6" max="6" step="0.5" value="0">
+          <input id="cnFuroDX" type="range" min="-30" max="30" step="0.5" value="0">
         </div>
         <div class="cn-ajuste">
           <label for="cnFuroDY">Furo: ajuste fino vertical <output id="cnFuroDYVal"></output></label>
-          <input id="cnFuroDY" type="range" min="-6" max="6" step="0.5" value="0">
-          <p class="meta">Positivo desce o furo. Se não couber ou invadir a letra, o app limita e avisa.</p>
+          <input id="cnFuroDY" type="range" min="-30" max="30" step="0.5" value="0">
+          <p class="meta">Positivo desce o furo. Se não couber ou invadir a letra, o app limita e avisa. Dica: dá p/ <strong>arrastar o furo direto na prévia</strong> com o mouse ou o dedo — os ajustes acompanham.</p>
         </div>
         <div class="cn-ajuste">
           <label for="cnEspacamento">Espaçamento das letras <output id="cnEspacamentoVal"></output></label>
@@ -463,7 +470,7 @@ Ensino Religioso</textarea></div>
         <button type="button" class="btn sec" id="cnExpandir">⛶ Expandir</button>
         <button type="button" class="btn sec" id="cnBaixarPng">⬇ Baixar PNG da prévia</button>
       </div>
-      <p class="meta">Prévia da peça pronta, pela face do nome. Arraste p/ girar; roda do mouse dá zoom.</p>
+      <p class="meta">Prévia da peça pronta, pela face do nome. Arraste fora do furo p/ girar; <strong>arraste o furo (círculo marcado) p/ mover o olhal</strong>; roda do mouse ou pinça dá zoom.</p>
     </div>
     <div class="card cn-numeros">
       <div class="cn-faixa">
@@ -497,10 +504,140 @@ Ensino Religioso</textarea></div>
     </div>
   </div>
 </div><!-- /abaChaveiro -->
+<!-- CHAVEIRO COM IMAGEM (v16): secao propria dentro do Personalizados -->
+<div id="abaChaveiroImagem" style="display:none">
+  <h1>Chaveiro com imagem <span class="badge ativo">v16</span></h1>
+  <p class="sub">Envie uma imagem ou logo do cliente, separe as cores e baixe o chaveiro com as cores separadas. Sem login: <strong>a imagem fica só neste aparelho, nada é enviado</strong> — a separação de cores roda aqui no navegador.</p>
+  <div id="ciMsg" style="display:none"></div>
+  <div class="cn-grade">
+    <div class="card cn-controles">
+      <label for="ciArquivo">1. Imagem do chaveiro (PNG, JPG ou SVG)</label>
+      <button type="button" class="btn" id="ciBuscarBtn">⬆ Buscar imagem no computador</button>
+      <input id="ciArquivo" type="file" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml" style="display:none">
+      <button type="button" class="btn sec" id="ciSvgBtn">⬆ Buscar SVG no computador</button>
+      <button type="button" class="btn sec" id="ciRemover" style="display:none">Remover imagem</button>
+      <p class="meta" id="ciArquivoStatus">Nenhuma imagem ainda. Funciona melhor com logo/desenho simples, cores chapadas e traço grosso; foto e degradê viram manchas. Resolução de trabalho limitada a grade de 0,2 mm (imagem maior é reduzida aqui no aparelho, sem enviar nada).</p>
+      <div class="grid2">
+        <div><label for="ciCores">Cores (2 a 6)</label>
+          <select id="ciCores">
+            <option value="2">2 cores</option>
+            <option value="3" selected>3 cores</option>
+            <option value="4">4 cores</option>
+            <option value="5">5 cores</option>
+            <option value="6">6 cores</option>
+          </select></div>
+        <div><label for="ciLargura">Largura da peça (mm)</label>
+          <div class="cn-comprimento">
+            <button type="button" class="btn sec" id="ciMenos" aria-label="Diminuir largura">−</button>
+            <input id="ciLargura" type="number" min="30" max="120" step="1" value="60">
+            <span class="meta">mm</span>
+            <button type="button" class="btn sec" id="ciMais" aria-label="Aumentar largura">+</button>
+          </div></div>
+      </div>
+      <p class="meta">A largura é o total da peça (com o olhal); a altura acompanha a proporção da imagem.</p>
+      <label class="tamanho-auto"><input type="checkbox" id="ciIgnorarFundo" checked> Ignorar fundo branco</label>
+      <p class="meta">Ligado: só o branco ligado à borda da imagem vira fundo (cor da base) — branco <strong>dentro</strong> do desenho continua como camada de cor. Desligado: o branco entra como uma das cores separadas.</p>
+      <label>Cores separadas (toque p/ trocar a cor da camada)</label>
+      <div id="ciPaleta"></div>
+      <canvas id="ciPreviaCores" width="520" height="300" style="display:none;width:100%;height:auto;border:1px solid var(--borda);border-radius:12px;background:#fff" aria-label="Prévia das cores separadas"></canvas>
+      <p class="meta" id="ciCoresStatus">A prévia das cores separadas aparece aqui depois do envio.</p>
+      <div class="aviso" style="margin-top:10px"><strong>Licença — atenção antes de vender:</strong> a imagem é do cliente ou de terceiro. Confira o direito de uso (marca/logo de outra empresa, personagem, desenho de outro autor) antes de vender peça feita a partir dela.</div>
+    </div>
+    <div class="card cn-letra">
+      <h2>Base e camadas</h2>
+      <div class="cn-ajuste">
+        <label for="ciEspessura">Espessura da base (total) <output id="ciEspessuraVal"></output></label>
+        <input id="ciEspessura" type="range" min="2" max="5" step="0.2" value="3">
+      </div>
+      <div class="cn-ajuste">
+        <label for="ciAlturaCamada">Altura das camadas de cor <output id="ciAlturaCamadaVal"></output></label>
+        <input id="ciAlturaCamada" type="range" min="0.4" max="2.4" step="0.2" value="1">
+        <p class="meta">As cores ficam embutidas na face, nessa profundidade; o resto é base atrás.</p>
+      </div>
+      <div class="cn-ajuste">
+        <label for="ciBorda">Borda ao redor da imagem <output id="ciBordaVal"></output></label>
+        <input id="ciBorda" type="range" min="0.8" max="4" step="0.2" value="1.6">
+      </div>
+      <div class="grid2">
+        <div><label for="ciFormatoBase">Formato da base</label>
+          <select id="ciFormatoBase">
+            <option value="contorno">Contorno da imagem</option>
+            <option value="retangular">Retangular</option>
+          </select></div>
+        <div><label for="ciCorBase">Cor da base</label>
+          <div id="ciPaletaBase" class="cn-paleta"></div>
+          <input id="ciCorBase" type="color" value="#f8fafc"></div>
+      </div>
+    </div>
+    <div class="card cn-ajustes">
+      <details open>
+        <summary><h2 style="display:inline">Furo do olhal</h2></summary>
+        <p class="meta">Mesmos ajustes do Chaveiro com nome. Dica: dá p/ <strong>arrastar o furo direto na prévia</strong> com o mouse ou o dedo — lado e ajustes acompanham. Se não couber ou invadir a imagem, o app limita e avisa; parede do olhal sempre ≥ 1,8 mm.</p>
+        <div class="cn-ajuste">
+          <label for="ciFuroDiam">Tamanho do furo <output id="ciFuroDiamVal"></output></label>
+          <input id="ciFuroDiam" type="range" min="2" max="8" step="0.5" value="3">
+        </div>
+        <div><label for="ciFuroLado">Posição do furo (lado)</label>
+          <select id="ciFuroLado">
+            <option value="esquerda">Esquerda</option>
+            <option value="direita">Direita</option>
+          </select></div>
+        <div class="cn-ajuste">
+          <label for="ciFuroDX">Furo: ajuste fino horizontal <output id="ciFuroDXVal"></output></label>
+          <input id="ciFuroDX" type="range" min="-30" max="30" step="0.5" value="0">
+        </div>
+        <div class="cn-ajuste">
+          <label for="ciFuroDY">Furo: ajuste fino vertical <output id="ciFuroDYVal"></output></label>
+          <input id="ciFuroDY" type="range" min="-30" max="30" step="0.5" value="0">
+          <p class="meta">Positivo desce o furo.</p>
+        </div>
+      </details>
+    </div>
+    <div class="card cn-previa" id="ciPreviaCaixa">
+      <canvas id="ciCanvas" width="900" height="620" aria-label="Prévia girável do chaveiro com imagem (arraste p/ girar; arraste o furo p/ mover)"></canvas>
+      <div class="linha cn-previa-botoes">
+        <button type="button" class="btn sec" id="ciExpandir">⛶ Expandir</button>
+        <button type="button" class="btn sec" id="ciBaixarPng">⬇ Baixar PNG da prévia</button>
+      </div>
+      <p class="meta">Prévia da peça pronta, pela face da imagem, com cotas em mm. Arraste fora do furo p/ girar; <strong>arraste o furo (círculo marcado) p/ mover o olhal</strong>; roda do mouse ou pinça dá zoom.</p>
+    </div>
+    <div class="card cn-numeros">
+      <div class="cn-faixa">
+        <div><span class="cn-rotulo">Tamanho</span><strong id="ciTamanho">—</strong></div>
+        <div><span class="cn-rotulo">Peso</span><strong id="ciPeso">—</strong></div>
+        <div><span class="cn-rotulo">Tempo</span><strong id="ciTempo">—</strong></div>
+        <div><span class="cn-rotulo">Trocas de cor</span><strong id="ciTrocas">—</strong></div>
+      </div>
+      <div class="linha">
+        <button type="button" class="btn" id="ciBaixar3mf">⬇ Baixar 3MF</button>
+        <button type="button" class="btn sec" id="ciBaixarStl">⬇ STL</button>
+        <button type="button" class="btn sec" id="ciBaixarPartes">⬇ Um STL por cor</button>
+        <button type="button" class="btn sec" id="ciPrecoBtn">🧮 Calcular preço</button>
+      </div>
+      <div class="grid2">
+        <div><label for="ciMaterial">Material</label>
+          <select id="ciMaterial"><option>PLA</option><option>PETG</option><option>Silk</option></select></div>
+        <div><label for="ciPreenchimento">Preenchimento</label>
+          <select id="ciPreenchimento">
+            <option value="5">5%</option><option value="10">10%</option>
+            <option value="15">15%</option><option value="20" selected>20%</option>
+            <option value="30">30%</option><option value="40">40%</option>
+            <option value="100">100%</option>
+          </select></div>
+        <div><label for="ciMaoMin">Mão de obra por peça (min)</label>
+          <input id="ciMaoMin" type="number" min="0" step="1" value="5"></div>
+      </div>
+      <div id="ciPreco" style="display:none;margin-top:10px"></div>
+      <p class="meta" style="margin-top:10px">Peso e tempo são <strong>estimativas</strong> (modelo declarado no manual; camada 0,20, 3 paredes, giroide — padrão Marco é 5%, aqui o padrão é 20% e você pode trocar). O 3MF abre no Bambu Studio e no OrcaSlicer com <strong>uma cor por filamento</strong> (base no filamento 1, camadas nos seguintes): confira impressora, perfil e cores antes de fatiar. Com mais de 4 cores, confira se a sua troca automática alcança todas.</p>
+      <p class="meta">O arquivo já sai virado, com a imagem encostada na mesa: a face fica lisa e imprime sem suporte — no fatiador a imagem aparece espelhada, é assim mesmo. Cores embutidas exigem impressora com troca automática de cor (AMS/BMCU) ou o ZIP com um STL por cor p/ montar colando.</p>
+    </div>
+  </div>
+</div><!-- /abaChaveiroImagem -->
 </main>
 
+
 <footer>
-  NVPrint3d Personalizados <strong>v15</strong> · app separado, sem login, dados só neste aparelho ·
+  NVPrint3d Personalizados <strong>v16</strong> · app separado, sem login, dados só neste aparelho ·
   <a href="manual.html">Manual</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a>
 </footer>
 
@@ -508,6 +645,7 @@ Ensino Religioso</textarea></div>
 <script src="kit-escolar.js"></script>
 <script src="mockup.js"></script>
 <script src="chaveiro-nome.js"></script>
+<script src="chaveiro-imagem.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   navigator.serviceWorker.register('sw.js').catch(function () {});

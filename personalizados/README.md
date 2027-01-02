@@ -121,3 +121,24 @@ H/V limitado com aviso, espaçamento das letras −2..+4mm, borda da letra
 contorno/retangular, cor base/nome com paleta rápida + cor livre. Padrões
 = v14 (Sofia padrão intacta no teste). Matriz CF-034..041, cobertura
 91,9%. Cache SW v15.
+
+v16 (02/01/2027): Lote A da rodada "termine as outras partes" + 2 pedidos
+do Marco no gate v15 (01:29). Nova aba "Chaveiro com imagem" (#chaveiro-imagem,
+`chaveiro-imagem.js`): upload local PNG/JPG/SVG (nada sai do aparelho),
+separação 2–6 cores por quantização k-means própria (conceito/código da
+ferramenta "Logo por cores" das Ferramentas NVPrint3D reaproveitado, sementes
+por histograma), fundo branco ignorado liga/desliga (só branco ligado à borda;
+branco interior vira camada + aviso), prévia das cores separadas com paleta
+editável, largura mm proporcional, espessura base/altura camadas, furo
+Ø/lado/ajuste fino padrão v15 parede ≥1,8 limitar+avisar, prévia girável com
+cotas + PNG, 3MF extruders por cor, STL, ZIP um STL por cor nomeado, arquivo
+virado face lisa Z=0 watertight, preço fórmula Marco conta aberta, aviso de
+licença, bordas com erro+download travado (sem imagem/inválida/grande demais
+resolução declarada/cor única), aviso detalhe fino bico 0,4. Pedidos Marco:
+arrastar o furo direto na prévia (nome E imagem, mouse+toque, sync lado/
+sliders dois sentidos, cursor move, girar fora/zoom intactos) e "Buscar SVG
+no computador" (nome: contorno simples relevo antes/depois tamanho v15;
+imagem: SVG colorido separa cores; kit: rótulo achável) com sanitização e
+recusa clara de complexo. Teste 53/53 + regressão v15 31/31, kit 23 peças.
+Registro em ~/workspace/nvprint3d/clone-fiel/chaveiro-com-imagem/. Cache SW v16.
+Sem prova física ainda.

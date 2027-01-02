@@ -1,8 +1,8 @@
 /* Service worker do NVPrint3d Personalizados (app separado, sem login):
    abre offline e atualiza sozinho. Cache próprio, nunca mistura com
    Gestão nem Comercial. */
-const CACHE = 'nvprint3d-personalizados-v15';
-const ARQUIVOS = ['./', './index.html', './styles.css', './fontes.css', './kit-escolar.js', './mockup.js', './chaveiro-nome.js', './manifest.json', './icon.svg', './sobre.html', './privacidade.html', './manual.html'];
+const CACHE = 'nvprint3d-personalizados-v16';
+const ARQUIVOS = ['./', './index.html', './styles.css', './fontes.css', './kit-escolar.js', './mockup.js', './chaveiro-nome.js', './chaveiro-imagem.js', './manifest.json', './icon.svg', './sobre.html', './privacidade.html', './manual.html'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
 });
