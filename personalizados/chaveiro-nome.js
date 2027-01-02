@@ -1217,7 +1217,7 @@
 
   function mostrarAba(qual) {
     var mapa = { kit: 'abaKit', chaveiro: 'abaChaveiro',
-                 'chaveiro-imagem': 'abaChaveiroImagem' };
+                 'chaveiro-imagem': 'abaChaveiroImagem', caneca: 'abaCaneca' };
     Object.keys(mapa).forEach(function (chave) {
       var el = $(mapa[chave]);
       if (el) el.style.display = chave === qual ? '' : 'none';
@@ -1231,6 +1231,7 @@
     if (qual === 'chaveiro') atualizar();
     if (qual === 'chaveiro-imagem' && window.ChaveiroImagem)
       window.ChaveiroImagem.atualizar();
+    if (qual === 'caneca' && window.Caneca) window.Caneca.atualizar();
   }
 
   /* ---------- SVG proprio do usuario (v16, pedido do Marco:
@@ -1684,7 +1685,8 @@
       })).then(function () { atualizar(); }).catch(function () {});
     }
     mostrarAba(location.hash === '#chaveiro' ? 'chaveiro'
-      : location.hash === '#chaveiro-imagem' ? 'chaveiro-imagem' : 'kit');
+      : location.hash === '#chaveiro-imagem' ? 'chaveiro-imagem'
+      : location.hash === '#caneca' ? 'caneca' : 'kit');
     atualizar();
   }
 

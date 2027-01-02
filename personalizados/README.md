@@ -142,3 +142,23 @@ imagem: SVG colorido separa cores; kit: rótulo achável) com sanitização e
 recusa clara de complexo. Teste 53/53 + regressão v15 31/31, kit 23 peças.
 Registro em ~/workspace/nvprint3d/clone-fiel/chaveiro-com-imagem/. Cache SW v16.
 Sem prova física ainda.
+
+v17 (02/01/2027): Lote B da rodada "termine as outras partes". Nova aba
+"Caneca personalizada" (#caneca, `caneca.js`, implementação própria):
+texto/nome (2 linhas, texto longo reduz+avisa) + foto/logo local
+PNG/JPG/SVG sanitizado (nada sai do aparelho), 6 fontes embutidas, cor
+do texto, posição/tamanho arte e texto arrastando na arte plana ou por
+controles mm, fundo transparente/branco/cor livre; cor corpo/alça/
+interior paleta+livre; mockup girável desenhado em canvas (arte fatia a
+fatia na curvatura, sem imagem de terceiro) + PNG 1200px p/ cliente
+aprovar; arte plana sublimação 200×85mm (caneca 325ml Ø82×95, margem
+segurança 5mm com guia) a 300 DPI = 2362×1004px (px=mm/25,4×DPI, DPI
+gravado no PNG via pHYs), espelhar opcional, arquivo nomeado
+nome/medida/DPI; preço custo caneca em branco EDITÁVEL (vazio=avisa,
+não inventa) + mão de obra min×R$20/h, perda /0,90, ×1,7/×2,0/×2,4,
+cartão +5%, conta aberta, sem filamento/máquina; bordas travam/avisam
+(sem arte+texto, inválida, estouro de área, texto longo); aviso de
+licença. Modelo 3D imprimível NÃO incluído (parcial declarado: PLA não
+serve p/ bebida quente/contato alimentar; prioridade sublimação+
+mockup). Registro em ~/workspace/nvprint3d/clone-fiel/caneca/. Cache
+SW v17. Sem prova física/sublimação real ainda.

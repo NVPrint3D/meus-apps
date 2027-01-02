@@ -201,3 +201,25 @@ details.secao > summary h2 { margin: 0; }
   #abaChaveiroImagem .cn-controles .grid2 { grid-template-columns: 1fr; }
 }
 #ciCorBase { height: 44px; padding: 4px; width: 100%; }
+
+/* caneca personalizada (v17) */
+.mc-grade { display: grid; grid-template-columns: 340px 1fr; gap: 14px;
+  grid-template-areas: "controles previa" "cores previa" "arte arte" "preco preco";
+  align-items: start; }
+.mc-controles { grid-area: controles; } .mc-cores { grid-area: cores; }
+.mc-previa { grid-area: previa; } .mc-arte { grid-area: arte; }
+.mc-preco { grid-area: preco; }
+.mc-grade .card { margin-bottom: 0; }
+.mc-grade h2 { margin-top: 0; }
+#mcCanvas, #mcPlana { width: 100%; height: auto; display: block;
+  border: 1px solid var(--borda); border-radius: 14px;
+  background: #eef2f7; touch-action: none; cursor: grab; }
+#mcCanvas:active, #mcPlana:active { cursor: grabbing; }
+#abaCaneca input[type=color] { height: 44px; padding: 4px; width: 100%; }
+#abaCaneca .mc-controles .btn { margin-right: 6px; }
+@media (max-width: 760px) {
+  .mc-grade { grid-template-columns: 1fr;
+    grid-template-areas: "controles" "previa" "cores" "arte" "preco"; }
+  .mc-previa .linha .btn, .mc-arte .linha .btn { flex: 1 1 100%;
+    text-align: center; }
+}

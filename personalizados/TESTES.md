@@ -218,3 +218,14 @@ Vitória/kit 23 peças, celular 390px upload 1ª tela, console limpo.
 Regressão suíte v15 inteira rerodada: 31/31. Screenshots v16-* nas
 evidências do lote. Sem prova física ainda; abertura no Orca não provada
 nesta rodada (estrutura 3MF igual à provada no kit/nome).
+
+## v17 (02/01/2027) — Caneca personalizada (Lote B)
+Teste reproduzível: ~/workspace/nvprint3d/clone-fiel/caneca/teste_v17.py
+(casos nome+logo, só texto, só foto, cores corpo/alça/interior, girar
+mockup arrastando, arte PNG px/mm/DPI relidos do arquivo com PIL,
+espelhar ligado/desligado com diferença de pixels provada, preço com
+custo em branco de exemplo conferido à mão, bordas sem arte/inválida/
+estouro/texto longo, regressão kit 23 peças + Sofia/Vitória + chaveiro
+imagem, celular 390px, console limpo). Screenshots v17-* nas evidências
+do lote. Sem prova física/sublimação real; medida conferir na caneca
+real antes de vender. Resultado no registro do lote.

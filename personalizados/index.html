@@ -21,6 +21,7 @@
   <button class="ativa" aria-current="page" data-aba="kit">🎒 Kit Escolar</button>
   <button data-aba="chaveiro">🔑 Chaveiro com nome</button>
   <button data-aba="chaveiro-imagem">🖼️ Chaveiro com imagem</button>
+  <button data-aba="caneca">☕ Caneca personalizada</button>
   <button disabled title="Em breve">QR útil <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Aniversário <span class="badge em-breve">em breve</span></button>
   <button disabled title="Em breve">Casa e quarto <span class="badge em-breve">em breve</span></button>
@@ -633,11 +634,123 @@ Ensino Religioso</textarea></div>
     </div>
   </div>
 </div><!-- /abaChaveiroImagem -->
+<!-- CANECA PERSONALIZADA (v17): secao propria dentro do Personalizados -->
+<div id="abaCaneca" style="display:none">
+  <h1>Caneca personalizada <span class="badge ativo">v17</span></h1>
+  <p class="sub">Nome/texto + foto ou logo na caneca de <strong>325 ml</strong>: veja girando no mockup, baixe o PNG p/ o cliente aprovar e a <strong>arte plana de sublimação</strong> na medida. Sem login: <strong>a imagem fica só neste aparelho, nada é enviado</strong>.</p>
+  <div id="mcMsg" style="display:none"></div>
+  <div class="mc-grade">
+    <div class="card mc-controles">
+      <label for="mcTexto">1. Nome / texto da caneca</label>
+      <textarea id="mcTexto" rows="2" maxlength="80" placeholder="Ex.: Sofia"></textarea>
+      <p class="meta">Pode usar 2 linhas (Enter quebra a linha). Texto longo reduz a letra sozinho e avisa.</p>
+      <label>2. Foto ou logo (PNG, JPG ou SVG)</label>
+      <button type="button" class="btn" id="mcBuscarBtn">⬆ Buscar imagem no computador</button>
+      <input id="mcArquivo" type="file" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml" style="display:none">
+      <button type="button" class="btn sec" id="mcRemover" style="display:none">Remover imagem</button>
+      <p class="meta" id="mcArquivoStatus">Nenhuma imagem ainda — pode ficar só com o texto. A foto/logo fica só neste aparelho, nada é enviado; SVG passa por limpeza de segurança (script e link externo fora).</p>
+      <div class="aviso" style="margin-top:10px"><strong>Licença — atenção antes de vender:</strong> a foto/logo é do cliente ou de terceiro. Confira o direito de uso (marca/logo de outra empresa, personagem, foto de outra pessoa) antes de vender caneca feita a partir dela.</div>
+      <div class="grid2">
+        <div><label for="mcFonte">Fonte do texto</label>
+          <select id="mcFonte">
+            <option value="cursiva">Cursiva</option>
+            <option value="forte">Forte</option>
+            <option value="moderna">Moderna</option>
+            <option value="larga">Larga</option>
+            <option value="classica">Clássica</option>
+            <option value="estreita">Estreita</option>
+          </select></div>
+        <div><label for="mcCorTexto">Cor do texto</label>
+          <div id="mcPaletaTexto" class="cn-paleta"></div>
+          <input id="mcCorTexto" type="color" value="#0d9488"></div>
+      </div>
+    </div>
+    <div class="card mc-previa">
+      <canvas id="mcCanvas" width="900" height="700" aria-label="Mockup girável da caneca (arraste p/ girar)"></canvas>
+      <div class="cn-ajuste">
+        <label for="mcGiro">Girar a caneca <output id="mcGiroVal"></output></label>
+        <input id="mcGiro" type="range" min="-180" max="180" step="1" value="-35">
+      </div>
+      <div class="linha">
+        <button type="button" class="btn" id="mcBaixarMockup">⬇ Baixar PNG do mockup (cliente aprovar)</button>
+      </div>
+      <p class="meta"><strong>Arraste sobre a caneca p/ girar</strong> — a arte acompanha a curvatura. Desenho próprio do app, sem foto de terceiro.</p>
+    </div>
+    <div class="card mc-cores">
+      <h2>Cores da caneca</h2>
+      <p class="meta">Toque numa cor da paleta ou escolha cor livre. Vale p/ mockup; na sublimação, a cor real é a da caneca em branco que você comprar.</p>
+      <div class="grid2">
+        <div><label for="mcCorCorpo">Cor do corpo</label>
+          <div id="mcPaletaCorpo" class="cn-paleta"></div>
+          <input id="mcCorCorpo" type="color" value="#ffffff"></div>
+        <div><label for="mcCorAlca">Cor da alça</label>
+          <div id="mcPaletaAlca" class="cn-paleta"></div>
+          <input id="mcCorAlca" type="color" value="#0d9488"></div>
+        <div><label for="mcCorInterior">Cor do interior</label>
+          <div id="mcPaletaInterior" class="cn-paleta"></div>
+          <input id="mcCorInterior" type="color" value="#0d9488"></div>
+      </div>
+    </div>
+    <div class="card mc-arte">
+      <h2>Arte plana p/ sublimação</h2>
+      <p class="meta" id="mcArteInfo"></p>
+      <canvas id="mcPlana" width="900" height="383" aria-label="Arte plana editável com guias (arraste a foto ou o texto)"></canvas>
+      <p class="meta"><strong>Arraste a foto ou o texto direto na arte</strong> (mouse ou dedo) ou use os controles abaixo. Guia vermelha = margem de segurança de 5 mm; o que passar da borda é cortado no PNG e o app avisa.</p>
+      <div class="grid2">
+        <div class="cn-ajuste"><label for="mcArteLargura">Foto/logo: largura <output id="mcArteLarguraVal"></output></label>
+          <input id="mcArteLargura" type="range" min="15" max="210" step="1" value="70"></div>
+        <div class="cn-ajuste"><label for="mcTextoTam">Texto: tamanho da letra <output id="mcTextoTamVal"></output></label>
+          <input id="mcTextoTam" type="range" min="6" max="45" step="0.5" value="18"></div>
+        <div class="cn-ajuste"><label for="mcArteX">Foto/logo: posição horizontal <output id="mcArteXVal"></output></label>
+          <input id="mcArteX" type="range" min="0" max="200" step="0.5" value="100"></div>
+        <div class="cn-ajuste"><label for="mcArteY">Foto/logo: posição vertical <output id="mcArteYVal"></output></label>
+          <input id="mcArteY" type="range" min="0" max="85" step="0.5" value="32"></div>
+        <div class="cn-ajuste"><label for="mcTextoX">Texto: posição horizontal <output id="mcTextoXVal"></output></label>
+          <input id="mcTextoX" type="range" min="0" max="200" step="0.5" value="100"></div>
+        <div class="cn-ajuste"><label for="mcTextoY">Texto: posição vertical <output id="mcTextoYVal"></output></label>
+          <input id="mcTextoY" type="range" min="0" max="85" step="0.5" value="64"></div>
+      </div>
+      <div class="grid2">
+        <div><label for="mcFundo">Fundo da arte</label>
+          <select id="mcFundo">
+            <option value="transparente">Transparente (só a arte)</option>
+            <option value="branco">Branco</option>
+            <option value="cor">Cor livre</option>
+          </select>
+          <p class="meta">Transparente = a cor da caneca aparece atrás. Na prévia, xadrez indica transparência (não sai no PNG).</p></div>
+        <div><label for="mcFundoCor">Cor do fundo (se cor livre)</label>
+          <input id="mcFundoCor" type="color" value="#ffffff"></div>
+      </div>
+      <label class="tamanho-auto"><input type="checkbox" id="mcEspelhar"> Espelhar a arte (sublimação)</label>
+      <p class="meta">Ligue se o seu processo de sublimação pede a imagem espelhada no papel. Confira no seu equipamento: espelhar errado sai o nome ao contrário na caneca.</p>
+      <div class="linha">
+        <button type="button" class="btn" id="mcBaixarArte">⬇ Baixar arte PNG p/ sublimação</button>
+      </div>
+      <p class="meta">Sem modelo 3D imprimível da caneca nesta versão, de propósito: PLA não serve p/ bebida quente nem contato alimentar (só decorativo/molde) e a prioridade aqui é a arte de sublimação + mockup perfeitos. <strong>Sem prova física ainda:</strong> sublime uma caneca de teste e confira medida, cor e espelhamento antes de vender.</p>
+    </div>
+    <div class="card mc-preco">
+      <h2>Preço</h2>
+      <div class="grid2">
+        <div><label for="mcCustoBranco">Custo da caneca em branco (R$)</label>
+          <input id="mcCustoBranco" type="number" min="0" step="0.01" placeholder="Ex.: 12,00">
+          <p class="meta">O que você pagou na caneca virgem. O app não inventa esse custo: vazio ou zero, sem preço.</p></div>
+        <div><label for="mcMaoMin">Mão de obra por caneca (min)</label>
+          <input id="mcMaoMin" type="number" min="0" step="1" value="10">
+          <p class="meta">Arte, prensagem e conferência, em minutos reais × R$ 20/h.</p></div>
+      </div>
+      <div class="linha">
+        <button type="button" class="btn sec" id="mcPrecoBtn">🧮 Calcular preço</button>
+      </div>
+      <div id="mcPreco" style="display:none;margin-top:10px"></div>
+    </div>
+  </div>
+</div><!-- /abaCaneca -->
 </main>
 
 
+
 <footer>
-  NVPrint3d Personalizados <strong>v16</strong> · app separado, sem login, dados só neste aparelho ·
+  NVPrint3d Personalizados <strong>v17</strong> · app separado, sem login, dados só neste aparelho ·
   <a href="manual.html">Manual</a> · <a href="sobre.html">Sobre</a> · <a href="privacidade.html">Privacidade</a>
 </footer>
 
@@ -646,6 +759,7 @@ Ensino Religioso</textarea></div>
 <script src="mockup.js"></script>
 <script src="chaveiro-nome.js"></script>
 <script src="chaveiro-imagem.js"></script>
+<script src="caneca.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   navigator.serviceWorker.register('sw.js').catch(function () {});
